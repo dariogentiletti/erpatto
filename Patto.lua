@@ -173,10 +173,11 @@ end
 -- em silly deaths (falling, drowning, a much lower mob), nk famous mobs and bosses killed, tr yards travelled,
 -- fl flights taken, hs hearthstones used, gp seconds played in a group with someone of the patto,
 -- hw honorable kills out in the world ("pe' strada"), hb honorable kills in battlegrounds and arenas (hk: all of them),
--- gv copper given to the others of the patto (Tracker: generosity; it goes down when they give back)
+-- gv copper given to the others of the patto (Tracker: generosity; it goes down when they give back), db copper
+-- got from them (debts; it goes down when given back), qt quests turned in together with a friend next to me
 local STAT_KEYS = { "q", "dg", "dw", "dl", "bw", "bl", "ding", "g", "dt", "pt", "rk", "hk", "hn",
-  "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv" }
-local STAT_MAX = { g = 1e11, ga = 1e11, pt = 1e8, hn = 1e8, tr = 1e9, gp = 1e8, gv = 1e11 }
+  "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt" }
+local STAT_MAX = { g = 1e11, ga = 1e11, pt = 1e8, hn = 1e8, tr = 1e9, gp = 1e8, gv = 1e11, db = 1e11 }
 
 -- { [string] = count }, at most `max` entries
 local function CleanCounts(t, max)
@@ -743,7 +744,7 @@ local function Total(rec, k) return rec and rec.stats and rec.stats.t and rec.st
 -- the honorable kills too: the addon itself takes out the ones counted twice (Tracker.RepairPvP), so a friend's
 -- copy with more of them is the old wrong number, not an old life to give back (it went round every few minutes)
 -- generosity too: it goes down when a friend gives back
-local DOWN = { dt = true, em = true, hk = true, hw = true, hb = true, gv = true }
+local DOWN = { dt = true, em = true, hk = true, hw = true, hb = true, gv = true, db = true }
 P.ABSORB_FOR = 2 * 3600
 P.STAT_DOWN = DOWN
 function P.Behind(now, old)

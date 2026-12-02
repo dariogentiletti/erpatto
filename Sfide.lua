@@ -2685,7 +2685,55 @@ local function Shout(text)
     ns.News.Annuncio({ head = "Er burattino", title = text, color = { 1, 0.5, 0.2 }, icon = "Interface\\Icons\\Spell_Shadow_Charm", secs = 5, force = true })
   end
 end
+-- while he keeps moving: half the screen says it, in the raid warning's letters, until he stands still and dances
+-- (the small box alone was easy to ignore). It takes no clicks: he can still play, he just can't miss it.
+local nagBox
+local function NagBox()
+  if nagBox then return nagBox end
+  local f = CreateFrame("Frame", "ErPattoFermate", UIParent)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  if f.EnableMouse then f:EnableMouse(false) end
+  H.Chrome(f)
+  f.icon = f:CreateTexture(nil, "ARTWORK")
+  f.icon:SetSize(64, 64)
+  f.icon:SetPoint("TOP", 0, -28)
+  f.icon:SetTexture("Interface\\Icons\\Spell_Shadow_Charm")
+  f.big = f:CreateFontString(nil, "OVERLAY")
+  f.big:SetFont("Fonts\\FRIZQT__.TTF", 72, "THICKOUTLINE")
+  f.big:SetTextColor(1, 0.35, 0.1)
+  f.big:SetPoint("CENTER", 0, 10)
+  f.big:SetText("FERMATE!")
+  f.who = f:CreateFontString(nil, "OVERLAY")
+  f.who:SetFont("Fonts\\FRIZQT__.TTF", 26, "OUTLINE")
+  f.who:SetTextColor(1, 0.82, 0)
+  f.who:SetPoint("TOP", f.big, "BOTTOM", 0, -18)
+  f.left = f:CreateFontString(nil, "OVERLAY")
+  f.left:SetFont("Fonts\\FRIZQT__.TTF", 18, "OUTLINE")
+  f.left:SetTextColor(1, 1, 1)
+  f.left:SetPoint("TOP", f.who, "BOTTOM", 0, -14)
+  f:Hide()
+  nagBox = f
+  return f
+end
+local function ShowNag(p, now)
+  local f = NagBox()
+  local w = UIParent and UIParent.GetWidth and tonumber(UIParent:GetWidth()) or 1024
+  local h = UIParent and UIParent.GetHeight and tonumber(UIParent:GetHeight()) or 768
+  f:SetSize(math.floor(w * 0.8), math.floor(h * 0.5))
+  f:ClearAllPoints()
+  f:SetPoint("CENTER", UIParent, "CENTER", 0, math.floor(h * 0.1))
+  f.who:SetText(tostring(p.master) .. " te sta a tirà li fili")
+  local left = math.max(0, math.ceil(S.PUPO_WAIT - (now - p.at)))
+  f.left:SetText("Fermete e balla. Si nun te fermi, tra " .. left .. (left == 1 and " secondo" or " secondi") .. " lo sa tutto er patto.")
+  -- (it beats, so it can't be looked through)
+  if f.big.SetAlpha then f.big:SetAlpha(0.6 + 0.4 * math.abs(math.sin(now * 3))) end
+  f:Show()
+end
+local function HideNag() if nagBox then nagBox:Hide() end end
+S.NagShown = function() return nagBox ~= nil and nagBox:IsShown() end
+
 local function Dance(p, obeyed)
+  HideNag()
   puppet = nil
   lastEmote = 0
   Emote(p.e.tok)
@@ -2698,6 +2746,7 @@ local pupoTicker
 local function Check()
   local p = puppet
   if not p then
+    HideNag()
     if pupoTicker and pupoTicker.Cancel then pupoTicker:Cancel() end
     pupoTicker = nil
     return
@@ -2706,12 +2755,14 @@ local function Check()
   if Moving() then
     p.still = nil
     if now - p.at >= S.PUPO_WAIT then Dance(p, false) return end
+    ShowNag(p, now)
     if now - (p.nag or 0) >= S.PUPO_NAG then
       p.nag = now
       Shout(tostring(p.master) .. " te sta a tirà li fili: FERMATE!")
       if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959, "Master") end
     end
   else
+    HideNag()
     p.still = p.still or now
     if now - p.still >= 0.5 then Dance(p, true) end
   end
@@ -2927,6 +2978,8 @@ end
 local function Txt(t, n) return type(t) == "string" and t:gsub("|", ""):sub(1, n) or nil end
 ns.On("Live", function(from, data)
   if type(data) ~= "table" or not ns.state or type(from) ~= "string" then return end
+  -- (where a friend stands, a quest turned in: the Tracker's, nothing to redraw here)
+  if data.t == "pos" or data.t == "qt" then return end
   local me = ns.recordGuid
   local all = Members()
   if data.t == "sf" and type(data.c) == "table" and data.c.to == me then

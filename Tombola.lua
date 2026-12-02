@@ -432,6 +432,8 @@ function TB.Ledger()
   if TB.Testing() then out[#out + 1] = { at = start, k = "tp", g = TB.TEST_PIOTTE } end
   local hours = TB.GroupPiotte(rec)
   if hours > 0 then out[#out + 1] = { at = rec.up or U.Now(), k = "gp", g = hours } end
+  local quests = TB.QuestPiotte(rec)
+  if quests > 0 then out[#out + 1] = { at = rec.up or U.Now(), k = "qt", g = quests } end
   local wk = Week() or 1
   local stakesClosed = 0
   for w, e in pairs(b.weeks) do
@@ -483,7 +485,8 @@ function TB.LedgerText(x)
   local k = x.k
   if k == "st" then return "Le piotte de partenza" end
   if k == "tp" then return "Le piotte de prova" end
-  if k == "gp" then return "Paghetta pe' fa' gruppo" end
+  if k == "gp" then return "Paghetta pe' giocà assieme" end
+  if k == "qt" then return "Quest consegnate assieme" end
   if k == "tb" then return "Tombola, settimana " .. tostring(x.w or "?") .. (x.open and " (finora)" or "") end
   if k == "sc" then return "Schedina, settimana " .. tostring(x.w or "?") end
   if k == "fo" then return x.o and ("Sfottò a " .. Who(x.o)) or "Sfottò" end
@@ -513,11 +516,17 @@ local function Sig(list)
   return table.concat(t, ";")
 end
 
--- a piotta for every hour played in a group with someone of the patto
+-- a piotta for every hour played with the patto (Tracker: more for every friend right next to me)
 TB.GROUP_HOUR = 3600
 function TB.GroupPiotte(rec)
   local gp = rec and rec.stats and rec.stats.t and rec.stats.t.gp or 0
   return math.floor(gp / TB.GROUP_HOUR)
+end
+-- 10 piotte for every quest turned in together with a friend next to me (Tracker counts them: "qt")
+TB.QUEST_PIOTTE = 10
+function TB.QuestPiotte(rec)
+  local n = rec and rec.stats and rec.stats.t and rec.stats.t.qt or 0
+  return math.floor(n) * TB.QUEST_PIOTTE
 end
 
 -- my balance: start + an hour in a group, a piotta + every week's tombola and winnings - every stake - what I spent
@@ -526,7 +535,7 @@ function TB.Balance()
   local rec = ns.MyRecord and ns.MyRecord()
   if not (b and rec) then return TB.START end
   local wk = Week() or 0
-  local total = TB.START - b.spent + TB.GroupPiotte(rec) + (TB.Testing() and TB.TEST_PIOTTE or 0) + (b.carry or 0)
+  local total = TB.START - b.spent + TB.GroupPiotte(rec) + TB.QuestPiotte(rec) + (TB.Testing() and TB.TEST_PIOTTE or 0) + (b.carry or 0)
   for w, e in pairs(b.weeks) do if w < wk then total = total + (e.t or 0) + (e.w or 0) end end
   local now = TB.Score(rec, wk)
   total = total + (now and now.points or 0)
@@ -997,9 +1006,11 @@ function TB.Faccione(guid, tier)
   local now = GetTime and GetTime() or 0
   if now - lastFace < 30 then return false, "Aspetta 'n attimo prima de mannanne 'n artro." end
   if TB.Balance() < t.p then return false, "Te servono " .. TB.Piotte(t.p) .. "." end
+  -- only to who is playing now: one sent to who's away waited for him and came up out of nowhere days later
+  local online = ns.C.IsOnline(guid) or (ns.C.GuildOnline and ns.C.GuildOnline(guid)) or false
+  if not online and not TB.Testing() then return false, Who(guid) .. " nun sta a giocà: er faccione se manna solo a chi è collegato." end
   lastFace = now
   local img = math.random(TB.FACCIONI)
-  local online = ns.C.IsOnline(guid)
   if TB.Testing() then
     -- test mode: on my own screen, nothing paid
     ShowFaccione("Tu (prova)", tonumber(tier), img)

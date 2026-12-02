@@ -25,6 +25,12 @@ function ns.InitDB()
   db.schema = 3
   -- Phase 0 left its own keys; they are harmless but the log format changed
   db.ui = type(db.ui) == "table" and db.ui or {}
+  -- the Lua errors of the sessions before, and the ones of this one caught while loading (Util.lua)
+  local errs = type(db.errors) == "table" and db.errors or {}
+  for i = #U.errors, 1, -1 do table.insert(errs, 1, U.errors[i]) end
+  while #errs > 10 do table.remove(errs) end
+  U.errors = errs
+  db.errors = errs
   ns.db = db
   return db
 end
@@ -378,6 +384,18 @@ SlashCmdList.ERPATTO = function(raw)
     ns.PrintStatus()
   elseif msg == "sync" then
     if ns.state then C.Hello() U.Say("ho chiesto l'aggiornamenti.") end
+  elseif msg == "errori" then
+    -- the addon's own Lua errors, newest first, and where they came from
+    local list = U.errors or {}
+    if #list == 0 then U.Say("nessun errore.") end
+    for i = 1, math.min(3, #list) do
+      local x = list[i]
+      U.Say(U.When(x.at) .. " (" .. tostring(x.n or 1) .. " vorte, " .. tostring(x.v or "?") .. "): " .. tostring(x.m))
+      for l in tostring(x.st or ""):gmatch("[^\n]+") do
+        local short = l:match("AddOns[/\\](.-%:%d+)")
+        if short then U.Say("   " .. short) end
+      end
+    end
   elseif msg == "bloccati" then
     -- what the game blocked, and from where (to find it and fix it)
     local list = (#U.blocked > 0) and U.blocked or (ns.db.blocked or {})

@@ -131,6 +131,14 @@ check(A.ns.state.members['Player-1-BBB'] is not None and A.ns.state.members['Pla
 secs(8)
 A.ns.UI.Show('gruppi')
 check(A.has('Pietro'), 'Dario sees Pietro in Gruppi')
+# the addon's own Lua errors are kept (each once, how many times), the others' not; the game still gets them all
+A.g.ERRHANDLER('Interface/AddOns/ErPatto/Tracker.lua:10: attempt to index a nil value')
+A.g.ERRHANDLER('Interface/AddOns/ErPatto/Tracker.lua:10: attempt to index a nil value')
+A.g.ERRHANDLER('Interface/AddOns/Altro/Altro.lua:5: boom')
+errs_ = A.ns.db.errors
+check(errs_[1] and errs_[1].n == 2 and 'Tracker.lua:10' in str(errs_[1].m) and errs_[2] is None and len(list(A.g.GAME_ERRORS.values())) == 3,
+      'Lua errors: the addon keeps its own (twice: once, n=2), not another addon\'s, and the game gets all three')
+A.ns.db.errors = A.lua.table(); A.ns.U.errors = A.ns.db.errors
 A.ns.UI.Show('gruppi')
 check(A.has('Pietro è passato da Da sceglie a I Cesaroni') or A.has('Pietro è passato da Da sceglie a Carabinieri 8'), 'switch history visible')
 check(not B.btn('Capo') or not B.btn('Capo').shown, 'no Capo tab for normal member')
@@ -617,7 +625,8 @@ GetSendMailCOD = function() return SENDCOD end
 GetSendMailItem = function(i) return nil end
 ''')
 gv = lambda: (A.ns.MyRecord().stats.t.gv or 0)
-check(A.ns.db.gifts[A.ns.recordGuid]['Player-1-BBB'] == -20000 and gv() == 0, "Pietro's 2g by mail (above): he's ahead of me, and my generosity is none")
+db = lambda: (A.ns.MyRecord().stats.t.db or 0)
+check(A.ns.db.gifts[A.ns.recordGuid]['Player-1-BBB'] == -20000 and gv() == 0 and db() == 20000, "Pietro's 2g by mail (above): he's ahead of me, my generosity none, my debts 2g (%s)" % db())
 A.ns.db.gifts = None
 def trade(who, give=0, things=(), get=0, done=True):
     A.lua.execute('UNITS.NPC = { name = "%s" }; TMONEY = %d; OMONEY = %d; TMINE = { %s }' % (who, give, get, ', '.join('{ name = "%s", id = %d, n = %d }' % t for t in things)))
@@ -642,15 +651,18 @@ A.g.MAILS[1] = A.lua.eval('{ sender = "Pietro", subject = "tie\'", money = 8000 
 A.g.FIRE('MAIL_SHOW'); A.g.TakeInboxMoney(1); A.g.TakeInboxMoney(1); A.g.P_MONEY = A.g.P_MONEY + 8000; A.g.FIRE('PLAYER_MONEY'); A.g.FIRE('MAIL_CLOSED'); secs(3)
 check(gv() == 15200 - 8000, 'Pietro gives 80s back (the mail clicked twice): it comes off once (%s)' % gv())
 trade('Pietro', 0, get=20000)
-check(gv() == 0, 'he gives back more than I gave: none left, never below zero (%s)' % gv())
+check(gv() == 0 and db() == 20000 + 12800, 'he gives back more than I gave: none left, never below zero, and now I owe him (%s %s)' % (gv(), db()))
 trade('Pietro', 5000)
 check(gv() == 0, 'and what I give now first pays him back (%s)' % gv())
 trade('Pietro', 20000)
-check(gv() == 20000 - 7800, 'then it counts again, past what I owed him (%s)' % gv())
+check(gv() == 20000 - 7800 and db() == 20000, 'then it counts again, past what I owed him, and that debt is paid (%s %s)' % (gv(), db()))
 A.ns.UI.Show('progresso')
 pv = A.ns.UI._views.progresso
 pv.tabAdv.Click(pv.tabAdv)
 card = [c for c in pv.adv.cards.values() if str(c.metric.key) == 'gv']
+debt = [c for c in pv.adv.cards.values() if str(c.metric.key) == 'db']
+check(debt and not [c for c in pv.adv.cards.values() if str(c.metric.key) == 'ladder'] and any('Dario' in str(r.name.text) and 'GoldIcon' in str(r.value.text) for r in debt[0].rows.values() if r.shown),
+      'Chicche: Debiti in place of Re der duello, with my 2g (%s)' % ([(str(r.name.text), str(r.value.text)) for r in debt[0].rows.values() if r.shown] if debt else 'no card'))
 check(card and not [c for c in pv.adv.cards.values() if str(c.metric.key) == 'fl'] and any('Dario' in str(r.name.text) and 'GoldIcon' in str(r.value.text) for r in card[0].rows.values() if r.shown),
       'Chicche: Generosità in place of Voli presi, with my 1g (%s)' % [(str(r.name.text), str(r.value.text)) for r in card[0].rows.values() if r.shown] if card else 'no card')
 pv.tabRank.Click(pv.tabRank)

@@ -615,23 +615,44 @@ local function SellValue(item, count)
 end
 T.SellValue = SellValue
 
--- given to a friend and got from him (copper): my generosity moves by how much further ahead of him I am now
+-- given to a friend and got from him (copper): my generosity moves by how much further ahead of him I am now, my
+-- debts ("db") by how much further behind (what he gave me and I never gave back)
+local function Move(rec, key, d)
+  local wk = Week()
+  rec.stats.w[wk] = rec.stats.w[wk] or {}
+  rec.stats.t[key] = math.max(0, (rec.stats.t[key] or 0) + d)
+  rec.stats.w[wk][key] = math.max(0, (rec.stats.w[wk][key] or 0) + d)
+end
 local function Gift(guid, given, got)
   local book = GiftBook()
   if not (book and guid and Ready()) then return end
   local before = book[guid] or 0
   local after = before + (given or 0) - (got or 0)
   book[guid] = after
-  local d = math.max(0, after) - math.max(0, before)
-  if d == 0 then return end
+  local dg = math.max(0, after) - math.max(0, before)
+  local dd = math.max(0, -after) - math.max(0, -before)
+  if dg == 0 and dd == 0 then return end
   local rec = state.members[me]
   rec.stats = rec.stats or { t = {}, w = {} }
   rec.stats.t = rec.stats.t or {}
   rec.stats.w = rec.stats.w or {}
-  local wk = Week()
-  rec.stats.w[wk] = rec.stats.w[wk] or {}
-  rec.stats.t.gv = math.max(0, (rec.stats.t.gv or 0) + d)
-  rec.stats.w[wk].gv = math.max(0, (rec.stats.w[wk].gv or 0) + d)
+  if dg ~= 0 then Move(rec, "gv", dg) end
+  if dd ~= 0 then Move(rec, "db", dd) end
+  rec.up = U.Now()
+  ns.Fire("SelfChanged", state, "gv")
+end
+-- the debts of before they were counted (the book of the gifts already had them): once
+function T.DebtsFromBook()
+  local book = GiftBook()
+  if not (book and Ready()) then return end
+  local rec = state.members[me]
+  rec.stats = rec.stats or { t = {}, w = {} }
+  rec.stats.t = rec.stats.t or {}
+  if rec.stats.t.db ~= nil then return end
+  local owe = 0
+  for _, bal in pairs(book) do if type(bal) == "number" and bal < 0 then owe = owe - bal end end
+  if owe <= 0 then return end
+  rec.stats.t.db = owe
   rec.up = U.Now()
   ns.Fire("SelfChanged", state, "gv")
 end
@@ -847,6 +868,7 @@ function T.OnQuestTurnedIn(questID, xpReward, moneyReward)
     Count(rec.zqw, zone:sub(1, 40), 6)
   end
   Bump("q")
+  if type(questID) == "number" and T.TurnedIn then pcall(T.TurnedIn, questID) end
 end
 
 function T.QuestLog()
@@ -1146,26 +1168,58 @@ function T.WatchWipe()
 end
 
 -- in a party or raid with someone of the patto: how many of them, and how many right next to me (in range, ~40
--- yards: playing together, not just sharing a group). Names whole: on Forever everyone is "Er Something"
+-- yards: playing together, not just sharing a group). Names whole: on Forever everyone is "Er Something".
+-- (Never CheckInteractDistance: the game blocks it to addons, and its "blocked" window came up every minute)
 local function Near(unit)
   if UnitIsConnected then
     local on = U.Plain(UnitIsConnected(unit), "boolean")
     if on == false then return false end
   end
   if UnitInRange then
-    -- (in range, checked): not checked = the game doesn't know, try the other way
+    -- (in range, checked): not checked = the game doesn't know
     local ok, inRange, checked = pcall(UnitInRange, unit)
     if ok then
       inRange, checked = U.Plain(inRange, "boolean"), U.Plain(checked, "boolean")
       if inRange ~= nil and checked ~= false then return inRange end
     end
   end
-  if CheckInteractDistance then
-    local ok, close = pcall(CheckInteractDistance, unit, 4)
-    if ok and U.Plain(close, "boolean") then return true end
-  end
   return false
 end
+
+-- where the friends stand: each says where he is once a minute, when someone of the patto online is in his zone
+-- (one small message through the guild; inside a dungeon the game says nothing, and the group's range is enough)
+T.NEAR_YARDS = 50
+T.POS_FOR = 150
+local posOf = {} -- guid -> { i (the continent), x, y, at }
+local function Here()
+  local i, x, y = U.WorldPos()
+  if not i then return nil end
+  return { i = i, x = x, y = y }
+end
+local function Close(a, b, yards)
+  if not (a and b and a.i == b.i) then return false end
+  local dx, dy = a.x - b.x, a.y - b.y
+  return dx * dx + dy * dy <= (yards or T.NEAR_YARDS) ^ 2
+end
+local function Mine(g) return g == me or (ns.Tombola and ns.Tombola.Mine and ns.Tombola.Mine(g)) or false end
+function T.OnPos(from, data)
+  if type(from) ~= "string" or Mine(from) or not (state and state.members[from]) then return end
+  local i, x, y = tonumber(data.i), tonumber(data.x), tonumber(data.y)
+  if not (i and x and y) then return end
+  posOf[from] = { i = i, x = x, y = y, at = GetTime() }
+end
+local function SayWhere()
+  if not (Ready() and ns.C and ns.C.Send and ns.C.IsOnline) then return end
+  local zone = GetRealZoneText and U.Plain(GetRealZoneText(), "string")
+  local p = Here()
+  if not (zone and p) then return end
+  local anyone = false
+  for g, r in pairs(state.members) do
+    if not Mine(g) and r.zone == zone and ns.C.IsOnline(g) then anyone = true break end
+  end
+  if anyone then pcall(ns.C.Send, "X", { t = "pos", i = p.i, x = math.floor(p.x + 0.5), y = math.floor(p.y + 0.5) }) end
+end
+T.SayWhere = SayWhere
 local function GroupedWithPatto()
   if not (IsInGroup and UnitName) then return false, 0, 0 end
   local ok, grouped = pcall(IsInGroup)
@@ -1186,14 +1240,105 @@ local function GroupedWithPatto()
   end
   return with > 0, with, near
 end
--- piotte an hour in a group: 1 with someone of the patto in it, +1 for each of them right next to me, at most 5
-T.GROUP_RATE_MAX = 5
+-- the friends right next to me, in a group or not: the group's range, and where the others said they are
+local function NearFriends()
+  local out, n = {}, 0
+  local here = Here()
+  local now = GetTime()
+  if here then
+    for g, p in pairs(posOf) do
+      if now - p.at <= T.POS_FOR and state.members[g] and not Mine(g) and Close(here, p) then out[g] = true end
+    end
+  end
+  if IsInGroup and select(2, pcall(IsInGroup)) == true then
+    local byName = {}
+    for g, r in pairs(state.members) do
+      if not Mine(g) and type(r.name) == "string" then byName[U.Short(r.name):lower()] = g end
+    end
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, raid and 40 or 4 do
+      local unit = (raid and "raid" or "party") .. i
+      local name = U.FullName(unit)
+      local g = name and byName[U.Short(name):lower()]
+      if g and Near(unit) then out[g] = true end
+    end
+  end
+  for _ in pairs(out) do n = n + 1 end
+  return out, n
+end
+T.NearFriends = NearFriends
+-- piotte an hour playing together: 1 in a group with someone of the patto, +2 for each friend right next to me (in
+-- a group or not), at most 9
+T.GROUP_RATE_MAX = 9
+T.NEAR_RATE = 2
 function T.GroupRate()
-  local yes, _, near = GroupedWithPatto()
-  if not yes then return 0, 0 end
-  return math.min(T.GROUP_RATE_MAX, 1 + near), near
+  local grouped = GroupedWithPatto()
+  local _, near = NearFriends()
+  local rate = (grouped and 1 or 0) + T.NEAR_RATE * near
+  return math.min(T.GROUP_RATE_MAX, rate), near
 end
 T.GroupedWithPatto = GroupedWithPatto
+
+-- quests turned in together: the same quest, within two minutes of each other, standing next to each other (or near
+-- in the same group): 10 piotte each (Tombola reads "qt", how many). Each one tells the friends which quest he
+-- turned in and where; each pays himself once per quest. Cost: one small message per quest turned in.
+T.QUEST_WINDOW = 120
+local myTurnIns, theirTurnIns = {}, {}
+local function Prune(now)
+  for q, x in pairs(myTurnIns) do if now - x.at > 600 then myTurnIns[q] = nil end end
+  for q, list in pairs(theirTurnIns) do
+    for g, x in pairs(list) do if now - x.at > 600 then list[g] = nil end end
+    if not next(list) then theirTurnIns[q] = nil end
+  end
+end
+local function Together(q)
+  local mine = myTurnIns[q]
+  if not mine or mine.paid or not Ready() then return false end
+  local near
+  for g, x in pairs(theirTurnIns[q] or {}) do
+    if math.abs(x.at - mine.at) <= T.QUEST_WINDOW and state.members[g] and not Mine(g) then
+      local close
+      if mine.p and x.p then close = Close(mine.p, x.p, 80)
+      else near = near or NearFriends() close = near[g] == true end
+      if close then
+        mine.paid = true
+        Bump("qt", 1)
+        if ns.News then ns.News.Add("+" .. (ns.Tombola and ns.Tombola.QUEST_PIOTTE or 10) .. " piotte: quest consegnata assieme a " .. U.Short(state.members[g].name) .. ".") end
+        return true
+      end
+    end
+  end
+  return false
+end
+function T.OnQuestTogether(from, data)
+  local q = tonumber(data.q)
+  if not (q and type(from) == "string" and state and state.members[from]) or Mine(from) then return end
+  local now = GetTime()
+  Prune(now)
+  theirTurnIns[q] = theirTurnIns[q] or {}
+  local p = tonumber(data.i) and { i = tonumber(data.i), x = tonumber(data.x) or 0, y = tonumber(data.y) or 0 } or nil
+  theirTurnIns[q][from] = { at = now, p = p }
+  Together(q)
+end
+local function TurnedIn(q)
+  local now = GetTime()
+  Prune(now)
+  -- (the game may say it twice: the first time counts)
+  if myTurnIns[q] then return end
+  local p = Here()
+  myTurnIns[q] = { at = now, p = p }
+  if ns.C and ns.C.Send then
+    pcall(ns.C.Send, "X", { t = "qt", q = q, i = p and p.i, x = p and math.floor(p.x + 0.5), y = p and math.floor(p.y + 0.5) })
+  end
+  Together(q)
+end
+T.TurnedIn = TurnedIn
+
+ns.On("Live", function(from, data)
+  if type(data) ~= "table" then return end
+  if data.t == "pos" then T.OnPos(from, data)
+  elseif data.t == "qt" then T.OnQuestTogether(from, data) end
+end)
 
 -- time played while the patto runs: one minute at a time, not while away
 local playTicker
@@ -1206,16 +1351,20 @@ local function PlayedMinute()
   T.CheckPvP()
   if P.HasSettings(state) and M.WeekIndex(state.settings, U.Now()) < 1 then return end
   Bump("pt", 60)
-  -- "gp": a piotta every 3600 of it; a minute in a group counts 60 for each piotta an hour it's worth now
+  -- "gp": a piotta every 3600 of it; a minute playing together counts 60 for each piotta an hour it's worth now
   local rate, near = T.GroupRate()
   if rate > 0 then
     local before = state.members[me].stats.t.gp or 0
     Bump("gp", 60 * rate)
     local after = state.members[me].stats.t.gp or 0
-    if math.floor(after / 3600) > math.floor(before / 3600) and ns.News then
-      ns.News.Add("+1 piotta pe' fa' gruppo co' er patto" .. (near > 0 and (" (" .. rate .. " l'ora: " .. near .. (near == 1 and " amico vicino" or " amici vicini") .. ")") or "") .. ".")
+    local got = math.floor(after / 3600) - math.floor(before / 3600)
+    if got > 0 and ns.News then
+      ns.News.Add("+" .. got .. (got == 1 and " piotta" or " piotte") .. " pe' giocà co' er patto (" .. rate .. " l'ora" ..
+        (near > 0 and (": " .. near .. (near == 1 and " amico vicino" or " amici vicini")) or "") .. ").")
     end
   end
+  -- (where I am, for the friends in my zone: who stands next to whom)
+  SayWhere()
 end
 
 -- level milestones (10, 20 ... 60) with the date they were reached
@@ -1468,6 +1617,7 @@ function T.Start(st, recordGuid, guid, playerName, isAlt)
   T.RefreshProfessions()
   T.CheckPvP()
   if C_Timer then C_Timer.After(8, T.Backfill) else T.Backfill() end
+  if C_Timer then C_Timer.After(10, function() pcall(T.DebtsFromBook) end) else pcall(T.DebtsFromBook) end
   if not playTicker and C_Timer then playTicker = C_Timer.NewTicker(60, PlayedMinute) end
 end
 

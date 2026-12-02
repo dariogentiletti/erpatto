@@ -271,7 +271,13 @@ local function Enqueue(kind, target, body, urgent, key)
 end
 
 -- the guild as the patto's channel: I'm in a guild, the game didn't refuse it, and someone of the patto is in it
+C.GUILD_AGAIN = 180
 local function GuildOn()
+  -- (given up: tried again after three minutes, everyone of the patto is in it)
+  if guildFail and Clock() - (guildFailAt or 0) >= C.GUILD_AGAIN then
+    guildFail, guildFails = false, 0
+    C.stats.mode = "gilda"
+  end
   if guildFail or not (IsInGuild and IsInGuild()) then return false end
   return next(guildSet) ~= nil
 end
@@ -421,6 +427,21 @@ local function ResultIsThrottle(res)
   return false
 end
 
+-- the game's name for a send's result ("GeneralError", "NotInGuild"...), or nil
+local function ResultName(res)
+  if res == nil or U.IsSecret(res) then return nil end
+  local enum = Enum and Enum.SendAddonMessageResult
+  if type(enum) == "table" then
+    for k, v in pairs(enum) do if v == res then return tostring(k) end end
+  end
+  return nil
+end
+-- refused for good: the message or the target is wrong, trying again changes nothing. Anything else (a general
+-- error, a lockdown, a throttle by another name: the game had too much going for a moment) is tried again
+local FOR_GOOD = { InvalidPrefix = true, InvalidMessage = true, InvalidChatType = true, NotInGroup = true,
+  TargetRequired = true, InvalidChannel = true, NotInGuild = true, TargetOffline = true }
+C.RETRIES = 3
+
 local function ResultOk(res)
   if res == nil or res == true then return true end
   if U.IsSecret(res) then return false end
@@ -429,6 +450,8 @@ local function ResultOk(res)
   return res == 0
 end
 
+local pauseUntil = 0
+local guildFailAt, guildFails = 0, 0
 local function Tick()
   local now = Clock()
   if lastTick then tokens = math.min(BUCKET_MAX, tokens + (now - lastTick) / REFILL) end
@@ -452,9 +475,12 @@ local function Tick()
   end
   if #queue == 0 then return end
   if C.InLockdown() then C.stats.held = #queue return end
+  -- (the game refused one for the moment: a breath before the line moves again)
+  if now < pauseUntil then return end
   C.stats.held = 0
   while #queue > 0 and tokens >= ((urgentAt > 0) and 1 or (1 + RESERVE)) do
     local item = table.remove(queue, 1)
+    local wasUrgent = urgentAt > 0
     urgentAt = math.max(0, urgentAt - 1)
     local ok, res
     if item[1] == "BN" then
@@ -464,23 +490,41 @@ local function Tick()
     end
     if ok and ResultIsThrottle(res) then
       table.insert(queue, 1, item)
+      -- (an urgent one stays urgent: otherwise it waited behind the whole reserve)
+      if wasUrgent then urgentAt = urgentAt + 1 end
       tokens = 0
       C.stats.throttled = (C.stats.throttled or 0) + 1
       break
     end
     tokens = tokens - 1
+    local why = ok and ResultName(res)
     if ok and ResultOk(res) then
       C.stats.sent = C.stats.sent + 1
       if item[1] == "WHISPER" then whispered[item[2]] = now end
+      if item[1] == "GUILD" then guildFails = 0 end
+    elseif ok and not FOR_GOOD[why or ""] and (item.tries or 0) < C.RETRIES then
+      -- the moment, not the message: back in front of the line, tried again in a few seconds (a ding or a death
+      -- dropped here waited for the next hello, minutes later)
+      item.tries = (item.tries or 0) + 1
+      table.insert(queue, 1, item)
+      if wasUrgent then urgentAt = urgentAt + 1 end
+      tokens = 0
+      pauseUntil = now + 1.5 * item.tries
+      C.stats.retried = (C.stats.retried or 0) + 1
+      if item.tries == 1 then U.Log("Comms", "invio rimannato", item[1], item[2], why or res) end
+      break
     else
       C.stats.dropped = C.stats.dropped + 1
-      U.Log("Comms", "invio fallito", item[1], item[2], ok and res or "errore")
+      U.Log("Comms", "invio fallito", item[1], item[2], ok and (why or res) or "errore")
       if item[1] == "CHANNEL" then chanId = nil end
-      -- the guild refused it: back to whispers for this session
-      if item[1] == "GUILD" and not guildFail then
-        guildFail = true
-        C.stats.mode = "sussurri"
-        U.Log("Comms", "la gilda nun porta li messaggi: torno ai sussurri")
+      -- the guild refused it for good (not in a guild), or again and again: whispers, for a few minutes
+      if item[1] == "GUILD" then
+        guildFails = guildFails + 1
+        if not guildFail and (why == "NotInGuild" or guildFails >= 3) then
+          guildFail, guildFailAt = true, now
+          C.stats.mode = "sussurri"
+          U.Log("Comms", "la gilda nun porta li messaggi: pe' 'n po' li sussurri")
+        end
       end
     end
   end
@@ -498,6 +542,7 @@ end
 -- guild, the owner first; the others hear it go and stay quiet. Nothing else: no deltas, no flashes, no relays.
 ----------------------------------------------------------------------
 local selfUrgent
+local weakSent = {} -- (while my record is fresh: what each piece was when it last went "weak")
 local Responder
 local stillMissing = {} -- "asker>guid" -> when first seen missing from their hello
 local heard = {}    -- "guid:piece" -> { v, at }: the newest of a piece that went by (mine included)
@@ -634,16 +679,20 @@ function C.SendSelf()
   if not state or not state.members[me] then return end
   local rec = state.members[me]
   local list = ChangedPieces(rec.fresh and FRESH_OK or nil)
-  -- while fresh, the others (the counters...) go too, but "weak": with the version they had, never a new one
-  -- (at least 1). A friend holding a real copy keeps his; one who has none takes them. A new one when fresh ends
+  -- while fresh, the others (the counters...) go too, but "weak": one more than the version they had, never a new
+  -- one (a friend holding a real newer copy keeps his; one holding the copy of before, or none, takes it), and once
+  -- per change (it went again at every change of anything, and with the same version: only the first was taken).
+  -- A new version when fresh ends
   if rec.fresh then
     local weak = {}
     local sums = Sums()
     for _, p in ipairs(P.PIECE_ORDER) do
-      local sum = Sum(P.PieceData(rec, p)) .. "@" .. tostring(rec.sv[p] or 0)
+      local data = Sum(P.PieceData(rec, p))
+      local sum = data .. "@" .. tostring(rec.sv[p] or 0)
       if sums[p] == nil then sums[p] = sum
-      elseif not FRESH_OK[p] and sums[p] ~= sum then
-        if (rec.sv[p] or 0) < 1 then rec.sv[p] = 1 end
+      elseif not FRESH_OK[p] and sums[p] ~= sum and weakSent[p] ~= data then
+        weakSent[p] = data
+        rec.sv[p] = (rec.sv[p] or 0) + 1
         weak[#weak + 1] = p
       end
     end
@@ -744,9 +793,14 @@ local function OnHello(from, h, sender)
   -- an old life of theirs I keep aside (they left, were cacciati, started again): it goes back to them
   local pv = type(state.prev) == "table" and state.prev[from]
   if pv and (not state.members[from] or P.Behind(state.members[from], pv)) then
-    local last = prevSentAt[from]
-    if not last or Clock() - last > 120 then
+    -- once a session; three sessions he didn't take it (his addon takes an old life only soon after joining
+    -- again): it stays with him as it is, no more sent at every hello of his (a whole record each time)
+    state.prevTries = type(state.prevTries) == "table" and state.prevTries or {}
+    if not prevSentAt[from] and (tonumber(state.prevTries[from]) or 0) >= 3 then
+      state.prev[from], state.prevTries[from] = nil, nil
+    elseif not prevSentAt[from] then
       prevSentAt[from] = Clock()
+      state.prevTries[from] = (tonumber(state.prevTries[from]) or 0) + 1
       U.Log("Comms", "rimanno a", sender or from, "li dati de prima")
       Schedule("PV:" .. from .. tag, function()
         local p = type(state.prev) == "table" and state.prev[from]
@@ -1198,7 +1252,7 @@ function C.Start(st, myGuid, playerName)
   chanBlocked = ForeverClient()
   seeds = {}
   for who in pairs(ns.db and type(ns.db.seeds) == "table" and ns.db.seeds[st.code] or {}) do seeds[who] = true end
-  heard, pending = {}, {}
+  heard, pending, weakSent = {}, {}, {}
   firstHeardAt = nil
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
   if not ticker then ticker = C_Timer.NewTicker(0.25, Tick) end
@@ -1219,7 +1273,7 @@ function C.Start(st, myGuid, playerName)
         local anyone = false
         for g in pairs(guildOnline) do if seen[g] and Clock() - seen[g] < ONLINE_WINDOW then anyone = true end end
         if anyone then
-          guildFail = true
+          guildFail, guildFailAt = true, Clock()
           C.stats.mode = "sussurri"
           U.Log("Comms", "da la gilda nun arriva gnente: torno ai sussurri")
         end

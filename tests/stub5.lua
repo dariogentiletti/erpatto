@@ -242,3 +242,9 @@ CreateFrame = function(kind, name, parent, template)
   end
   return f
 end
+
+-- the game's error handler: the addon chains its own in front (Util.lua); the harness calls ERRHANDLER as the game would
+GAME_ERRORS = {}
+ERRHANDLER = function(msg) GAME_ERRORS[#GAME_ERRORS + 1] = msg end
+geterrorhandler = function() return ERRHANDLER end
+seterrorhandler = function(f) ERRHANDLER = f end

@@ -34,6 +34,7 @@ def play(cl, seconds, skip=None, every=5):
         secs(every)
 
 DEATH = [None]
+RETRY = [None, None]
 def run(guild, outside=None):
     global clients
     clients.clear()
@@ -94,6 +95,16 @@ def run(guild, outside=None):
     while T[0] - t2 < 300:
         step(1)
         if all(c.state.members[dead.guid].lr is not None and c.state.members[dead.guid].lr.n == 99 for c in cl): DEATH[0] = T[0] - t2; break
+    # a ding whose first sends the game refuses for the moment (a general error): sent again, on every screen
+    who2 = cl[6]
+    lv2 = who2.state.members[who2.guid].lv + 1
+    who2.g.FAIL_SENDS = 2
+    who2.ns.P.UpdateSelf(who2.state, who2.guid, who2.lua.table_from({'lv': lv2, 'xp': 0}), 'level'); who2.ns.C.MarkSelfDirty(0.3, True)
+    t3 = T[0]; RETRY[0] = None
+    while T[0] - t3 < 300:
+        step(1)
+        if all(c.state.members[who2.guid].lv == lv2 for c in cl): RETRY[0] = T[0] - t3; break
+    RETRY[1] = str(who2.ns.C.stats.mode)
     errs_ = {c.name: errs(c) for c in cl if errs(c)}
     return known, took, sent, ding, dingSent, errs_, [str(c.ns.C.stats.mode) for c in cl[:3]]
 
@@ -107,6 +118,7 @@ fails(took1 is None or took2 < took1, 'faster than with whispers (%s against %s)
 fails(ding2 is not None and ding2 <= 5, 'a ding reaches all eleven within 5 seconds (%s)' % ding2)
 fails(DEATH[0] is not None and DEATH[0] <= 5, 'a death (its stone, with how many in all) reaches all eleven within 5 seconds (%s)' % DEATH[0])
 fails(dsent2 < dsent1, 'and costs fewer messages (%d against %d)' % (dsent2, dsent1))
+fails(RETRY[0] is not None and RETRY[0] <= 10 and RETRY[1] == 'gilda', 'a ding the game refused twice for the moment: sent again, on every screen in %s s, and still through the guild (%s)' % tuple(RETRY))
 fails(all(m == 'gilda' for m in m2), 'the mode says gilda: ' + str(m2))
 # one of them not in the guild (yet): he still gets everything, by whisper
 k3, took3, sent3, ding3, dsent3, e3, m3 = run(True, outside=7)

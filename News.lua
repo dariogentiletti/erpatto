@@ -416,9 +416,10 @@ function N.DeathSub(rec)
 end
 
 local quietUntil = 0
--- live: it happened while I'm playing, not while I was away. With its time: in the last two minutes; without
--- (older versions, or no time kept): not in the first two minutes after I log in, while the records arrive
-N.LIVE_FOR = 120
+-- live: it happened while I'm playing, not while I was away. With its time: in the last five minutes (a message
+-- the game held back and sent again, or one that came with the next hello, still shows); without (older versions,
+-- or no time kept): not in the first two minutes after I log in, while the records arrive
+N.LIVE_FOR = 300
 local function Live(at)
   if type(at) == "number" and at > 0 then return U.Now() - at <= N.LIVE_FOR end
   return (GetTime and GetTime() or 0) >= (N.settleUntil or 0)

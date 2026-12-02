@@ -1,6 +1,6 @@
 -- Er Patto: the "Progresso" tab. Five pages:
 --   La Corsa: one card per thing worth doing well (level, time played, quests, dungeons, gold, gear, duels, BGs)
---   Le Chicche: the fun boards (luck, epics, fish, gathering, road, silly deaths, famous kills, duel ladder,
+--   Le Chicche: the fun boards (luck, epics, fish, gathering, road, silly deaths, famous kills, debts,
 --   generosity, nemesis)
 --   Titoli: every title, who holds it and how it's won
 --   Diario: one member's adventure (time against the plan, milestones, quests and zones, dungeons, professions)
@@ -305,10 +305,6 @@ end
 ----------------------------------------------------------------------
 local nameIdx = {}
 local function Km(yd) return (string.format("%.1f", (yd or 0) * 0.0009144):gsub("%.", ",")) .. " km" end
-local function LadderOf(m)
-  local w, l = R().PattoDuels(m, nameIdx)
-  return w, l
-end
 
 local ADV = {
   { key = "luck", title = "Fortuna", tip = "Oggetti blu e epici trovati ogni 10 ore de gioco (un epico vale 5 blu). Chi ce l'ha più arta è A Fortunello.",
@@ -324,9 +320,8 @@ local ADV = {
     text = function(m, md) return Km(H.StatOf(m, "tr", md)) end },
   { key = "em", title = "Morti ridicole", tip = "Cascato da 'n dirupo, affogato, o ammazzato da 'n mostro de 5 livelli più basso (o da 'n animaletto)." },
   { key = "nk", title = "Boss e rari", tip = "Boss de dungeon, rari e mostri co' 'n nome (tipo Hogger)." },
-  { key = "ladder", title = "Re der duello", fixed = true, tip = "Duelli tra voi der patto: vinti meno persi. Vale da sempre.",
-    value = function(m) local w, l = LadderOf(m) return (w + l > 0) and (w - l + 1000) or 0 end,
-    text = function(m) local w, l = LadderOf(m) return w .. "-" .. l end },
+  { key = "db", title = "Debiti", tip = "Quanto t'hanno dato quelli der patto, co' lo scambio o co' la posta: sordi e robba (la robba a quanto la paga 'n mercante). Quello che j'hai ridato se leva.",
+    text = function(m, md) return R().Money(H.StatOf(m, "db", md), true) end },
   { key = "gv", title = "Generosità", tip = "Quanto hai regalato a quelli der patto, co' lo scambio o co' la posta: sordi e robba (la robba a quanto la paga 'n mercante). Quello che t'hanno ridato loro se leva.",
     text = function(m, md) return R().Money(H.StatOf(m, "gv", md), true) end },
   { key = "nemesi", title = "Nemesi der patto", tip = "Chi ha ammazzato più vorte quarcuno der patto.",

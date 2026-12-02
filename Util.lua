@@ -34,6 +34,31 @@ do
   end
 end
 
+-- the addon's own Lua errors (the game's "Lua error" window): each kept once with how many times and where from,
+-- the last ten, in the SavedVariables too (Main), so "it gives errors" can be read and fixed; /patto errori shows
+-- them. The handler before ours (the game's, or a bug catcher's) still gets every error.
+U.errors = {}
+do
+  local prev = geterrorhandler and geterrorhandler()
+  if prev and seterrorhandler then
+    pcall(seterrorhandler, function(msg, ...)
+      pcall(function()
+        local m = tostring(msg)
+        if not m:find(ADDON, 1, true) then return end
+        local key = m:sub(1, 240)
+        local now = time and time() or 0
+        for _, x in ipairs(U.errors) do
+          if x.m == key then x.n, x.at = (x.n or 1) + 1, now return end
+        end
+        local st = debugstack and tostring(debugstack(3, 10, 0)) or ""
+        table.insert(U.errors, 1, { m = key, st = st:sub(1, 900), n = 1, at = now, v = ns.VERSION })
+        while #U.errors > 10 do table.remove(U.errors) end
+      end)
+      return prev(msg, ...)
+    end)
+  end
+end
+
 ----------------------------------------------------------------------
 -- secret values (Midnight rules): never compare, concatenate or print them directly
 ----------------------------------------------------------------------

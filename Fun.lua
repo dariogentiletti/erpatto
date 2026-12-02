@@ -74,7 +74,29 @@ end
 ----------------------------------------------------------------------
 -- fishing, gathering, luck
 ----------------------------------------------------------------------
-ns.On("J_Fish", function(n) Bump("fi", n or 1) end)
+-- fish: the game counts them itself ("Fish caught", one per catch, of this character), and that's the count: what
+-- it says more than the last look goes to the total and to the week. The loot window ("J_Fish") only says when to
+-- look: by itself it missed most of them (the weeks had a few dozen, the game's count thousands). Without the
+-- game's count (an old client), the loot window counts as before.
+local fishSeen
+function F.CheckFish()
+  local n = F.GameStat and F.GameStat("Fish caught")
+  if not n then return false end
+  if fishSeen and n > fishSeen and n - fishSeen <= 100 then Bump("fi", n - fishSeen) end
+  fishSeen = n
+  return true
+end
+ns.On("J_Fish", function(n)
+  if F.GameStat and F.GameStat("Fish caught") then
+    -- (the game counts it when the loot is taken: a look in a moment, and another later)
+    if C_Timer then
+      C_Timer.After(2, function() pcall(F.CheckFish) end)
+      C_Timer.After(8, function() pcall(F.CheckFish) end)
+    else pcall(F.CheckFish) end
+    return
+  end
+  Bump("fi", n or 1)
+end)
 
 -- trade goods (class 7): 9 herbs, 7 metal and stone, 6 leather
 local GATHER = { [9] = "he", [7] = "mi", [6] = "sk" }
@@ -273,6 +295,17 @@ end
 local GAME = { ["Fish caught"] = "fi", ["Flight paths taken"] = "fl", ["Number of times hearthed"] = "hs" }
 local SILLY_GAME = { "Deaths from falling", "Deaths from drowning" }
 
+-- the statistics read one by one later (by their id, found once: a whole read goes through a hundred of them)
+local statId = {}
+function F.GameStat(name)
+  local id = statId[name]
+  if not (id and GetStatistic) then return nil end
+  local v = Plain(Safe(GetStatistic, id), "string")
+  if not v then return nil end
+  -- ("--": none yet)
+  return tonumber((v:gsub("[^%d]", ""))) or 0
+end
+
 function F.ReadGameStats()
   if not (GetStatisticsCategoryList and GetCategoryNumAchievements and GetAchievementInfo and GetStatistic) then return nil end
   local cats = { Safe(GetStatisticsCategoryList) }
@@ -283,6 +316,7 @@ function F.ReadGameStats()
     for i = 1, num do
       local id, name = Safe(GetAchievementInfo, cat, i)
       id, name = Plain(id, "number"), Plain(name, "string")
+      if id and name and GAME[name] then statId[name] = id end
       if id and name then
         local v = Plain(Safe(GetStatistic, id), "string")
         local num2 = v and tonumber((v:gsub("[^%d]", "")))
@@ -312,6 +346,8 @@ function F.RaiseFromGame()
     if v and v > (t[key] or 0) then t[key] = v changed = true end
   end
   for name, key in pairs(GAME) do raise(key, g[name]) end
+  -- (the fish from now on: by how much the game's count grows)
+  pcall(F.CheckFish)
   local silly = 0
   for _, name in ipairs(SILLY_GAME) do silly = silly + (g[name] or 0) end
   if silly > 0 then raise("em", silly) end
@@ -540,5 +576,7 @@ ns.On("Login", function()
     C_Timer.NewTicker(0.15, F.WatchFall)
     C_Timer.NewTicker(2, function() local ok, err = pcall(F.SampleTravel) if not ok then U.Log("Errore", "viaggi", err) end end)
     C_Timer.After(20, function() F.RaiseFromGame() F.Sync() end)
+    -- (and the game's fish count once a minute: one call, the catches the loot window didn't see)
+    C_Timer.After(30, function() C_Timer.NewTicker(60, function() pcall(F.CheckFish) end) end)
   end
 end)
