@@ -608,10 +608,13 @@ local function AddMenuEntry()
       if not (ns.state and not ns.alt and data and data.name) then return end
       -- the whole name: from the unit when there is one; else the menu's two parts, which on Forever are
       -- name and surname ("Er" "Nia" -> "Er Nia"), on retail name and realm ("Dario" "Realm" -> "Dario-Realm")
+      -- (the game hides some names from addons, in a dungeon or a raid: those can't be read, so no entry)
       local name = data.unit and U.FullName(data.unit)
       if not name then
-        name = data.name
-        if data.server and data.server ~= "" then name = name .. (U.IsForever() and " " or "-") .. data.server end
+        name = U.Plain(data.name, "string")
+        if not name then return end
+        local server = U.Plain(data.server, "string")
+        if server and server ~= "" then name = name .. (U.IsForever() and " " or "-") .. server end
       end
       if ns.state then
         for _, m in pairs(ns.state.members) do if m.name == name or U.Short(m.name) == U.Short(name) then return end end

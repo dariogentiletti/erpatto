@@ -3192,7 +3192,19 @@ local function Choose(anchor, items, onPick)
       catcher:Show()
     end)
     chooser:SetScript("OnHide", function() catcher:Hide() end)
+    -- as the 1.12 dropdown: two seconds with the mouse away and the list closes by itself; and it goes with its window
+    chooser:SetScript("OnUpdate", function(self, elapsed)
+      local a = self.anchor
+      if a and a.IsVisible and not a:IsVisible() then self:Hide() catcher:Hide() return end
+      local over = MouseIsOver and (MouseIsOver(self) or (a and MouseIsOver(a)))
+      if over or not MouseIsOver then self.away = 0 return end
+      self.away = (self.away or 0) + (tonumber(elapsed) or 0)
+      if self.away >= 2 then self:Hide() catcher:Hide() end
+    end)
   end
+  -- the same dropdown clicked again: it closes
+  if chooser:IsShown() and chooser.anchor == anchor then chooser:Hide() chooser.catcher:Hide() return end
+  chooser.away = 0
   chooser:SetFrameLevel(100)
   chooser.anchor = anchor
   for _, r in ipairs(chooser.rows) do r:Hide() end
@@ -3223,6 +3235,8 @@ local function Choose(anchor, items, onPick)
   chooser:Show()
   if chooser.Raise then chooser:Raise() end
   for i = 1, shown do chooser.rows[i]:SetFrameLevel(chooser:GetFrameLevel() + 2) end
+  -- (the layer that closes it stays under the list, wherever the list was raised to)
+  chooser.catcher:SetFrameLevel(math.max(1, chooser:GetFrameLevel() - 1))
 end
 S.Choose = Choose
 
