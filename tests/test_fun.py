@@ -141,6 +141,16 @@ A.lua.eval("function() LOOT = {} end")()
 A.lua.execute('FISH = "6"')
 secs(10)
 check(A.stat('fi') == fi0 + 6, 'one more caught: counted once, by the game, not twice (%s)' % (A.stat('fi') - fi0))
+# an Oily Blackmouth: the game's count doesn't take it, the loot window does
+A.g.FISHING = True
+A.lua.eval("function() LOOT = { { qty = 1, link = '|cffffffff|Hitem:6358::::::::|h[Oily Blackmouth]|h|r' } } end")()
+A.g.FIRE('LOOT_OPENED'); A.g.FISHING = False
+A.lua.eval("function() LOOT = {} end")()
+secs(70)
+check(A.stat('fi') == fi0 + 7 and wfi() == w0 + 7, 'an Oily Blackmouth the game does not count: counted all the same (%s %s)' % (A.stat('fi') - fi0, wfi() - w0))
+# a catch the loot window missed, a minute later: the game's count brings it, once
+A.lua.execute('FISH = "7"'); A.ns.Fun.CheckFish(); secs(70)
+check(A.stat('fi') == fi0 + 8, 'a catch the loot window missed: the game brings it, and the Blackmouth before is not taken for it (%s)' % (A.stat('fi') - fi0))
 A.lua.execute('GetStatisticsCategoryList = nil')
 A.lua.eval("function() ITEMINFO[765] = { 7, 9 } ITEMINFO[2770] = { 7, 7 } end")()
 A.g.FIRE('CHAT_MSG_LOOT', 'You receive loot: |cffffffff|Hitem:765::::::::|h[Silverleaf]|h|rx4.')

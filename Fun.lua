@@ -74,28 +74,39 @@ end
 ----------------------------------------------------------------------
 -- fishing, gathering, luck
 ----------------------------------------------------------------------
--- fish: the game counts them itself ("Fish caught", one per catch, of this character), and that's the count: what
--- it says more than the last look goes to the total and to the week. The loot window ("J_Fish") only says when to
--- look: by itself it missed most of them (the weeks had a few dozen, the game's count thousands). Without the
--- game's count (an old client), the loot window counts as before.
+-- fish: every catch the fishing loot window shows counts (what it holds, one fish a piece). The game's own count
+-- ("Fish caught") doesn't take them all (Oily Blackmouth, say), so it can't be the count; it only fills in the catches
+-- the loot window missed: what it grows more than the catches we already counted in the last half minute.
 local fishSeen
+local fishOurs = {} -- when we counted each fish the game's count hasn't shown yet
+local FISH_WAIT = 30
 function F.CheckFish()
   local n = F.GameStat and F.GameStat("Fish caught")
   if not n then return false end
-  if fishSeen and n > fishSeen and n - fishSeen <= 100 then Bump("fi", n - fishSeen) end
+  local now = U.Now()
+  -- not in the game's count after half a minute: a fish it doesn't count, ours stays
+  while fishOurs[1] and now - fishOurs[1] > FISH_WAIT do table.remove(fishOurs, 1) end
+  if fishSeen and n > fishSeen and n - fishSeen <= 100 then
+    local d = n - fishSeen
+    local known = math.min(d, #fishOurs)
+    for _ = 1, known do table.remove(fishOurs, 1) end
+    if d > known then Bump("fi", d - known) end
+  end
   fishSeen = n
   return true
 end
 ns.On("J_Fish", function(n)
+  n = n or 1
+  Bump("fi", n)
   if F.GameStat and F.GameStat("Fish caught") then
+    local now = U.Now()
+    for _ = 1, math.min(n, 20) do fishOurs[#fishOurs + 1] = now end
     -- (the game counts it when the loot is taken: a look in a moment, and another later)
     if C_Timer then
       C_Timer.After(2, function() pcall(F.CheckFish) end)
       C_Timer.After(8, function() pcall(F.CheckFish) end)
     else pcall(F.CheckFish) end
-    return
   end
-  Bump("fi", n or 1)
 end)
 
 -- trade goods (class 7): 9 herbs, 7 metal and stone, 6 leather
