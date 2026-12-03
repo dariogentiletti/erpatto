@@ -116,13 +116,13 @@ function P.CleanSettings(s)
     end
     c.tc = #tc > 0 and tc or nil
   end
-  -- the capo's swaps of schedina questions: week, slot a/b/c, the new question's id
+  -- the capo's swaps of schedina questions: week, slot a..f, the new question's id
   if type(s.qc) == "table" then
     local qc = {}
-    for i = 1, 9 do
+    for i = 1, 18 do
       local x = s.qc[i]
       local k = type(x) == "table" and Str(x.k, 1)
-      if k and (k == "a" or k == "b" or k == "c") and Num(x.wk, 1, 260) and Str(x.id, 8) then
+      if k and k:match("^[a-f]$") and Num(x.wk, 1, 260) and Str(x.id, 8) then
         qc[#qc + 1] = { wk = math.floor(x.wk), k = k, id = Str(x.id, 8), at = Num(x.at, 0, 4e9) }
       end
     end
@@ -249,7 +249,7 @@ function P.CleanMember(r)
   local function Bets(v)
     if type(v) ~= "table" or not Num(v.wk, 0, 260) then return nil end
     local out = { wk = Num(v.wk, 0, 260) }
-    for _, k in ipairs({ "a", "b", "c" }) do
+    for _, k in ipairs({ "a", "b", "c", "d", "e", "f" }) do
       out[k] = Str(v[k], 60)
       out["s" .. k] = out[k] and math.floor(Num(v["s" .. k], 0, 1e5) or 0) or nil
       out["q" .. k] = out[k] and Num(v["q" .. k], 10, 1000) and math.floor(Num(v["q" .. k], 10, 1000)) or nil -- the odds taken, x10

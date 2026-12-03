@@ -112,6 +112,7 @@ local function BuildTombola(v)
 end
 
 local SCH_ROWS = 30 -- everyone in the list, with a scroll past what fits
+local SCH_BOX, SCH_LIST = 182, 80 -- a question's box (two rows of them fill the page), its list (five names)
 local function BuildSchedina(v)
   v.sch = CreateFrame("Frame", nil, v)
   v.sch:SetAllPoints()
@@ -142,12 +143,14 @@ local function BuildSchedina(v)
   end
   v.tlBox = tl
   v.q = {}
+  -- six questions, three over three: each box its list of five (a scroll for the rest), your giocata, Posta and Punta
   for i, q in ipairs(TB.QUESTIONS) do
-    local box = H.Box(v.sch, 244, 368)
-    box:SetPoint("TOPLEFT", (i - 1) * 250, -84)
+    local box = H.Box(v.sch, 244, SCH_BOX)
+    box:SetPoint("TOPLEFT", ((i - 1) % 3) * 250, -84 - math.floor((i - 1) / 3) * (SCH_BOX + 4))
     local r = { key = q.key, box = box, i = i }
-    r.title = H.Text(box, "GameFontNormal", "", 224, "CENTER")
-    r.title:SetPoint("TOP", 0, -10)
+    r.title = H.Text(box, "GameFontNormal", "", 166)
+    r.title:SetPoint("TOPLEFT", 12, -9)
+    if r.title.SetWordWrap then r.title:SetWordWrap(false) end
     -- the capo can change a question nobody played yet (two clicks: the second confirms)
     r.swap = H.Btn(box, "Cambia", 56, function(self)
       local now = GetTime and GetTime() or 0
@@ -160,28 +163,28 @@ local function BuildSchedina(v)
       self.armed = nil
       self:SetText("Cambia")
       local ok, x = TB.SwapQuestion(q.key)
-      r.err:SetText(ok and ("|cff20ff20Domanda cambiata: " .. x.text .. "|r") or (x or "Nun se pò."))
+      r.Err(ok and ("|cff20ff20Domanda cambiata: " .. x.text .. "|r") or (x or "Nun se pò."))
       UI.Refresh()
     end, 16)
-    r.swap:SetPoint("TOPRIGHT", -8, -24)
-    r.status = H.Text(box, "GameFontDisableSmall", "", 224, "CENTER")
-    r.status:SetPoint("TOP", 0, -26)
-    local hName = H.Text(box, "GameFontDisableSmall", "Chi", 100) hName:SetPoint("TOPLEFT", 14, -44)
-    local hSt = H.Text(box, "GameFontDisableSmall", "Piotte", 60, "RIGHT") hSt:SetPoint("TOPRIGHT", box, "TOPLEFT", 172, -44)
-    local hHit = CreateFrame("Frame", nil, box) hHit:SetSize(60, 14) hHit:SetPoint("TOPRIGHT", box, "TOPLEFT", 172, -42) hHit:EnableMouse(true)
+    r.swap:SetPoint("TOPRIGHT", -8, -6)
+    r.status = H.Text(box, "GameFontDisableSmall", "", 56, "RIGHT")
+    r.status:SetPoint("TOPRIGHT", -12, -11)
+    local hName = H.Text(box, "GameFontDisableSmall", "Chi", 100) hName:SetPoint("TOPLEFT", 14, -25)
+    local hSt = H.Text(box, "GameFontDisableSmall", "Piotte", 60, "RIGHT") hSt:SetPoint("TOPRIGHT", box, "TOPLEFT", 172, -25)
+    local hHit = CreateFrame("Frame", nil, box) hHit:SetSize(60, 14) hHit:SetPoint("TOPRIGHT", box, "TOPLEFT", 172, -23) hHit:EnableMouse(true)
     hHit:SetScript("OnEnter", function(self) H.Tip(self, { "Piotte", "Quante piotte ha puntato er patto su de lui (in tutto, de tutti)." }) end)
     hHit:SetScript("OnLeave", H.HideTip)
     -- the list scrolls when the patto is big
     local scroll = CreateFrame("ScrollFrame", "ErPattoSchedina" .. i, box, "UIPanelScrollFrameTemplate")
     if H.VanillaScroll then H.VanillaScroll(scroll) end
-    scroll:SetPoint("TOPLEFT", 8, -56)
-    scroll:SetPoint("TOPRIGHT", -28, -56)
-    scroll:SetHeight(210)
+    scroll:SetPoint("TOPLEFT", 8, -36)
+    scroll:SetPoint("TOPRIGHT", -28, -36)
+    scroll:SetHeight(SCH_LIST)
     local body = CreateFrame("Frame", nil, scroll)
     body:SetSize(208, 10)
     scroll:SetScrollChild(body)
     r.scroll, r.body = scroll, body
-    local hQ = H.Text(box, "GameFontDisableSmall", "Quota", 50, "RIGHT") hQ:SetPoint("TOPRIGHT", -14, -44)
+    local hQ = H.Text(box, "GameFontDisableSmall", "Quota", 50, "RIGHT") hQ:SetPoint("TOPRIGHT", -14, -25)
     r.rows = {}
     for k = 1, SCH_ROWS do
       local b = CreateFrame("Button", nil, body)
@@ -205,23 +208,31 @@ local function BuildSchedina(v)
       b.quota:SetPoint("RIGHT", -4, 0)
       b:SetScript("OnClick", function(self)
         if not self.guid or not TB.CanVote() then return end
-        if TB.Mine(self.guid) then r.err:SetText("Su te stesso (o su 'n alt tuo) nun se gioca.") return end
+        if TB.Mine(self.guid) then r.Err("Su te stesso (o su 'n alt tuo) nun se gioca.") UI.Refresh() return end
         sel[q.key] = self.guid
         Sound("IG_MAINMENU_OPTION_CHECKBOX_ON", 856)
         UI.Refresh()
       end)
       r.rows[k] = b
     end
-    -- your bet
-    r.mineLine = H.Text(box, "GameFontHighlight", "", 224)
-    r.mineLine:SetPoint("TOPLEFT", 12, -274)
+    -- your bet, and under it what it pays (or what the last click did, for a few seconds)
+    r.mineLine = H.Text(box, "GameFontHighlightSmall", "", 224)
+    r.mineLine:SetPoint("TOPLEFT", 12, -119)
     if r.mineLine.SetWordWrap then r.mineLine:SetWordWrap(false) end
-    r.winLine = H.Text(box, "GameFontNormal", "", 224)
-    r.winLine:SetPoint("TOPLEFT", 12, -292)
-    -- what the last click did, right where you clicked
+    r.winLine = H.Text(box, "GameFontNormalSmall", "", 224)
+    r.winLine:SetPoint("TOPLEFT", 12, -132)
     r.err = H.Text(box, "GameFontRedSmall", "", 224)
-    r.err:SetPoint("TOPLEFT", 12, -310)
+    r.err:SetPoint("TOPLEFT", 12, -132)
     if r.err.SetWordWrap then r.err:SetWordWrap(false) end
+    function r.Err(text)
+      r.err:SetText(text or "")
+      r.winLine:SetShown(not text or text == "")
+      local token = {}
+      r.errToken = token
+      if C_Timer then C_Timer.After(8, function()
+        if r.errToken == token then r.err:SetText("") r.winLine:Show() end
+      end) end
+    end
     local function Place()
       local guid = sel[q.key]
       local ok, msg = TB.Bet(q.key, guid, r.stake:GetText())
@@ -230,21 +241,18 @@ local function BuildSchedina(v)
         sel[q.key] = nil
         Sound("LOOT_WINDOW_COIN_SOUND", 120)
         r.flash = (GetTime and GetTime() or 0) + 3
-        r.err:SetText("|cff20ff20Giocata! Mo' nun se cambia più.|r")
-      else r.err:SetText(msg or "Nun se pò fà.") end
-      local token = {}
-      r.errToken = token
-      if C_Timer then C_Timer.After(8, function() if r.errToken == token then r.err:SetText("") end end) end
+        r.Err("|cff20ff20Giocata! Mo' nun se cambia più.|r")
+      else r.Err(msg or "Nun se pò fà.") end
       UI.Refresh()
     end
     r.stakeLabel = H.Text(box, "GameFontNormalSmall", "Posta", 40)
-    r.stakeLabel:SetPoint("BOTTOMLEFT", 14, 20)
+    r.stakeLabel:SetPoint("BOTTOMLEFT", 14, 16)
     r.stake = H.Input(box, 50, 5, Place)
     if r.stake.SetNumeric then r.stake:SetNumeric(true) end
-    r.stake:SetPoint("BOTTOMLEFT", 58, 16)
+    r.stake:SetPoint("BOTTOMLEFT", 58, 12)
     r.stake:SetScript("OnTextChanged", function() if r.preview then r.preview() end end)
     r.place = H.Btn(box, "Punta", 90, Place, 22)
-    r.place:SetPoint("BOTTOMRIGHT", -12, 14)
+    r.place:SetPoint("BOTTOMRIGHT", -12, 10)
     v.q[i] = r
   end
 end
@@ -493,6 +501,7 @@ local function RefreshTombola(v, wk, me, list, testing)
   end
 end
 
+local RefreshQuestion
 local function RefreshSchedina(v, wk, me, list, testing, byGuid)
   local can = TB.CanVote()
   local mine = TB.VotesOf(me, wk) or {}
@@ -523,73 +532,81 @@ local function RefreshSchedina(v, wk, me, list, testing, byGuid)
     end
   end
   for _, r in ipairs(v.q) do
-    r.title:SetText(qs[r.i] and qs[r.i].text or "")
-    r.swap:SetShown(ns.CanAdmin and ns.CanAdmin() and can and true or false)
-    local status
-    -- the dates are in the timeline above
-    if testing then status = "|cffff8000prova|r"
-    elseif can then status = ""
-    else status = GREY .. "chiusa|r" end
-    r.status:SetText(status)
-    local odds = TB.Odds(wk or 0, list, r.key)
-    local placed = mine[r.key] and (mine["s" .. r.key] or 0) > 0 and mine[r.key] or nil
-    local picked = sel[r.key] or placed
-    -- favourites first; my pick and the clicked one always in the list
-    local order = {}
-    for _, m in ipairs(list) do order[#order + 1] = m end
-    table.sort(order, function(a, b)
-      local x, y = odds[a.guid].q, odds[b.guid].q
-      if x ~= y then return x < y end
-      return tostring(a.name) < tostring(b.name)
-    end)
-    r.body:SetHeight(math.max(10, math.min(#order, SCH_ROWS) * 16))
-    if UI.FitScroll then UI.FitScroll(r.scroll, math.min(#order, SCH_ROWS) * 16, 210) end
-    for k, b in ipairs(r.rows) do
-      local m = order[k]
-      if m then
-        local o = odds[m.guid]
-        b.guid = m.guid
-        b.name:SetText(H.Colored(m) .. (TB.Mine(m.guid) and (GREY .. " (tu)|r") or ""))
-        b.staked:SetText(o.staked > 0 and (o.staked .. "") or (GREY .. "-|r"))
-        b.quota:SetText(GOLD .. TB.Quota(o.q) .. "|r")
-        b.selTex:SetShown(m.guid == picked)
-        b.mine:SetShown(m.guid == placed)
-        b:SetEnabled(can and true or false)
-        b:Show()
-      else
-        b.guid = nil
-        b:Hide()
-      end
-    end
-    -- what I played, and what it pays
-    local stake = mine["s" .. r.key] or 0
-    local flash = r.flash and GetTime and GetTime() < r.flash
-    if placed then
-      local x10 = mine["q" .. r.key] or (odds[placed] and odds[placed].q) or 10
-      r.mineLine:SetText((flash and "|cff20ff20Giocata!|r  " or "") .. stake .. " su " .. Short(byGuid[placed]) .. " a " .. TB.Quota(x10))
-      r.winLine:SetText("Si vince: " .. GOLD .. TB.Piotte(math.floor(stake * x10 / 10)) .. "|r")
-    else
-      r.mineLine:SetText(GREY .. "Nun hai giocato|r")
-      r.winLine:SetText("")
-    end
-    -- the clicked one, not played yet: what the stake would pay
-    r.preview = function()
-      local g = sel[r.key]
-      if not g then return end
-      local n = tonumber(r.stake:GetText()) or 0
-      local q = odds[g] and odds[g].q or 10
-      r.mineLine:SetText("Su " .. Short(byGuid[g]) .. " a " .. TB.Quota(q))
-      r.winLine:SetText(n > 0 and ("Si vince: " .. GOLD .. TB.Piotte(math.floor(n * q / 10)) .. "|r") or (GREY .. "Scrivi la posta|r"))
-    end
-    if sel[r.key] then r.preview() end
-    if not r.stake:HasFocus() then r.stake:SetText(stake > 0 and tostring(stake) or "") end
-    -- open while the schedina is: Punta without a name says what's missing
-    local open = can and true or false
-    if r.stake.SetEnabled then r.stake:SetEnabled(open) end
-    r.place:SetEnabled(open)
-    r.place:SetText(placed and "Giocata" or "Punta")
-    if placed and r.stake.SetEnabled then r.stake:SetEnabled(false) end
+    -- an old week had three questions: the second row isn't there
+    r.box:SetShown(qs[r.i] ~= nil)
+    if qs[r.i] then RefreshQuestion(v, r, qs[r.i], wk, me, list, testing, byGuid, can, mine) end
   end
+end
+RefreshQuestion = function(v, r, question, wk, me, list, testing, byGuid, can, mine)
+  r.title:SetText(question.text)
+  local swap = ns.CanAdmin and ns.CanAdmin() and can and true or false
+  r.swap:SetShown(swap)
+  local status
+  -- the dates are in the timeline above; the capo's Cambia sits where the status goes
+  if swap then status = ""
+  elseif testing then status = "|cffff8000prova|r"
+  elseif can then status = ""
+  else status = GREY .. "chiusa|r" end
+  r.status:SetText(status)
+  r.winLine:SetShown((r.err:GetText() or "") == "")
+  local odds = TB.Odds(wk or 0, list, r.key)
+  local placed = mine[r.key] and (mine["s" .. r.key] or 0) > 0 and mine[r.key] or nil
+  local picked = sel[r.key] or placed
+  -- favourites first; my pick and the clicked one always in the list
+  local order = {}
+  for _, m in ipairs(list) do order[#order + 1] = m end
+  table.sort(order, function(a, b)
+    local x, y = odds[a.guid].q, odds[b.guid].q
+    if x ~= y then return x < y end
+    return tostring(a.name) < tostring(b.name)
+  end)
+  r.body:SetHeight(math.max(10, math.min(#order, SCH_ROWS) * 16))
+  if UI.FitScroll then UI.FitScroll(r.scroll, math.min(#order, SCH_ROWS) * 16, SCH_LIST) end
+  for k, b in ipairs(r.rows) do
+    local m = order[k]
+    if m then
+      local o = odds[m.guid]
+      b.guid = m.guid
+      b.name:SetText(H.Colored(m) .. (TB.Mine(m.guid) and (GREY .. " (tu)|r") or ""))
+      b.staked:SetText(o.staked > 0 and (o.staked .. "") or (GREY .. "-|r"))
+      b.quota:SetText(GOLD .. TB.Quota(o.q) .. "|r")
+      b.selTex:SetShown(m.guid == picked)
+      b.mine:SetShown(m.guid == placed)
+      b:SetEnabled(can and true or false)
+      b:Show()
+    else
+      b.guid = nil
+      b:Hide()
+    end
+  end
+  -- what I played, and what it pays
+  local stake = mine["s" .. r.key] or 0
+  local flash = r.flash and GetTime and GetTime() < r.flash
+  if placed then
+    local x10 = mine["q" .. r.key] or (odds[placed] and odds[placed].q) or 10
+    r.mineLine:SetText((flash and "|cff20ff20Giocata!|r  " or "") .. stake .. " su " .. Short(byGuid[placed]) .. " a " .. TB.Quota(x10))
+    r.winLine:SetText("Si vince: " .. GOLD .. TB.Piotte(math.floor(stake * x10 / 10)) .. "|r")
+  else
+    r.mineLine:SetText(GREY .. "Nun hai giocato|r")
+    r.winLine:SetText("")
+  end
+  -- the clicked one, not played yet: what the stake would pay
+  r.preview = function()
+    local g = sel[r.key]
+    if not g then return end
+    local n = tonumber(r.stake:GetText()) or 0
+    local q = odds[g] and odds[g].q or 10
+    r.mineLine:SetText("Su " .. Short(byGuid[g]) .. " a " .. TB.Quota(q))
+    r.winLine:SetText(n > 0 and ("Si vince: " .. GOLD .. TB.Piotte(math.floor(n * q / 10)) .. "|r") or (GREY .. "Scrivi la posta|r"))
+  end
+  if sel[r.key] then r.preview() end
+  if not r.stake:HasFocus() then r.stake:SetText(stake > 0 and tostring(stake) or "") end
+  -- open while the schedina is: Punta without a name says what's missing
+  local open = can and true or false
+  if r.stake.SetEnabled then r.stake:SetEnabled(open) end
+  r.place:SetEnabled(open)
+  r.place:SetText(placed and "Giocata" or "Punta")
+  if placed and r.stake.SetEnabled then r.stake:SetEnabled(false) end
 end
 
 -- what's going on with guid (taje and gufate on him, his sfide, the gogna), said from his side: one line each

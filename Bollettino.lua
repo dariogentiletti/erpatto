@@ -388,7 +388,7 @@ end
 local bull
 local COL, GAP, LEFT = 306, 8, 20
 local WIDTH = LEFT * 2 + COL * 3 + GAP * 2
-local HEIGHT = 792
+local HEIGHT = 806
 
 local function Title(box, text)
   local t = H.Text(box, "GameFontNormal", text, 260)
@@ -407,12 +407,12 @@ local function Corner(box, icon)
   t:SetPoint("TOPRIGHT", -12, -9)
   return t
 end
--- a box with n lines of small text
-local function Lines(box, n, w)
+-- a box with n lines of small text (15 apart, or step)
+local function Lines(box, n, w, step, top)
   local out = {}
   for i = 1, n do
     local l = H.Text(box, "GameFontHighlightSmall", "", w or (COL - 28))
-    l:SetPoint("TOPLEFT", 14, -30 - (i - 1) * 15)
+    l:SetPoint("TOPLEFT", 14, -(top or 30) - (i - 1) * (step or 15))
     if l.SetWordWrap then l:SetWordWrap(false) end
     out[i] = l
   end
@@ -625,16 +625,16 @@ local function Build()
   Corner(bo, "INV_Misc_Bag_10_Red")
   bull.shop = Lines(bo, 6)
 
-  -- row 4: la schedina, all across
-  local sc = H.Box(bull, WIDTH - 2 * LEFT, 104)
+  -- row 4: la schedina, all across (six questions)
+  local sc = H.Box(bull, WIDTH - 2 * LEFT, 118)
   sc:SetPoint("TOPLEFT", LEFT, -646)
   Title(sc, "La schedina")
   Corner(sc, "INV_Misc_Note_06")
-  bull.bets = Lines(sc, 4, (WIDTH - 2 * LEFT) / 2 - 24)
+  bull.bets = Lines(sc, 6, (WIDTH - 2 * LEFT) / 2 - 24, 14, 28)
   bull.bets2 = {}
-  for i = 1, 4 do
+  for i = 1, 6 do
     local l = H.Text(sc, "GameFontHighlightSmall", "", (WIDTH - 2 * LEFT) / 2 - 24)
-    l:SetPoint("TOPLEFT", (WIDTH - 2 * LEFT) / 2 + 10, -30 - (i - 1) * 15)
+    l:SetPoint("TOPLEFT", (WIDTH - 2 * LEFT) / 2 + 10, -28 - (i - 1) * 14)
     if l.SetWordWrap then l:SetWordWrap(false) end
     bull.bets2[i] = l
   end
@@ -678,13 +678,22 @@ local function Fill(d, testing)
   else tl[1] = GREY .. "Nessuna cartella.|r" end
   for i, l in ipairs(bull.myTomb) do l:SetText(tl[i] or "") end
   local bl = {}
-  local played = false
+  local played, more, moreNet = false, 0, 0
   for _, b in ipairs(my.bets) do
     if b.pick then
       played = true
       local res = b.nobody and (GREY .. "nessuno, ridate|r") or b.right and (GREEN .. "+" .. b.got .. "|r " .. Coin()) or (RED .. "-" .. b.stake .. "|r " .. Coin())
       bl[#bl + 1] = b.text .. " " .. Colored(b.pick) .. GREY .. " (" .. b.stake .. ")|r  " .. res
+      -- past the fourth line, the rest in one: how many and what they made
+      if #bl > #bull.myBets - 1 then
+        more = more + 1
+        moreNet = moreNet + (b.nobody and 0 or b.right and b.got or -b.stake)
+      end
     end
+  end
+  if #bl > #bull.myBets then
+    for i = #bull.myBets, #bl do bl[i] = nil end
+    bl[#bull.myBets] = "E artre " .. more .. " giocate: " .. Signed(moreNet) .. " " .. Coin()
   end
   if not played then bl[1] = GREY .. "La schedina nun l'hai giocata.|r" end
   for i, l in ipairs(bull.myBets) do l:SetText(bl[i] or "") end
@@ -828,7 +837,7 @@ local function Fill(d, testing)
   end
   if #d.right > 0 then
     br[#br + 1] = "Ce l'hanno presa:"
-    for i = 1, math.min(2, #d.right) do br[#br + 1] = "  " .. Colored(d.right[i].m) .. " " .. GREEN .. "+" .. d.right[i].bets .. "|r " .. Coin() end
+    for i = 1, math.min(4, #d.right) do br[#br + 1] = "  " .. Colored(d.right[i].m) .. " " .. GREEN .. "+" .. d.right[i].bets .. "|r " .. Coin() end
   elseif #d.questions > 0 then
     br[#br + 1] = GREY .. "Nessuno ce l'ha presa.|r"
   end

@@ -224,7 +224,7 @@ X.INFO = {
   botteghino = { "Botteghino", "Se gioca a piotte, li sordi finti der patto: se parte co' 20, e a giocà in gruppo cor patto se ne guadagnano (vedi Scontrini)." },
   ["botteghino:tombola"] = { "Tombola", "'Na cartella de 9 imprese a settimana, uguale pe' tutti.",
     "1 piotta a casella, +2 a terno, +10 tombola.", "Si 'na casella nun se pò fà, er capo la pò cambià." },
-  ["botteghino:schedina"] = { "Schedina", "Tre domande nove ogni settimana: chi sale de più, chi pesca de più, chi more de più...",
+  ["botteghino:schedina"] = { "Schedina", "Sei domande nove ogni settimana: chi sale de più, chi pesca de più, chi more de più...",
     "Se gioca dar reset fino ar sabato sera; poi se pò ancora ribartà tutto, e ar reset de mercoledì se paga (la linea in arto lo fa vede).",
     "Una giocata pe' domanda, ar massimo 25 piotte, e nun se cambia. Mai su te stesso o su 'n alt tuo.",
     "Ar reset le quote so' tutte pari; poi, coi giorni, conta chi sta avanti (e paga meno). Più piotte ce stanno sopra a uno, meno paga: vinci la posta per la quota de quanno hai puntato. Chi azzecca dove nessuno punta vince de più." },

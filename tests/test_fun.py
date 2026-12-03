@@ -18,6 +18,7 @@ class Client:
         self.ns = self.lua.table()
         load = self.lua.eval('function(s, n) local f, e = loadstring(s, n); if not f then error(e) end; return f end')
         for f in FILES: load(open(os.path.join(ADDON, f)).read(), f)("ErPatto", self.ns)
+        self.ns.Tombola.SIX_AT = 0 # a patto all after the six questions (the weeks of START are older)
         self.g = self.lua.globals()
         self.g.P_GUID, self.g.P_NAME = guid, name
         self.guid = guid
@@ -252,7 +253,7 @@ A.ns.Botteghino.Show('ricchi')
 check(A.has('Li compari') and A.has('Piotte') and A.has('Che je fai?') and A.has('Sfotti') and A.has('Er faccione') and A.has('Gufata') and A.has('Taja') and A.has('Pietro'),
       'Li compari: everybody by piotte, and for the one clicked what to do to him')
 A.ns.Botteghino.Show('schedina')
-check(A.has('Chi sale più livelli?') and A.has('Quota') and A.has('Piotte'), 'Schedina page: the three questions with odds')
+check(A.has('Chi sale più livelli?') and A.has('Quota') and A.has('Piotte'), 'Schedina page: the questions with odds')
 
 # ---- "mine" (self or own alt) by the whole name: on Forever many share the first name
 _mine = A.lua.eval("""function(ns, other)
@@ -290,6 +291,10 @@ check((again[0] if isinstance(again, tuple) else again) is False and 'nun se cam
 A.ns.Botteghino.Show('schedina')
 bv = A.ns.UI._views.botteghino
 r1 = bv.q[1]
+pos = [(bv.q[i].box.points[1][2], bv.q[i].box.points[1][3]) for i in range(1, 7)]
+check(len(bv.q) == 6 and all(bv.q[i].box.shown for i in range(1, 7)) and pos[0][1] == pos[1][1] == pos[2][1] and pos[3][1] == pos[4][1] == pos[5][1]
+      and pos[3][1] < pos[0][1] and [p[0] for p in pos[:3]] == [p[0] for p in pos[3:]], 'six questions, three over three: %s' % pos)
+check(all(str(bv.q[i].title.text) != '' for i in range(1, 7)), 'each of the six boxes asks its question')
 check('10 su Pietro a ' in str(r1.mineLine.text) and 'Si vince' in str(r1.winLine.text) and r1.place.text == 'Giocata', 'the bet is shown with what it pays: ' + str(r1.mineLine.text) + ' / ' + str(r1.winLine.text))
 r1.place.Click(r1.place)
 check('nun se cambia' in str(r1.err.text), 'Punta on a giocata done says why, under the payout: ' + str(r1.err.text))
@@ -446,6 +451,8 @@ bull = A.g.ErPattoBulletin
 check(bull.shown and 'settimana 1' in str(bull.title.text) and A.has('Li titoli de la settimana') and A.has('Le piotte') and A.has('Li ricchi') and A.has('Pietro'), 'Er Bollettino of week 1: ' + str(bull.title.text))
 btxt = lambda rows: ' | '.join(str(l.text) for l in rows.values())
 check(A.has('Li primati') and A.has('Er PvP') and A.has('Ar Botteghino'), 'the bulletin has li primati, er PvP and ar Botteghino')
+sch = [str(l.text) for l in bull.bets.values()]
+check(len(sch) == 6 and all(t != '' for t in sch), 'la schedina in the bulletin: the six questions, one a line: ' + ' | '.join(sch))
 check('ammazzati pe' in btxt(bull.pvp) or 'Gnente PvP' in btxt(bull.pvp), 'er PvP: pe\' strada and in BG apart: ' + btxt(bull.pvp))
 check(any('Più ore giocate' in str(r.label.text) for r in bull.prim.values()), 'li primati: ' + ' | '.join(str(r.label.text) + ' ' + str(r.who.text) for r in bull.prim.values()))
 # the week of the sfottò and the faccione (week 2): who mocked, who got mocked
@@ -827,7 +834,16 @@ check(r4 is not None and str(r4.w) == 'Player-1-BBB' and r4.da == 7 and r4.db ==
 # ---- schedina questions change every week, the capo swaps a square, an hour in a group is a piotta
 q1 = [str(q.text) for q in A.ns.Tombola.Questions(1).values()]
 q2 = [str(q.text) for q in A.ns.Tombola.Questions(2).values()]
-check(len(q1) == 3 and len(set(q1)) == 3 and q1 != q2 and q1 == [str(q.text) for q in B.ns.Tombola.Questions(1).values()], 'three questions a week, new each week, the same for everyone: %s / %s' % (q1, q2))
+check(len(q1) == 6 and len(set(q1)) == 6 and q1 != q2 and q1 == [str(q.text) for q in B.ns.Tombola.Questions(1).values()], 'six questions a week, new each week, the same for everyone: %s / %s' % (q1, q2))
+rares = [q for q in A.ns.Tombola.QPOOL.values() if q.rare]
+rare_ids = set(str(q.id) for q in rares)
+check(all(sum(1 for q in A.ns.Tombola.Questions(w).values() if str(q.id) in rare_ids) <= 1 for w in range(1, 12)), 'at most one rare question a week, with six')
+# a week closed before the six: its three questions stay, the same three it always had
+six_at = A.ns.Tombola.SIX_AT
+A.ns.Tombola.SIX_AT = 4e9
+q1old = [str(q.text) for q in A.ns.Tombola.Questions(1).values()]
+A.ns.Tombola.SIX_AT = six_at
+check(q1old == q1[:3], 'an old week keeps its three questions, the first three of the draw: %s' % q1old)
 wk = A.ns.Tombola.Week()
 before = [str(x.id) for x in A.ns.Tombola.Card(wk).values()]
 r = A.ns.Tombola.Swap(3)

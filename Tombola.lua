@@ -71,9 +71,11 @@ end
 local LINES = { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 }, { 1, 4, 7 }, { 2, 5, 8 }, { 3, 6, 9 }, { 1, 5, 9 }, { 3, 5, 7 } }
 TB.LINES = LINES
 
--- the three slots of the schedina; what each one asks changes every week (TB.Questions)
-TB.QUESTIONS = { { key = "a" }, { key = "b" }, { key = "c" } }
--- the questions, drawn three a week; rare: often nobody does it, at most one of those a week
+-- the six slots of the schedina; what each one asks changes every week (TB.Questions)
+TB.QUESTIONS = { { key = "a" }, { key = "b" }, { key = "c" }, { key = "d" }, { key = "e" }, { key = "f" } }
+-- six questions from the week that was still to be played on 3 December 2026; the weeks before kept their three
+TB.SIX_AT = 1796300000
+-- the questions, drawn six a week; rare: often nobody does it, at most one of those a week
 TB.QPOOL = {
   { id = "ding", stat = "ding", text = "Chi sale più livelli?" },
   { id = "q", stat = "q", text = "Chi fa più quest?" },
@@ -240,18 +242,26 @@ local function Value(w, k)
 end
 TB.Value = Value
 
--- the three questions of a week: { { key = "a", stat, text }, ... }, the same on every computer
+-- how many questions a week has: six, the old weeks (closed before the change) three
+function TB.QCount(wk)
+  if not (ns.state and P.HasSettings(ns.state)) then return #TB.QUESTIONS end
+  return TB.Closes(wk) > TB.SIX_AT and #TB.QUESTIONS or 3
+end
+
+-- the questions of a week: { { key = "a", stat, text }, ... }, the same on every computer; the first three are
+-- drawn as they always were, so a week keeps its questions whatever the count
 local questions = {}
 function TB.Questions(wk)
   wk = math.max(1, wk or Week() or 1)
   local qc = ns.state and ns.state.settings and ns.state.settings.qc
-  local key = (ns.state and ns.state.code or "") .. ":q:" .. wk .. ":" .. (type(qc) == "table" and #qc or 0)
+  local n = TB.QCount(wk)
+  local key = (ns.state and ns.state.code or "") .. ":q:" .. wk .. ":" .. (type(qc) == "table" and #qc or 0) .. ":" .. n
   if questions[key] then return questions[key] end
   local rnd = Seeded((ns.state and ns.state.code or "") .. ":q:" .. wk)
   local pool = {}
   for _, q in ipairs(TB.QPOOL) do if (q.wk or 1) <= wk then pool[#pool + 1] = q end end
   local out, rare = {}, false
-  while #out < #TB.QUESTIONS and #pool > 0 do
+  while #out < n and #pool > 0 do
     local q = table.remove(pool, rnd(#pool))
     if not (q.rare and rare) then
       rare = rare or q.rare
@@ -678,7 +688,7 @@ end
 -- on them and how many played them. The patto's bets weigh as much as the form once there are HOUSE piotte down.
 local HOUSE, EDGE, MINQ, MAXQ = 30, 0.85, 11, 100
 function TB.Odds(wk, list, qkey, without)
-  local q = QuestionOf(wk, qkey)
+  local q = QuestionOf(wk, qkey) or { stat = "" } -- a slot the week hasn't got: even odds
   local form, sumForm, staked, count, total = {}, 0, {}, {}, 0
   for _, m in ipairs(list) do
     local f = 1 + Value(Weekly(m, wk), q.stat) + (wk and wk > 1 and Value(Weekly(m, wk - 1), q.stat) or 0)
