@@ -74,39 +74,47 @@ end
 ----------------------------------------------------------------------
 -- fishing, gathering, luck
 ----------------------------------------------------------------------
--- fish: every catch the fishing loot window shows counts (what it holds, one fish a piece). The game's own count
--- ("Fish caught") doesn't take them all (Oily Blackmouth, say), so it can't be the count; it only fills in the catches
--- the loot window missed: what it grows more than the catches we already counted in the last half minute.
-local fishSeen
-local fishOurs = {} -- when we counted each fish the game's count hasn't shown yet
-local FISH_WAIT = 30
+-- fish: the game counts them itself ("Fish caught"), and that's the count. The week's fish are how much it grew since
+-- the week began: where it stood then is kept in the journal of the character (it survives a reload, a logout, a
+-- crash; a read missed or late takes nothing away, the next one brings it all). The loot window only says when to
+-- look. Without the game's count (an old client), the loot window counts.
+local function FishWeek()
+  if not (ns.state and P.HasSettings(ns.state)) then return nil end
+  return M.WeekIndex(ns.state.settings, U.Now())
+end
 function F.CheckFish()
   local n = F.GameStat and F.GameStat("Fish caught")
   if not n then return false end
-  local now = U.Now()
-  -- not in the game's count after half a minute: a fish it doesn't count, ours stays
-  while fishOurs[1] and now - fishOurs[1] > FISH_WAIT do table.remove(fishOurs, 1) end
-  if fishSeen and n > fishSeen and n - fishSeen <= 100 then
-    local d = n - fishSeen
-    local known = math.min(d, #fishOurs)
-    for _ = 1, known do table.remove(fishOurs, 1) end
-    if d > known then Bump("fi", d - known) end
+  local j, rec, wk = Journal(), Rec(), FishWeek()
+  if not (Ready() and j and rec and wk) then return true end
+  rec.stats = rec.stats or { t = {}, w = {} }
+  rec.stats.t, rec.stats.w = rec.stats.t or {}, rec.stats.w or {}
+  local have = rec.stats.w[wk] and rec.stats.w[wk].fi or 0
+  local f = type(j.fish) == "table" and j.fish or nil
+  if not f or f.wk ~= wk then
+    -- a new week starts where the last one left it; the first time, from what the week already has
+    local base = (f and f.wk and f.wk < wk and f.last and f.last <= n) and f.last or (n - have)
+    f = { wk = wk, base = base }
+    j.fish = f
   end
-  fishSeen = n
+  if n < f.base then f.base = n - have end -- (the game's count went back: start again from here)
+  local want = n - f.base
+  if want > have then Bump("fi", want - have) end
+  -- (the total: never under the game's count)
+  if (rec.stats.t.fi or 0) < n then rec.stats.t.fi = n end
+  f.last = n
   return true
 end
 ns.On("J_Fish", function(n)
-  n = n or 1
-  Bump("fi", n)
   if F.GameStat and F.GameStat("Fish caught") then
-    local now = U.Now()
-    for _ = 1, math.min(n, 20) do fishOurs[#fishOurs + 1] = now end
     -- (the game counts it when the loot is taken: a look in a moment, and another later)
     if C_Timer then
       C_Timer.After(2, function() pcall(F.CheckFish) end)
       C_Timer.After(8, function() pcall(F.CheckFish) end)
     else pcall(F.CheckFish) end
+    return
   end
+  Bump("fi", n or 1)
 end)
 
 -- trade goods (class 7): 9 herbs, 7 metal and stone, 6 leather

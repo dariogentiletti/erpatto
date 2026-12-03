@@ -141,16 +141,12 @@ A.lua.eval("function() LOOT = {} end")()
 A.lua.execute('FISH = "6"')
 secs(10)
 check(A.stat('fi') == fi0 + 6, 'one more caught: counted once, by the game, not twice (%s)' % (A.stat('fi') - fi0))
-# an Oily Blackmouth: the game's count doesn't take it, the loot window does
-A.g.FISHING = True
-A.lua.eval("function() LOOT = { { qty = 1, link = '|cffffffff|Hitem:6358::::::::|h[Oily Blackmouth]|h|r' } } end")()
-A.g.FIRE('LOOT_OPENED'); A.g.FISHING = False
-A.lua.eval("function() LOOT = {} end")()
-secs(70)
-check(A.stat('fi') == fi0 + 7 and wfi() == w0 + 7, 'an Oily Blackmouth the game does not count: counted all the same (%s %s)' % (A.stat('fi') - fi0, wfi() - w0))
-# a catch the loot window missed, a minute later: the game's count brings it, once
-A.lua.execute('FISH = "7"'); A.ns.Fun.CheckFish(); secs(70)
-check(A.stat('fi') == fi0 + 8, 'a catch the loot window missed: the game brings it, and the Blackmouth before is not taken for it (%s)' % (A.stat('fi') - fi0))
+# the game's count grows a lot while the addon doesn't look (a reload, a crash, a late count): all of it, at the next look
+A.lua.execute('FISH = "256"'); A.ns.Fun.CheckFish()
+check(wfi() == w0 + 256 and A.stat('fi') >= 256, 'the count grew by 250 unseen: all of it in the week (%s since the count was 0), the total at least the game count (%s)' % (wfi() - w0, A.stat('fi')))
+# where the week started is kept in the journal: a look that comes again counts nothing twice
+A.ns.Fun.CheckFish(); A.ns.Fun.CheckFish()
+check(wfi() == w0 + 256 and A.ns.J.Get().fish.wk == wk, 'looking again counts nothing more; the start of the week kept in the journal (%s)' % A.ns.J.Get().fish.wk)
 A.lua.execute('GetStatisticsCategoryList = nil')
 A.lua.eval("function() ITEMINFO[765] = { 7, 9 } ITEMINFO[2770] = { 7, 7 } end")()
 A.g.FIRE('CHAT_MSG_LOOT', 'You receive loot: |cffffffff|Hitem:765::::::::|h[Silverleaf]|h|rx4.')
@@ -338,6 +334,9 @@ prow = [b for b in bv.q[1].rows.values() if b.shown and str(b.guid) == 'Player-1
 check(str(prow.staked.text) == '10' and prow.mine.shown, 'Pietro: 10 piotte on him, my check on him')
 mineQ = A.rec().vt.qa
 T[0] = START + WEEK + 3600; secs(130)
+# a new week of fish starts where the last one left the game's count
+A.lua.execute('FISH = "259"'); A.ns.Fun.CheckFish()
+check((A.rec().stats.w[2].fi or 0) == 3 and A.ns.J.Get().fish.wk == 2, 'week 2: three fish more than where week 1 ended (%s)' % A.rec().stats.w[2].fi)
 book = A.g.ErPattoDB.points[code]
 expect = 10 * mineQ // 10
 check(book.weeks[1] is not None and book.right >= 1 and book.weeks[1].w >= expect, 'week 1 paid at my odds: 10 x %s = %s, got %s' % (mineQ, expect, book.weeks[1].w))
