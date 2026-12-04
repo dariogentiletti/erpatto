@@ -47,7 +47,7 @@ TB.POOL = {
   { id = "dg3", t = "Fai 3 dungeon", k = "dg", n = 3 },
   { id = "dg6", t = "Fai 6 dungeon", k = "dg", n = 6, wk = 2 },
   { id = "ding5", t = "Sali 5 livelli", k = "ding", n = 5 },
-  { id = "dw5", t = "Vinci 5 duelli", k = "dw", n = 5 },
+  { id = "dw5", t = "Stendi 3 der patto a duello", k = "dv", n = 3 },
   { id = "rk2", t = "Ammazza 2 rari", k = "rk", n = 2 },
   { id = "nk8", t = "Ammazza 8 boss", k = "nk", n = 8, wk = 2 },
   { id = "fi50", t = "Pesca 50 pesci", k = "fi", n = 50 },
@@ -88,7 +88,7 @@ TB.QPOOL = {
   { id = "ga", stat = { "he", "mi", "sk" }, text = "Chi raccoje de più?" },
   { id = "nk", stat = "nk", text = "Chi ammazza più boss?", wk = 2 },
   { id = "lb", stat = { "lb", "le" }, text = "Chi trova più blu o viola?", wk = 2 },
-  { id = "dw", stat = "dw", text = "Chi vince più duelli?", rare = true },
+  { id = "dw", stat = "dv", text = "Chi stende più gente der patto a duello?", rare = true },
   { id = "em", stat = "em", text = "Chi more più da scemo?", rare = true },
   { id = "rk", stat = "rk", text = "Chi ammazza più rari?", rare = true },
   { id = "fl", stat = "fl", text = "Chi prende più voli?", rare = true, wk = 2 },
@@ -143,6 +143,34 @@ local function Seeded(seed)
     return (h % n) + 1
   end
 end
+-- that one multiplied past what a Lua number holds exactly: the week's digit got lost, and the same questions and
+-- card came back week after week. This one stays exact (every product under 2^53). The weeks from 7 December 2026
+-- draw with it; the ones before keep what they had (bets and cards on them)
+TB.SEED_AT = 1796500000
+local function Mul32(a, b)
+  local hi, lo = math.floor(a / 65536), a % 65536
+  return ((hi * b) % 4294967296 * 65536 + lo * b) % 4294967296
+end
+local function Seeded2(seed)
+  local h = 2166136261
+  for i = 1, #seed do h = Mul32((h + seed:byte(i)) % 4294967296, 16777619) end
+  -- (stirred, so the last letter, the week, moves every bit)
+  h = (h + math.floor(h / 65536)) % 4294967296
+  h = Mul32(h, 2246822507)
+  h = (h + math.floor(h / 8192)) % 4294967296
+  h = Mul32(h, 3266489909)
+  h = (h + math.floor(h / 65536)) % 4294967296
+  local x = h % 2147483646 + 1
+  return function(n)
+    x = (x * 48271) % 2147483647
+    return math.floor(x / 2147483647 * n) + 1
+  end
+end
+local function SeededFor(wk, seed)
+  local new = ns.state and P.HasSettings(ns.state) and TB.WeekStart(wk) >= TB.SEED_AT
+  return (new and Seeded2 or Seeded)(seed)
+end
+TB.SeededFor = SeededFor
 
 local function PoolById(id) for _, sq in ipairs(TB.POOL) do if sq.id == id then return sq end end end
 
@@ -161,7 +189,7 @@ local cards = {}
 -- the card as drawn from the sacchetto, before any swap
 local function Drawn(wk)
   local key = ns.state.code .. ":" .. wk
-  local rnd = Seeded(key)
+  local rnd = SeededFor(wk, key)
   local pool = {}
   for _, c in ipairs(TB.POOL) do if (c.wk or 1) <= wk then pool[#pool + 1] = c end end
   local card, used = {}, {}
@@ -257,7 +285,7 @@ function TB.Questions(wk)
   local n = TB.QCount(wk)
   local key = (ns.state and ns.state.code or "") .. ":q:" .. wk .. ":" .. (type(qc) == "table" and #qc or 0) .. ":" .. n
   if questions[key] then return questions[key] end
-  local rnd = Seeded((ns.state and ns.state.code or "") .. ":q:" .. wk)
+  local rnd = SeededFor(wk, (ns.state and ns.state.code or "") .. ":q:" .. wk)
   local pool = {}
   for _, q in ipairs(TB.QPOOL) do if (q.wk or 1) <= wk then pool[#pool + 1] = q end end
   local out, rare = {}, false
@@ -562,17 +590,58 @@ end
 
 -- me or one of my own characters (an alt that joined, or my main seen from the alt): never a bet, a taja or a
 -- gufata on them, nobody plays on himself
+-- two records of the same player (one lists the other among his characters)
+function TB.SameAccount(a, b)
+  if not (a and b) then return false end
+  if a == b then return true end
+  -- the whole name without the realm: on Forever many share the first name ("Er Nia", "Er Matto")
+  local function short(n) return U.Short(tostring(n or "")) end
+  for _, x in ipairs(a.alts or {}) do if short(x.name) == short(b.name) then return true end end
+  for _, x in ipairs(b.alts or {}) do if short(x.name) == short(a.name) then return true end end
+  return false
+end
 function TB.Mine(guid)
   if not guid then return false end
   if guid == ns.recordGuid then return true end
   local all = ns.state and ns.state.members or {}
-  local me, other = all[ns.recordGuid], all[guid]
-  if not (me and other) then return false end
-  -- the whole name without the realm: on Forever many share the first name ("Er Nia", "Er Matto")
-  local function short(n) return U.Short(tostring(n or "")) end
-  for _, a in ipairs(me.alts or {}) do if short(a.name) == short(other.name) then return true end end
-  for _, a in ipairs(other.alts or {}) do if short(a.name) == short(me.name) then return true end end
-  return false
+  return TB.SameAccount(all[ns.recordGuid], all[guid])
+end
+
+-- what a member did for a question of a week. The duels (dv): the patto members he knocked out, each once; not who
+-- played him on that question at the schedina, nor their other characters, nor his own: losing on purpose to
+-- the one you played pays nothing
+-- who played whom on a question: { [picked] = { [bettor guid] = record } }, worked out once a second
+local backers = { key = nil, by = nil }
+local function Backers(wk, qkey)
+  local key = wk .. ":" .. qkey .. ":" .. math.floor(U.Now())
+  if backers.key == key then return backers.by end
+  local by = {}
+  for g, r in pairs(ns.state and ns.state.members or {}) do
+    local v = TB.VotesOf(r.guid and r or setmetatable({ guid = g }, { __index = r }), wk)
+    local pick = v and v[qkey]
+    if pick then
+      by[pick] = by[pick] or {}
+      by[pick][g] = r
+    end
+  end
+  backers.key, backers.by = key, by
+  return by
+end
+function TB.QValue(m, wk, q)
+  if not (q and q.stat == "dv" and m) then return Value(Weekly(m, wk), q and q.stat or "") end
+  local all = ns.state and ns.state.members or {}
+  local set = Backers(wk, q.key)[m.guid] or {}
+  local seen, n = {}, 0
+  for _, x in ipairs(type(m.dv) == "table" and m.dv or {}) do
+    local o = all[x.o]
+    if x.wk == wk and o and not seen[x.o] and x.o ~= m.guid and not set[x.o] and not TB.SameAccount(o, m) then
+      seen[x.o] = true
+      local ok = true
+      for _, b in pairs(set) do if TB.SameAccount(b, o) then ok = false break end end
+      if ok then n = n + 1 end
+    end
+  end
+  return n
 end
 
 -- the schedine won and played (questions): mine from the book, theirs as shared
@@ -675,10 +744,11 @@ function TB.Winners(wk, list)
   local out = {}
   for _, q in ipairs(TB.Questions(wk)) do
     local best = 0
-    for _, m in ipairs(list) do best = math.max(best, Value(Weekly(m, wk), q.stat)) end
+    local val = {}
+    for _, m in ipairs(list) do val[m.guid] = TB.QValue(m, wk, q) best = math.max(best, val[m.guid]) end
     out[q.key] = {}
     if best > 0 then
-      for _, m in ipairs(list) do if Value(Weekly(m, wk), q.stat) == best then out[q.key][m.guid] = true end end
+      for _, m in ipairs(list) do if val[m.guid] == best then out[q.key][m.guid] = true end end
     end
   end
   return out
@@ -691,7 +761,7 @@ function TB.Odds(wk, list, qkey, without)
   local q = QuestionOf(wk, qkey) or { stat = "" } -- a slot the week hasn't got: even odds
   local form, sumForm, staked, count, total = {}, 0, {}, {}, 0
   for _, m in ipairs(list) do
-    local f = 1 + Value(Weekly(m, wk), q.stat) + (wk and wk > 1 and Value(Weekly(m, wk - 1), q.stat) or 0)
+    local f = 1 + TB.QValue(m, wk, q) + (wk and wk > 1 and Value(Weekly(m, wk - 1), q.stat) or 0)
     form[m.guid] = f
     sumForm = sumForm + f
     local v = m.guid ~= without and TB.VotesOf(m, wk)

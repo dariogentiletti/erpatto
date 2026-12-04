@@ -792,6 +792,39 @@ secs(4)
 again = SC.Pull('Player-1-BBB', 2)
 secs(3)
 check(first(again) and any('CHICKEN' in str(e) for e in B.g.EMOTES.values()), 'and five minutes later again: the chicken')
+# ---- the duels at the schedina and the tombola: each patto member knocked out once a week; one who ran away
+# doesn't count; who played you on that question doesn't count (losing on purpose to the one you played pays nothing)
+TB_A, wkA = A.ns.Tombola, A.ns.Tombola.Week()
+def dario(): return [m for m in A.ns.UI.Members().values() if str(m.guid) == 'Player-1-AAA'][0]
+dq = A.lua.table_from({'key': 'a', 'stat': 'dv'})
+for _ in range(3): A.ns.T.OnSystemMessage('Dario has defeated Pietro in a duel')
+A.ns.T.OnSystemMessage('Gina has fled from Dario in a duel')
+dvl = [(str(x.o), x.wk) for x in A.rec().dv.values()]
+check(dvl.count(('Player-1-BBB', wkA)) == 1 and ('Player-1-CCC', wkA) not in dvl and A.rec().dd[1].k == 0,
+      'three knockouts on Pietro: Pietro once; Gina ran away: not knocked out (%s)' % dvl)
+A.ns.T.OnSystemMessage('Dario has defeated Gina in a duel')
+secs(2)
+check(TB_A.QValue(dario(), wkA, dq) == 2 and A.rec().stats.w[wkA].dv == 2, 'Dario knocked out two of the patto: 2 at the schedina and on the card (%s %s)' % (TB_A.QValue(dario(), wkA, dq), A.rec().stats.w[wkA].dv))
+pv = A.ns.state.members['Player-1-BBB']
+old_vt = pv.vt
+pv.vt = A.lua.table_from({'wk': wkA, 'a': 'Player-1-AAA', 'sa': 5})
+secs(2)
+check(TB_A.QValue(dario(), wkA, dq) == 1, 'Pietro played Dario on that question: his defeats don\'t count for Dario (%s)' % TB_A.QValue(dario(), wkA, dq))
+pv.vt = old_vt
+secs(2)
+# the version before kept no list: this week's knockouts come from the duel log, each once
+A.rec().dv = None
+A.ns.T.BeatenFromLog()
+check(sorted(str(x.o) for x in A.rec().dv.values() if x.wk == wkA) == ['Player-1-BBB', 'Player-1-CCC'] and A.rec().stats.w[wkA].dv == 2,
+      'the list rebuilt from the duel log: Pietro and Gina, once each, not the one who ran away twice')
+# the draw: every week its own questions and card (before, a week's digit got lost and the same came back)
+TB_A.SEED_AT = 0
+qsets = [tuple(str(q.id) for q in TB_A.Questions(w).values()) for w in range(20, 27)]
+cards = [tuple(str(c.id) for c in TB_A.Card(w).values()) for w in range(20, 27)]
+check(all(qsets[i] != qsets[i + 1] for i in range(6)) and len(set(qsets)) == 7, 'the new draw: seven weeks, seven different schedine: %s' % qsets[:3])
+check(all(cards[i] != cards[i + 1] for i in range(6)) and len(set(cards)) == 7, 'the new draw: seven weeks, seven different cards')
+check(all(len(set(q)) == len(q) == 6 and sum(1 for x in q if x in ('dw', 'em')) <= 1 for q in qsets), 'six different questions a week, at most one rare')
+TB_A.SEED_AT = 1796500000
 # the dropdowns of the Sfide page: pick a member, pick what, the labels change
 A.ns.Botteghino.Show('sfide')
 pg = A.ns.UI._views.botteghino.sfide

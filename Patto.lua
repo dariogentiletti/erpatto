@@ -176,7 +176,7 @@ end
 -- gv copper given to the others of the patto (Tracker: generosity; it goes down when they give back), db copper
 -- got from them (debts; it goes down when given back), qt quests turned in together with a friend next to me
 local STAT_KEYS = { "q", "dg", "dw", "dl", "bw", "bl", "ding", "g", "dt", "pt", "rk", "hk", "hn",
-  "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt" }
+  "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt", "dv" }
 local STAT_MAX = { g = 1e11, ga = 1e11, pt = 1e8, hn = 1e8, tr = 1e9, gp = 1e8, gv = 1e11, db = 1e11 }
 
 -- { [string] = count }, at most `max` entries
@@ -376,7 +376,14 @@ function P.CleanMember(r)
   end)
   c.dd = List(r.dd, 8, function(x)
     if not (Str(x.o, 60) and Num(x.at, 0, 4e9)) then return nil end
-    return { o = Str(x.o, 60), w = (Num(x.w, 0, 1) == 1) and 1 or 0, at = Num(x.at, 0, 4e9) }
+    -- k: 1 knocked out, 0 ran away (none: from before it was told)
+    local k = Num(x.k, 0, 1)
+    return { o = Str(x.o, 60), w = (Num(x.w, 0, 1) == 1) and 1 or 0, at = Num(x.at, 0, 4e9), k = k and math.floor(k) or nil }
+  end)
+  -- the patto members knocked out at a duel, once each a week (this week and the last)
+  c.dv = List(r.dv, 40, function(x)
+    if not (Str(x.o, 60) and Num(x.wk, 1, 1e4)) then return nil end
+    return { o = Str(x.o, 60), wk = math.floor(Num(x.wk, 1, 1e4)), at = Num(x.at, 0, 4e9) }
   end)
   if type(r.lq) == "table" then
     for i = 1, 3 do
@@ -973,7 +980,7 @@ P.PIECES = {
   { "r", { "lr", "ed", "wp", "dat", "dz" } },
   { "t", { "stats.t" } },                                      -- the counters
   { "f", { "fe", "rl", "ne" } },
-  { "d", { "dd" } },                                           -- the last duels
+  { "d", { "dd", "dv" } },                                     -- the last duels, who was knocked out this week
   { "a", { "ea" } },                                           -- answers to the caciare
   { "e", { "ev" } },                                           -- the caciare put up
   { "y", { "eb", "er" } },                                     -- bets on them, how they went

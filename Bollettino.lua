@@ -294,8 +294,7 @@ function B.Data(wk, testing)
       for _, m in ipairs(list) do
         if win[q.key][m.guid] then
           names[#names + 1] = Colored(m)
-          local st = q.stat
-          if type(st) == "table" then val = 0 for _, k in ipairs(st) do val = val + W(m, wk, k) end else val = W(m, wk, st) end
+          val = TB.QValue(m, wk, q)
         end
       end
       qs[#qs + 1] = { text = q.text, names = names, val = val, stat = q.stat }

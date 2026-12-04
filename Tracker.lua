@@ -1485,7 +1485,44 @@ local function Canon(name)
 end
 T.Canon = function(name) return state and Canon(name) or name end
 
-local function Duel(winner, loser)
+-- the patto members I knocked out at a duel, once each a week (not one who ran away, not my own other characters):
+-- what the schedina and the tombola count, so a friend losing on purpose over and over is worth one. this week and
+-- the last, newest first; the week's stat "dv" is how many this week
+local function Beaten(guid, at)
+  local rec = state.members[me]
+  local wk = Week()
+  if wk < 1 or guid == me or not state.members[guid] then return end
+  if ns.Tombola and ns.Tombola.Mine and ns.Tombola.Mine(guid) then return end
+  local list = type(rec.dv) == "table" and rec.dv or {}
+  for _, x in ipairs(list) do if x.o == guid and x.wk == wk then return end end
+  local keep, n = { { o = guid, wk = wk, at = at or U.Now() } }, 1
+  for _, x in ipairs(list) do
+    if (x.wk or 0) >= wk - 1 and #keep < 40 then
+      keep[#keep + 1] = x
+      if x.wk == wk then n = n + 1 end
+    end
+  end
+  rec.dv = keep
+  rec.stats = rec.stats or { t = {}, w = {} }
+  rec.stats.w = rec.stats.w or {}
+  rec.stats.w[wk] = rec.stats.w[wk] or {}
+  rec.stats.w[wk].dv = n
+  rec.up = U.Now()
+  ns.Fire("SelfChanged", state, "dv")
+end
+-- this week's knockouts already in the duel log (the version before kept no list): the same ones count once
+local function BeatenFromLog()
+  local rec = Ready() and state.members[me]
+  if not (rec and P.HasSettings(state)) then return end
+  local wk = Week()
+  for i = #(rec.dd or {}), 1, -1 do
+    local d = rec.dd[i]
+    if d.w == 1 and d.k ~= 0 and M.WeekIndex(state.settings, d.at or 0) == wk then Beaten(d.o, d.at) end
+  end
+end
+T.BeatenFromLog = BeatenFromLog
+
+local function Duel(winner, loser, ko)
   if not Ready() then return end
   winner, loser = Canon(winner), Canon(loser)
   -- every duel the game tells me about (mine, or one I'm watching): the bets on it are paid at once
@@ -1504,9 +1541,10 @@ local function Duel(winner, loser)
     for guid, r in pairs(state.members) do
       if guid ~= me and type(r.name) == "string" and (r.name == name or U.Short(r.name) == U.Short(name)) then
         local dd = {}
-        table.insert(dd, { o = guid, w = won and 1 or 0, at = U.Now() })
+        table.insert(dd, { o = guid, w = won and 1 or 0, at = U.Now(), k = ko and 1 or 0 })
         for i = 1, 7 do if rec.dd and rec.dd[i] then dd[#dd + 1] = rec.dd[i] end end
         rec.dd = dd
+        if won and ko then Beaten(guid) end
         return
       end
     end
@@ -1529,8 +1567,9 @@ function T.OnSystemMessage(msg)
   if type(msg) ~= "string" or U.IsSecret(msg) then return end
   duelKO = duelKO or PatternFrom(DUEL_WINNER_KNOCKOUT)
   duelFled = duelFled or PatternFrom(DUEL_WINNER_RETREAT)
-  local a = MatchArgs(msg, duelKO) or MatchArgs(msg, duelFled)
-  if a and a[1] and a[2] then Duel(a[1], a[2]) end
+  local ko = MatchArgs(msg, duelKO)
+  local a = ko or MatchArgs(msg, duelFled)
+  if a and a[1] and a[2] then Duel(a[1], a[2], ko ~= nil) end
 end
 
 ----------------------------------------------------------------------
@@ -1618,6 +1657,7 @@ function T.Start(st, recordGuid, guid, playerName, isAlt)
   T.CheckPvP()
   if C_Timer then C_Timer.After(8, T.Backfill) else T.Backfill() end
   if C_Timer then C_Timer.After(10, function() pcall(T.DebtsFromBook) end) else pcall(T.DebtsFromBook) end
+  if C_Timer then C_Timer.After(12, function() pcall(BeatenFromLog) end) else pcall(BeatenFromLog) end
   if not playTicker and C_Timer then playTicker = C_Timer.NewTicker(60, PlayedMinute) end
 end
 
