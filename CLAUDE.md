@@ -36,7 +36,8 @@ Never:
   user gave, as ogg at seven speeds in Media/karaoke, and the two duel clips the user gave, as frame sheets
   plus ogg in Media/duello, with the "di più" of a rivincita; the Giampaolato's voices in Media/giampy; the
   burattino's music in Media/pupo; the ding clip (Giampy at the disco, frame sheets plus ogg) in Media/livello, with the players' own ding videos the user gives
-  (one per player, cut to 6 seconds, or the stretch the user names, with tools/make_clip.py, listed in News.DING_CLIPS;
+  (one or more per player, one of them at random; cut to 6 seconds, or the stretch the user names, with
+  tools/make_clip.py, listed in News.DING_CLIPS;
   false for who wants none);
   the patto's faces for er faccione (the photos the user gave, f01..f19) and Corona cut to 10/15/20 seconds, plus
   the furbetto's 30 seconds five times louder, in Media/faccioni)
@@ -51,7 +52,8 @@ The Diario page (Progress.lua) is the reference: boxes with a GameFontNormal tit
 
 ## Features that must stay apart
 - Er duello a la gogna (right click menu): honour only, no piotte. Duel, rivincita, bella; then the winner picks er
-  pegno. Its list lives in Progresso, Cimitero ("A la gogna"); its rules in the "i" of Progresso.
+  pegno. Its list lives in Progresso, Cimitero ("A la gogna"); its rules in the "i" of Progresso. The one exception,
+  as the user asked: the crown (Er Re de la gogna, a week, shown on the Baretto) pays 100 piotte for a defence.
 - Er Botteghino is everything with piotte: tombola, schedina, sfide (weekly, piotte only, no pegno), taje, gufate,
   bets on duels.
 

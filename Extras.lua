@@ -213,7 +213,7 @@ X.INFO = {
     "Cimitero: tutti li morti der patto, co' l'urtime parole scritte in chat prima de morì, e chi sta a la gogna.",
     "Er duello a la gogna (tasto destro su 'n amico): parte la richiesta de duello der gioco, e accettalla vor dì accettà la gogna. Chi perde sta a la gogna 'n giorno, e chi vince sceje er pegno: la pecora (ogni tanto, in mezzo a lo schermo: \"Ricordate che Dario te ha 'mpecorato\"), er burattino, er verso, er piagnone, lo strillone, er servo, er karaoke o er Giampaolato. L'icona de la gogna sotto la barretta der cap dice che te succede.",
     "Chi perde pò chiede la rivincita entro 10 minuti; si l'artro la perde, pò chiede la bella. Chi chiede la rivincita (o la bella) e la perde sta a la gogna 'na settimana. Chi sta a la gogna nun ne pò fà; chi vince, invece, pò sfidà chi je pare.",
-    "Er Campione: chi manna a la gogna er campione se pija la corona.",
+    "Er Re de la gogna: er primo che vince 'na gogna se pija la corona, e chi lo batte a la gogna je la leva. Dura 'na settimana, poi è libera. Chi c'ha la corona e vince 'na gogna che j'hanno chiesto pija 100 piotte (da ognuno 'na vorta, una ar giorno); si la rifiuta, è 'n pollo pe' tutto er patto. Sta ner Baretto, pe' tutti.",
     "'Sta settimana e Da sempre cambiano er periodo contato." },
   -- the Botteghino has one text per tab of its own (botteghino:<page>); this one is the fallback
   lunario = { "Caciare", "Le caciare der patto: dungeon, caccia grossa (n'elite, 'n boss, 'n raro da ammazzà), tornei de duelli, scorribande (PvP pe' strada, 'n'invasione), battleground, questone (quelle lunghe), livellate, rimpatriate. Ognuno ne pò mette pe' la squadra sua (er capo pure pe' l'artre, o pe' tutto er patto).",

@@ -85,10 +85,16 @@ dc.scripts.OnUpdate(dc, 2.4)  # (the stub runs no frames: one by hand, 2.4 s in:
 check(dc.shown and 'ghiacciolino2.tga' in str(dc.screen.tex) and dc.screen.h == 320 and dc.screen.w == 180
       and any('ghiacciolino.ogg' in str(x) for x in A.g.SOUNDS.values()), "Er Ghiacciolino's ding: his own video, tall, and its sound (%s %sx%s)" % (dc.screen.tex, dc.screen.w, dc.screen.h))
 A.g.ErPattoDing.Hide(A.g.ErPattoDing)
-A.ns.News.DingClip(A.lua.table_from({'name': 'Re Puma', 'lv': 20, 'guid': 'Player-9-PUM'}))
-dc.scripts.OnUpdate(dc, 4.9)  # frame 58: the 3:4 video has 20 to a sheet, so the third
-check('puma3.tga' in str(dc.screen.tex) and dc.screen.w == 240 and dc.screen.h == 320, "Re Puma's: his video, the whole picture (3:4) (%s %sx%s)" % (dc.screen.tex, dc.screen.w, dc.screen.h))
-A.g.ErPattoDing.Hide(A.g.ErPattoDing)
+# Re Puma has two: one or the other at random
+seen = set()
+for _ in range(30):
+    A.ns.News.DingClip(A.lua.table_from({'name': 'Re Puma', 'lv': 20, 'guid': 'Player-9-PUM'}))
+    dc.scripts.OnUpdate(dc, 4.9)  # frame 58: the 3:4 videos have 20 to a sheet, so the third
+    tex = str(dc.screen.tex)
+    seen.add('pumaprimo3.tga' if 'pumaprimo3.tga' in tex else 'puma3.tga' if 'puma3.tga' in tex else tex)
+    ok_size = dc.screen.w == 240 and dc.screen.h == 320
+    A.g.ErPattoDing.Hide(A.g.ErPattoDing)
+check(seen == {'pumaprimo3.tga', 'puma3.tga'} and ok_size, "Re Puma's: his two videos, one or the other at random, 3:4 (%s)" % seen)
 for who in ('Er Matto', 'Er Piromane', 'Er Cortello', 'Er Gnomo', 'Er Giapponese', 'Er Nia', 'Er Martellone', 'Er Mutanda'):
     A.ns.News.DingClip(A.lua.table_from({'name': who, 'lv': 20, 'guid': 'Player-9-X'}))
     dc.scripts.OnUpdate(dc, 0.1)
@@ -792,6 +798,53 @@ secs(4)
 again = SC.Pull('Player-1-BBB', 2)
 secs(3)
 check(first(again) and any('CHICKEN' in str(e) for e in B.g.EMOTES.values()), 'and five minutes later again: the chicken')
+# ---- er Re de la gogna: a week; a gogna someone else asked and he won is a defence, 100 piotte (once from each,
+# one a day; not when he wouldn't give the rivincita); turning one down: un pollo for everybody; on the Baretto
+cr = S.Crown()
+check(cr is not None and str(cr.g) == 'Player-1-CCC' and abs((cr.til - cr.since) - 7 * 86400) < 1, 'Gina has the crown, for a week')
+code = A.ns.state.code
+now = A.ns.U.Now()
+def ev(x, **kw): return x.lua.table_from(kw)
+for x in (A, C):
+    log = x.ns.db.crowns[code]
+    log['t1'] = ev(x, w='Player-1-CCC', l='Player-1-BBB', a='Player-1-BBB', at=now - 300)
+    log['t2'] = ev(x, w='Player-1-CCC', l='Player-1-AAA', a='Player-1-AAA', at=now - 290)
+    log['t3'] = ev(x, w='Player-1-CCC', l='Player-1-BBB', a='Player-1-BBB', at=now - 280)
+    log['t4'] = ev(x, w='Player-1-CCC', l='Player-1-AAA', a='Player-1-AAA', at=now - 270, no=1)
+balC = C.ns.Tombola.Balance()
+S.Update(); C.ns.Sfide.Update(); C.ns.Tombola.Update()
+cr = S.Crown()
+paid = [d for d in cr.defs.values() if d.paid]
+check(len(list(cr.defs.values())) == 3 and len(paid) == 1 and str(paid[0].by) == 'Player-1-BBB', 'three defences (the one without la rivincita is none), one paid: the first, from Pietro (%s)' % len(list(cr.defs.values())))
+check(C.ns.Tombola.Balance() == balC + 100, 'Gina gets 100 piotte (%s)' % (C.ns.Tombola.Balance() - balC))
+check(any('Corona difesa da Pietro' == str(C.ns.Tombola.LedgerText(x)) and x.g == 100 for x in C.ns.Tombola.Ledger().values()), 'in her scontrini: Corona difesa da Pietro, 100')
+check(any('ha difeso la corona' in str(x) for x in A.g.CHAT.values()), 'everybody hears she defended it')
+C.ns.Sfide.Update(); C.ns.Tombola.Update()
+check(C.ns.Tombola.Balance() == balC + 100, 'paid once')
+# Gina turns down a gogna: un pollo
+nchat = len(list(A.g.CHAT.values()))
+A.ns.db.crowns[code]['x:no'] = ev(A, r='Player-1-CCC', by='Player-1-AAA', at=now - 10)
+S.Update()
+S.Herald('no', 1, A.lua.table_from({'from': 'Player-1-AAA', 'to': 'Player-1-CCC', 'at': now - 10}), S.Members())
+check(any("Gina è 'n pollo" in str(x) for x in list(A.g.CHAT.values())[nchat:]) and S.Crown().polli == 1, "the king said no: Gina è 'n pollo, for everybody")
+# on the Baretto
+A.ns.UI.Show('casa'); A.ns.UI.Refresh()
+hv = A.ns.UI._views.casa
+check('Gina' in str(hv.crownName.text) and 'difesa 3 vorte (+100)' in str(hv.crownLine.text) and 'pollo 1' in str(hv.crownLine.text) and hv.crownGo.shown,
+      'the Baretto: the king, his defences, his pollo, and A la gogna! (%s / %s)' % (hv.crownName.text, hv.crownLine.text))
+# a week later the crown is gone; the next one to win a gogna takes it, whoever beats him takes it from him
+for k, x in list(A.ns.db.crowns[code].items()): x.at = x.at - 8 * 86400
+S.Update()
+check(S.Crown() is None and S.Champion() is None and any('è scaduta' in n for n in A.news()), 'a week later: the crown is free, and the news says so')
+A.ns.UI.Refresh()
+check('libera' in str(hv.crownName.text) and not hv.crownGo.shown, 'the Baretto: nobody, the crown is free')
+now = A.ns.U.Now()
+A.ns.db.crowns[code]['t5'] = ev(A, w='Player-1-BBB', l='Player-1-CCC', a='Player-1-BBB', at=now - 20)
+S.Update()
+check(str(S.Champion()) == 'Player-1-BBB', 'the first gogna after: Pietro takes it')
+A.ns.db.crowns[code]['t6'] = ev(A, w='Player-1-AAA', l='Player-1-BBB', a='Player-1-AAA', at=now - 10)
+S.Update()
+check(str(S.Champion()) == 'Player-1-AAA' and str(S.Crown().beat) == 'Player-1-BBB', 'Dario beats Pietro a la gogna: the crown is his')
 # ---- the duels at the schedina and the tombola: each patto member knocked out once a week; one who ran away
 # doesn't count; who played you on that question doesn't count (losing on purpose to the one you played pays nothing)
 TB_A, wkA = A.ns.Tombola, A.ns.Tombola.Week()

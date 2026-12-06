@@ -499,6 +499,7 @@ function TB.Ledger()
   end
   for _, x in ipairs(type(b.got) == "table" and b.got or {}) do if not x.pre then out[#out + 1] = { at = x.at, k = "pr", o = x.o, g = x.n or 0 } end end
   if (b.gotOld or 0) > 0 then out[#out + 1] = { at = start, k = "pr", g = b.gotOld } end
+  for _, x in ipairs(type(b.cd) == "table" and b.cd or {}) do if not x.pre then out[#out + 1] = { at = x.at, k = "cd", o = x.o, g = x.n or 0 } end end
   local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid
   if rest > 0 then out[#out + 1] = { at = start, k = "fo", s = rest, g = 0 } end
   if ns.Sfide then for _, x in ipairs(ns.Sfide.Ledger()) do out[#out + 1] = x end end
@@ -541,6 +542,7 @@ function TB.LedgerText(x)
   if k == "fo" then return x.o and ("Sfottò a " .. Who(x.o)) or "Sfottò" end
   if k == "fc" then return "Faccione a " .. Who(x.o) end
   if k == "pa" then return "Passate a " .. Who(x.o) end
+  if k == "cd" then return "Corona difesa da " .. Who(x.o) end
   if k == "pr" then return x.o and ("Passate da " .. Who(x.o)) or "Passate da l'amici (le più vecchie)" end
   if k == "sf" then return "Sfida co' " .. Who(x.o) end
   if k == "tj" then return "Taja su " .. Who(x.o) end
@@ -689,6 +691,31 @@ local function TakePassed(b, quiet)
 end
 TB.TakePassed = TakePassed
 
+-- the crown of the gogna defended (Sfide works out the defences from the gogne): 100 each, into my book once (a new
+-- book only marks the ones already there: the piotte my record carries have them)
+function TB.CrownPiotte(b)
+  b = b or Book()
+  local n = 0
+  for _, x in ipairs(b and type(b.cd) == "table" and b.cd or {}) do if not x.pre then n = n + (x.n or 0) end end
+  return n + (b and b.cdOld or 0)
+end
+local function TakeCrown(b, quiet)
+  if not (ns.Sfide and ns.Sfide.CrownPaid) then return end
+  b.cd = type(b.cd) == "table" and b.cd or {}
+  local have = {}
+  for _, x in ipairs(b.cd) do have[x.id] = true end
+  for _, d in ipairs(ns.Sfide.CrownPaid() or {}) do
+    if d.g == ns.recordGuid and not have[d.id] then
+      have[d.id] = true
+      table.insert(b.cd, 1, { id = d.id, at = d.at, o = d.by, n = ns.Sfide.CROWN_PAY or 100, pre = quiet or nil })
+    end
+  end
+  while #b.cd > 100 do
+    local x = table.remove(b.cd)
+    if not x.pre then b.cdOld = (b.cdOld or 0) + (x.n or 0) end
+  end
+end
+
 -- the piotte for catching up, who's behind (Tracker: "cu")
 function TB.CatchPiotte(rec)
   local t = rec and rec.stats and rec.stats.t or {}
@@ -701,7 +728,7 @@ function TB.Balance()
   local rec = ns.MyRecord and ns.MyRecord()
   if not (b and rec) then return TB.START end
   local wk = Week() or 0
-  local total = TB.START - b.spent + TB.GroupPiotte(rec) + TB.QuestPiotte(rec) + TB.CatchPiotte(rec) + TB.Received(b) + (TB.Testing() and TB.TEST_PIOTTE or 0) + (b.carry or 0)
+  local total = TB.START - b.spent + TB.GroupPiotte(rec) + TB.QuestPiotte(rec) + TB.CatchPiotte(rec) + TB.Received(b) + TB.CrownPiotte(b) + (TB.Testing() and TB.TEST_PIOTTE or 0) + (b.carry or 0)
   for w, e in pairs(b.weeks) do if w < wk then total = total + (e.t or 0) + (e.w or 0) end end
   local now = TB.Score(rec, wk)
   total = total + (now and now.points or 0)
@@ -1004,7 +1031,7 @@ Update = function()
   -- piotte passed to me (a new book takes them quietly: the piotte the record carries already have them)
   do
     local bk = Book()
-    if bk then TakePassed(bk, bk.new) end
+    if bk then TakePassed(bk, bk.new) TakeCrown(bk, bk.new) end
   end
   -- a new book on this PC: if my record came back from the friends (a new computer, the WTF folder lost) it
   -- knows my piotte; wait until the patto's records are all in (a minute and a half), then carry them over

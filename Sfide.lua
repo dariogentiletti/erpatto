@@ -15,7 +15,11 @@
 --   La figuraccia   every time they come back to life, their character clucks (or the emote chosen) in front of all
 --   Lo strillone    every time they die, the whole patto is told on screen
 --   Er servo        "servo de Dario" in front of their name in chat, and they bow every time they target Dario
--- Er Campione: whoever wins a gogna against the champion (or the first one) holds the crown, a title.
+-- Er Re de la gogna: the first to win a gogna with no crown around takes the crown; whoever beats him a la gogna
+-- takes it from him; it lasts a week from when it was taken, then it's free again. Holding it and winning a gogna
+-- someone else asked for is a defence: 100 piotte (the one place the gogna pays: to make him take them all), once
+-- a reign from the same one, one a day, never from his own characters, not if he wouldn't give the rivincita.
+-- Holding it and turning a gogna down: the whole patto hears he's a pollo. On the Baretto, for everyone to see.
 --
 -- Le sfide (Er Botteghino, piotte only): who does more of something (quest, sordi, pesci...) or reaches the next
 -- tenth level first, until the end of the patto week; the winner takes both stakes.
@@ -549,9 +553,19 @@ S.BlockText = BlockText
 ----------------------------------------------------------------------
 local gogne, nicks, verses, shame, criers, servants, atGogna, goats = {}, {}, {}, {}, {}, {}, {}, {}
 local series = {}
-local champion
+local champion, crown, crownPaid, reigns = nil, nil, {}, {}
 local test = {}
 function S.Champion() return champion end
+-- the crown now: { g, since, til, beat (whom he took it from), defs = { { by, at, paid } }, polli = n }
+function S.Crown() return crown end
+-- every defence paid, as far as this computer knows: { id, g, by, at }
+function S.CrownPaid() return crownPaid end
+-- who held it at time t
+function S.CrownAt(t)
+  for _, r in ipairs(reigns) do if t >= r.since and t < r.ends then return r.g, r end end
+end
+S.CROWN_FOR = 7 * DAY
+S.CROWN_PAY = 100
 function S.GognaOf(rec) local g = rec and gogne[rec.guid] if g and Now() < g.til then return g end end
 function S.NickOf(rec) local g = rec and nicks[rec.guid] if g and Now() < g.til then return g end end
 function S.VerseOf(rec) local g = rec and verses[rec.guid] if g and Now() < g.til then return g end end
@@ -623,24 +637,78 @@ local function Apply(s, all)
   end
 end
 
+-- the crown's own memory: every gogna that ended (who won, who lost, who asked), every one turned down; 45 days
+local function CrownLog()
+  if not (ns.db and ns.state and ns.state.code) then return nil end
+  ns.db.crowns = type(ns.db.crowns) == "table" and ns.db.crowns or {}
+  local log = ns.db.crowns[ns.state.code]
+  if type(log) ~= "table" then log = {} ns.db.crowns[ns.state.code] = log end
+  local now = Now()
+  for k, x in pairs(log) do if type(x) ~= "table" or now - (x.at or 0) > 45 * DAY then log[k] = nil end end
+  return log
+end
+local function DayOf(t)
+  local r = U.RomeParts(t)
+  return r.year * 10000 + r.month * 100 + r.day
+end
+-- through the gogne in order: who holds the crown, when it ends, his defences and his "no"
+local function FoldCrown(log, all)
+  local ev = {}
+  for id, x in pairs(log) do ev[#ev + 1] = { id = id, x = x } end
+  table.sort(ev, function(a, b) if a.x.at ~= b.x.at then return a.x.at < b.x.at end return a.id < b.id end)
+  local same = ns.Tombola and ns.Tombola.SameAccount or function() return false end
+  local r
+  reigns, crownPaid = {}, {}
+  local function Take(g, at, beat)
+    if r then r.ends = math.min(r.ends, at) end
+    r = { g = g, since = at, til = at + S.CROWN_FOR, ends = at + S.CROWN_FOR, beat = beat, defs = {}, polli = 0, paidBy = {}, paidDay = {} }
+    reigns[#reigns + 1] = r
+  end
+  for _, e in ipairs(ev) do
+    local x = e.x
+    if r and x.at >= r.til then r = nil end
+    if x.r then
+      -- a gogna turned down by the one holding the crown: un pollo
+      if r and x.r == r.g then r.polli = r.polli + 1 end
+    elseif x.w and x.l then
+      if not r then Take(x.w, x.at, nil)
+      elseif x.l == r.g then Take(x.w, x.at, x.l)
+      elseif x.w == r.g and x.a and x.a ~= r.g and not x.no then
+        -- a defence: someone else asked for it, and he won it
+        local day = DayOf(x.at)
+        local paid = not r.paidBy[x.l] and not r.paidDay[day] and not same(all[x.l], all[r.g])
+        if paid then
+          r.paidBy[x.l], r.paidDay[day] = true, true
+          crownPaid[#crownPaid + 1] = { id = e.id, g = r.g, by = x.l, at = x.at }
+        end
+        r.defs[#r.defs + 1] = { by = x.l, at = x.at, paid = paid }
+      end
+    end
+  end
+  if r and Now() >= r.til then r = nil end
+  crown = r
+  champion = r and r.g or nil
+end
+
 local function Rebuild()
   gogne, nicks, verses, shame, criers, servants, atGogna, goats = {}, {}, {}, {}, {}, {}, {}, {}
   local all = Members()
   series = S.Series(all)
-  local crowns = {}
+  -- what the crown went through, kept on this computer too (the records only keep the last requests of each)
+  local log = CrownLog()
   for _, s in ipairs(series) do
     if s.state == "chiusa" then
       shame[s.l] = (shame[s.l] or 0) + 1
-      crowns[#crowns + 1] = { w = s.w, l = s.l, at = s.te }
+      if log and not log[s.id] then
+        log[s.id] = { w = s.w, l = s.l, a = s.a, at = s.te, no = (s.why == "no" and s.refused and s.refused.to == s.w) and 1 or nil }
+      end
       Apply(s, all)
     end
+    -- a gogna turned down: who turned it down
+    local r = s.refused
+    if log and r and r.to and not log[r.id .. ":no"] then log[r.id .. ":no"] = { r = r.to, by = r.from, at = r.at or 0 } end
   end
-  -- the crown: through the gogne in order, it goes to whoever beats the one holding it
-  table.sort(crowns, function(a, b) return a.at < b.at end)
-  champion = nil
-  for _, d in ipairs(crowns) do
-    if not champion or champion == d.l or champion == d.w then champion = d.w end
-  end
+  FoldCrown(log or {}, all)
   -- test mode: a gogna of two minutes on me
   if test.s and ns.recordGuid and Now() < test.s.til then
     test.s.l = ns.recordGuid
@@ -1191,6 +1259,7 @@ local function Tell(st, key, fn)
 end
 local function Name(all, guid) return Short(all[guid]) end
 
+local CROWN_ICON = "Interface\\Icons\\INV_Crown_01"
 -- the herald of the gogna: one line in the chat for everyone online, with a sound (er "DI PIÙÙÙ" for a rivincita
 -- or a bella asked)
 S.CAGASOTTO = {
@@ -1213,6 +1282,12 @@ function S.Herald(what, n, r, all, past)
   elseif what == "ok" then
     ns.News.Banner(b .. " ha accettato!", (past and "Er " .. kind .. " s'è fatto" or "Er " .. kind .. " è partito") .. ": " .. a .. " contro " .. b .. ".", { 1, 0.82, 0 }, "big")
   elseif what == "no" then
+    -- the one with the crown said no: un pollo, and everybody knows it
+    if S.CrownAt and S.CrownAt(r.at or 0) == r.to then
+      ns.News.Banner(b .. " è 'n pollo!", "Er Re de la gogna ha rifiutato er duello a la gogna co' " .. a .. ". Co' la corona in testa!", { 1, 0.3, 0.3 }, "big",
+        { head = "Er pollo", icon = CROWN_ICON })
+      return
+    end
     local f = S.CAGASOTTO[(math.floor(r.at or 0) % #S.CAGASOTTO) + 1]
     ns.News.Banner(b .. " s'è cagato sotto!", f:format(b, a), { 1, 0.3, 0.3 }, "big")
   end
@@ -1455,14 +1530,26 @@ function S.Update()
       end)
     end
   end
-  -- er Campione: say it when the crown changes hands
-  if champion and st.champ ~= champion then
+  -- er Re de la gogna: when the crown changes hands, when it runs out, every defence
+  if st.champ ~= champion then
     local was = st.champ
     st.champ = champion
     if not quiet and News then
-      News.Add(GOLD .. Name(all, champion) .. "|r è er novo Campione de la gogna" .. (was and all[was] and (": ha battuto " .. Name(all, was)) or "") .. ".")
-      News.Banner(Name(all, champion) .. " è er Campione!", "La corona è sua finché nun perde a la gogna.", nil, "evento", { head = "Er Campione", icon = "Interface\\Icons\\INV_Crown_01" })
+      if champion then
+        News.Add(GOLD .. Name(all, champion) .. "|r è er novo Re de la gogna" .. (crown.beat and all[crown.beat] and (": ha battuto " .. Name(all, crown.beat)) or "") .. ".")
+        News.Banner(Name(all, champion) .. " è er Re de la gogna!", "La corona è sua pe' 'na settimana: chi lo batte a la gogna se la pija.", { 1, 0.82, 0 }, "big",
+          { head = "Er Re de la gogna", icon = CROWN_ICON })
+      elseif was and all[was] then
+        News.Add("La corona de " .. GOLD .. Name(all, was) .. "|r è scaduta: chi vince la prossima gogna se la pija.")
+      end
     end
+  end
+  for _, d in ipairs(crown and crown.defs or {}) do
+    Tell(st, "cd:" .. crown.g .. ":" .. d.at, function()
+      if quiet or not News or Now() - d.at > 900 then return end
+      News.Banner(Name(all, crown.g) .. " ha difeso la corona!", "Ha battuto " .. Name(all, d.by) .. " a la gogna" .. (d.paid and (": " .. S.CROWN_PAY .. " piotte pe' lui.") or "."),
+        { 1, 0.82, 0 }, "big", { head = "Er Re de la gogna", icon = CROWN_ICON })
+    end)
   end
   quiet = false
   S.ShowMyGogna()
@@ -2363,7 +2450,7 @@ local function MyStatus()
   end
   -- la corona
   if S.Champion() == me then
-    add({ icon = "Interface\\Icons\\INV_Crown_01", tip = { "La corona de la gogna", "Hai vinto l'urtimo duello a la gogna de chi c'aveva la corona. Chi te batte a la gogna se la pija." } })
+    add({ icon = "Interface\\Icons\\INV_Crown_01", tip = { "Er Re de la gogna", "La corona è tua fino a " .. U.Day(crown and crown.til or Now()) .. ". Chi te batte a la gogna se la pija; si vinci 'na gogna che t'hanno chiesto, so' " .. S.CROWN_PAY .. " piotte. Si la rifiuti, sei 'n pollo pe' tutti." }, time = crown and Left(crown.til) or nil })
   end
   -- a duello a la gogna in ballo
   for _, x in ipairs(S.Last() or {}) do
