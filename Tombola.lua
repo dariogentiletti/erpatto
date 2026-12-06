@@ -472,6 +472,8 @@ function TB.Ledger()
   if hours > 0 then out[#out + 1] = { at = rec.up or U.Now(), k = "gp", g = hours } end
   local quests = TB.QuestPiotte(rec)
   if quests > 0 then out[#out + 1] = { at = rec.up or U.Now(), k = "qt", g = quests } end
+  local catch = TB.CatchPiotte(rec)
+  if catch > 0 then out[#out + 1] = { at = rec.up or U.Now(), k = "cu", g = catch } end
   local wk = Week() or 1
   local stakesClosed = 0
   for w, e in pairs(b.weeks) do
@@ -490,7 +492,14 @@ function TB.Ledger()
     out[#out + 1] = { at = x.at, k = "fc", o = x.o, s = x.p or 0, g = 0 }
     fcPaid = fcPaid + (x.p or 0)
   end
-  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid
+  local ppPaid = 0
+  for _, x in ipairs(type(b.pp) == "table" and b.pp or {}) do
+    out[#out + 1] = { at = x.at, k = "pa", o = x.o, s = x.n or 0, g = 0 }
+    ppPaid = ppPaid + (x.n or 0)
+  end
+  for _, x in ipairs(type(b.got) == "table" and b.got or {}) do if not x.pre then out[#out + 1] = { at = x.at, k = "pr", o = x.o, g = x.n or 0 } end end
+  if (b.gotOld or 0) > 0 then out[#out + 1] = { at = start, k = "pr", g = b.gotOld } end
+  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid
   if rest > 0 then out[#out + 1] = { at = start, k = "fo", s = rest, g = 0 } end
   if ns.Sfide then for _, x in ipairs(ns.Sfide.Ledger()) do out[#out + 1] = x end end
   if TB.Testing() then
@@ -518,6 +527,7 @@ local function Who(guid)
   if not m then for _, x in ipairs(UI.Members()) do if x.guid == guid then m = x end end end
   return m and U.Short(m.name) or "?"
 end
+TB.Who = Who
 -- what a line is, in words
 function TB.LedgerText(x)
   local k = x.k
@@ -525,10 +535,13 @@ function TB.LedgerText(x)
   if k == "tp" then return "Le piotte de prova" end
   if k == "gp" then return "Paghetta pe' giocà assieme" end
   if k == "qt" then return "Quest consegnate assieme" end
+  if k == "cu" then return "Pe' recuperà (stavi indietro)" end
   if k == "tb" then return "Tombola, settimana " .. tostring(x.w or "?") .. (x.open and " (finora)" or "") end
   if k == "sc" then return "Schedina, settimana " .. tostring(x.w or "?") end
   if k == "fo" then return x.o and ("Sfottò a " .. Who(x.o)) or "Sfottò" end
   if k == "fc" then return "Faccione a " .. Who(x.o) end
+  if k == "pa" then return "Passate a " .. Who(x.o) end
+  if k == "pr" then return x.o and ("Passate da " .. Who(x.o)) or "Passate da l'amici (le più vecchie)" end
   if k == "sf" then return "Sfida co' " .. Who(x.o) end
   if k == "tj" then return "Taja su " .. Who(x.o) end
   if k == "tjw" then return "Taja presa su " .. Who(x.o) end
@@ -560,11 +573,126 @@ function TB.GroupPiotte(rec)
   local gp = rec and rec.stats and rec.stats.t and rec.stats.t.gp or 0
   return math.floor(gp / TB.GROUP_HOUR)
 end
--- 10 piotte for every quest turned in together with a friend next to me (Tracker counts them: "qt")
+-- the quests turned in together with friends next to me: the piotte as they were paid ("qp": 3 in two, 6 in three,
+-- 9 in four, 10 in five), plus the ones from before, when each paid 10 ("qt", how many: they stay)
 TB.QUEST_PIOTTE = 10
 function TB.QuestPiotte(rec)
-  local n = rec and rec.stats and rec.stats.t and rec.stats.t.qt or 0
-  return math.floor(n) * TB.QUEST_PIOTTE
+  local t = rec and rec.stats and rec.stats.t or {}
+  return math.floor(t.qt or 0) * TB.QUEST_PIOTTE + math.floor(t.qp or 0)
+end
+
+----------------------------------------------------------------------
+-- Passà le piotte: to a friend of the patto, once a day, 1 to 50; one can get at most 100 a day from everybody.
+-- Not between two characters of one player, not from who's catching up (those are his), not before 5 hours
+-- played with the patto (a character made just to pass). The one who passes pays them at once (the book); the
+-- record says to whom ("pp", the last 30 days), and the one who gets them takes them once, by its id, into his
+-- book. Both have it in li scontrini.
+----------------------------------------------------------------------
+TB.PASS_MAX = 50
+TB.PASS_IN_DAY = 100
+TB.PASS_HOURS = 5
+TB.PASS_KEEP = 30 * 86400
+local function DayOf(t)
+  local r = U.RomeParts(t or U.Now())
+  return string.format("%d-%02d-%02d", r.year, r.month, r.day)
+end
+-- what came in, in my book
+function TB.Received(b)
+  b = b or Book()
+  local n = b and (b.gotOld or 0) or 0
+  for _, x in ipairs(b and type(b.got) == "table" and b.got or {}) do if not x.pre then n = n + (x.n or 0) end end
+  return n
+end
+-- what reached guid today, from everybody (as far as the records already say)
+local function PassedTo(guid, day)
+  local n = 0
+  for g, r in pairs(ns.state and ns.state.members or {}) do
+    for _, x in ipairs(type(r.pp) == "table" and r.pp or {}) do
+      if x.to == guid and DayOf(x.at) == day then n = n + (x.n or 0) end
+    end
+  end
+  return n
+end
+function TB.CanPass(guid)
+  if not ns.state or ns.alt then return false, "Da 'n alt nun se passa gnente." end
+  if TB.Testing() then return false, "In prova nun se passa gnente." end
+  if not guid or guid == ns.recordGuid or TB.Mine(guid) then return false, "A te stesso, o a 'n alt tuo, no." end
+  if not ns.state.members[guid] then return false, "Nun sta ner patto." end
+  local rec = ns.MyRecord and ns.MyRecord()
+  local played = rec and rec.stats and rec.stats.t and rec.stats.t.pt or 0
+  if played < TB.PASS_HOURS * 3600 then return false, "Prima giocace " .. TB.PASS_HOURS .. " ore cor patto." end
+  if ns.T and ns.T.Behind and ns.T.Behind() then return false, "Chi recupera nun passa piotte: quelle so' pe' te." end
+  local b = Book()
+  local today = DayOf()
+  for _, x in ipairs(b and type(b.pp) == "table" and b.pp or {}) do
+    if DayOf(x.at) == today then return false, "Oggi l'hai già fatto: se ripassa domani." end
+  end
+  return true
+end
+function TB.Pass(guid, n)
+  local ok, why = TB.CanPass(guid)
+  if not ok then return false, why end
+  n = math.floor(tonumber(n) or 0)
+  if n < 1 or n > TB.PASS_MAX then return false, "Da 1 a " .. TB.PASS_MAX .. " piotte." end
+  if n > TB.Balance() then return false, "Nun c'hai abbastanza piotte." end
+  local today = DayOf()
+  local already = PassedTo(guid, today)
+  if already + n > TB.PASS_IN_DAY then
+    return false, "Oggi a " .. Who(guid) .. " je ne so' già arrivate " .. already .. ": ar massimo " .. TB.PASS_IN_DAY .. " ar giorno."
+  end
+  local now = U.Now()
+  local id = tostring(ns.recordGuid):sub(-8) .. ":" .. now .. ":" .. math.random(100, 999)
+  local b = Book()
+  b.spent = b.spent + n
+  b.pp = type(b.pp) == "table" and b.pp or {}
+  table.insert(b.pp, 1, { at = now, o = guid, n = n })
+  while #b.pp > 60 do table.remove(b.pp) end
+  -- what the record says, for the friend and for everybody's scontrini: the last 30 days
+  local rec = ns.MyRecord()
+  local keep = { { id = id, to = guid, n = n, at = now } }
+  for _, x in ipairs(type(rec.pp) == "table" and rec.pp or {}) do
+    if #keep < 30 and now - (x.at or 0) <= TB.PASS_KEEP then keep[#keep + 1] = x end
+  end
+  P.UpdateSelf(ns.state, ns.recordGuid, { pp = keep }, "pass")
+  U.Log("Tombola", "piotte passate", n, "a", Who(guid))
+  TB.Update()
+  return true, n
+end
+-- the ones passed to me that I haven't taken yet: into the book, once each. A new book (a new PC) only marks the
+-- ones already there: the piotte my record carries over have them already
+local function TakePassed(b, quiet)
+  b.got = type(b.got) == "table" and b.got or {}
+  local have = {}
+  for _, x in ipairs(b.got) do have[x.id] = true end
+  local me = ns.recordGuid
+  local all = ns.state.members
+  local took = false
+  for g, r in pairs(all) do
+    if g ~= me and not TB.SameAccount(r, all[me]) then
+      for _, x in ipairs(type(r.pp) == "table" and r.pp or {}) do
+        if x.to == me and x.id and not have[x.id] and (x.n or 0) >= 1 and x.n <= TB.PASS_MAX then
+          have[x.id] = true
+          table.insert(b.got, 1, { id = x.id, at = x.at or U.Now(), o = g, n = math.floor(x.n), pre = quiet or nil })
+          took = true
+          if not quiet and ns.News then ns.News.Add(U.Short(r.name) .. " t'ha passato |cffffffff" .. TB.Piotte(math.floor(x.n)) .. "|r.") end
+        end
+      end
+    end
+  end
+  -- (the old ones: kept as a sum; the records only say the last 30 days)
+  local now = U.Now()
+  while #b.got > 200 or (#b.got > 0 and now - (b.got[#b.got].at or 0) > 60 * 86400) do
+    local x = table.remove(b.got)
+    if not x.pre then b.gotOld = (b.gotOld or 0) + (x.n or 0) end
+  end
+  return took
+end
+TB.TakePassed = TakePassed
+
+-- the piotte for catching up, who's behind (Tracker: "cu")
+function TB.CatchPiotte(rec)
+  local t = rec and rec.stats and rec.stats.t or {}
+  return math.floor(t.cu or 0)
 end
 
 -- my balance: start + an hour in a group, a piotta + every week's tombola and winnings - every stake - what I spent
@@ -573,7 +701,7 @@ function TB.Balance()
   local rec = ns.MyRecord and ns.MyRecord()
   if not (b and rec) then return TB.START end
   local wk = Week() or 0
-  local total = TB.START - b.spent + TB.GroupPiotte(rec) + TB.QuestPiotte(rec) + (TB.Testing() and TB.TEST_PIOTTE or 0) + (b.carry or 0)
+  local total = TB.START - b.spent + TB.GroupPiotte(rec) + TB.QuestPiotte(rec) + TB.CatchPiotte(rec) + TB.Received(b) + (TB.Testing() and TB.TEST_PIOTTE or 0) + (b.carry or 0)
   for w, e in pairs(b.weeks) do if w < wk then total = total + (e.t or 0) + (e.w or 0) end end
   local now = TB.Score(rec, wk)
   total = total + (now and now.points or 0)
@@ -872,6 +1000,11 @@ Update = function()
       P.UpdateSelf(ns.state, ns.recordGuid, { vt = valid }, "vote")
       if ns.News and back > 0 then ns.News.Add("Er capo ha cambiato 'na domanda de la schedina: te so' tornate |cffffffff" .. TB.Piotte(back) .. "|r.") end
     end
+  end
+  -- piotte passed to me (a new book takes them quietly: the piotte the record carries already have them)
+  do
+    local bk = Book()
+    if bk then TakePassed(bk, bk.new) end
   end
   -- a new book on this PC: if my record came back from the friends (a new computer, the WTF folder lost) it
   -- knows my piotte; wait until the patto's records are all in (a minute and a half), then carry them over

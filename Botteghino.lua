@@ -397,6 +397,41 @@ local function BuildConti(v)
     v.contiRows[i] = r
   end
   v.contiMore = H.Text(p, "GameFontDisableSmall", "", 500) v.contiMore:SetPoint("BOTTOMLEFT", 14, 12)
+  -- passà le piotte to the friend shown (two clicks: the second confirms)
+  v.passMsg = H.Text(p, "GameFontHighlightSmall", "", 440)
+  v.passMsg:SetPoint("BOTTOMLEFT", 14, 30)
+  if v.passMsg.SetWordWrap then v.passMsg:SetWordWrap(false) end
+  local function Say(text) v.passMsg:SetText(text) v.passUntil = (GetTime and GetTime() or 0) + 8 end
+  local function Pass(self)
+    local now = GetTime and GetTime() or 0
+    local n = tonumber(v.passIn:GetText())
+    v.passIn:ClearFocus()
+    if not (self.armed and now - self.armed < 4) then
+      if not n or n < 1 then Say(RED .. "Quante piotte?|r") return end
+      self.armed = now
+      self:SetText("Sicuro?")
+      if C_Timer then C_Timer.After(4, function() self.armed = nil self:SetText("Passa") end) end
+      return
+    end
+    self.armed = nil
+    self:SetText("Passa")
+    local ok, x = TB.Pass(contiOf, n)
+    if ok then
+      v.passIn:SetText("")
+      Sound("LOOT_WINDOW_COIN_SOUND", 120)
+      Say(GREEN .. "Passate " .. TB.Piotte(x) .. " a " .. TB.Who(contiOf) .. ".|r")
+    else Say(RED .. (x or "Nun se pò.") .. "|r") end
+    UI.Refresh()
+  end
+  v.passBtn = H.Btn(p, "Passa", 80, Pass, 22)
+  v.passBtn:SetPoint("BOTTOMRIGHT", -12, 8)
+  v.passWord = H.Text(p, "GameFontNormalSmall", "piotte", 40)
+  v.passWord:SetPoint("RIGHT", v.passBtn, "LEFT", -6, 0)
+  v.passIn = H.Input(p, 40, 2, function() Pass(v.passBtn) end)
+  if v.passIn.SetNumeric then v.passIn:SetNumeric(true) end
+  v.passIn:SetPoint("RIGHT", v.passWord, "LEFT", -6, 0)
+  v.passLabel = H.Text(p, "GameFontNormalSmall", "Passaje", 52, "RIGHT")
+  v.passLabel:SetPoint("RIGHT", v.passIn, "LEFT", -10, 0)
 end
 
 local function RefreshConti(v, list, byGuid)
@@ -410,7 +445,7 @@ local function RefreshConti(v, list, byGuid)
   for i, r in ipairs(v.contiRows) do
     local x = lines[i]
     if x then
-      r[1]:SetText(x.k == "gp" and "" or U.Day(x.at or 0))
+      r[1]:SetText((x.k == "gp" or x.k == "qt" or x.k == "cu") and "" or U.Day(x.at or 0))
       r[2]:SetText(TB.LedgerText(x))
       r[3]:SetText((x.s and x.s > 0) and tostring(x.s) or (GREY .. "-|r"))
       r[4]:SetText(x.g == nil and (GREY .. "in ballo|r") or tostring(x.g))
@@ -422,6 +457,15 @@ local function RefreshConti(v, list, byGuid)
   end
   v.contiMore:SetText(#lines > CONTI_ROWS and (GREY .. "E antre " .. (#lines - CONTI_ROWS) .. " righe più vecchie.|r") or
     (m and #lines == 0 and (GREY .. "Ancora gnente: le righe arriveno co' l'urtima versione de l'addon.|r") or ""))
+  -- passing: only to a friend (not to one of my characters); why not, in grey, until a click says something
+  local friend = m and not TB.Mine(m.guid)
+  for _, w in ipairs({ v.passBtn, v.passIn, v.passWord, v.passLabel }) do w:SetShown(friend and true or false) end
+  local can, why = false, nil
+  if friend then can, why = TB.CanPass(m.guid) end
+  v.passBtn:SetEnabled(can and true or false)
+  if not ((v.passUntil or 0) > (GetTime and GetTime() or 0)) then
+    v.passMsg:SetText(friend and not can and why and (GREY .. why .. "|r") or "")
+  end
 end
 
 local function Build()

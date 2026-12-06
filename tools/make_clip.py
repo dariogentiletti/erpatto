@@ -1,13 +1,16 @@
 # Er Patto: turns a video the user gave into a clip the addon can play: frame sheets (1024x1024 TGA, 12 frames a
 # second) plus the sound as ogg. A tall (phone) video gives tall frames, a wide one wide frames, the whole picture.
-# Usage: python3 tools/make_clip.py VIDEO START SECONDS OUTDIR NAME [preview.mp4]
+# Usage: python3 tools/make_clip.py VIDEO START SECONDS OUTDIR NAME [preview.mp4] [--crop=W:H:X:Y]
 #   e.g. python3 tools/make_clip.py GHIACIOLETTO_LVL.MOV 13.65 6 Media/livello ghiacciolino
+#   --crop keeps only that part of the picture (in the video's pixels), e.g. the one dancing in a square video
 # Prints the line for News.DING_CLIPS. With a preview path, also writes a small mp4 of the cut to check by eye.
 import json, os, subprocess, sys, tempfile
 from PIL import Image
 
-src, start, secs, outdir, name = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4], sys.argv[5]
-preview = sys.argv[6] if len(sys.argv) > 6 else None
+crop = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--crop=")), None)
+args = [a for a in sys.argv if not a.startswith("--")]
+src, start, secs, outdir, name = args[1], float(args[2]), float(args[3]), args[4], args[5]
+preview = args[6] if len(args) > 6 else None
 FPS, SHEET = 12, 1024
 os.makedirs(outdir, exist_ok=True)
 
@@ -20,6 +23,8 @@ for sd in st.get("side_data_list", []):
     rot = int(sd.get("rotation", 0) or 0)
 if abs(rot) % 180 == 90:
     w, h = h, w
+if crop:
+    w, h = (int(x) for x in crop.split(":")[:2])
 tall = h > w
 # the whole picture, as it was shot: 256 on its long side (a phone's 9:16 gives 144x256, a 3:4 gives 192x256)
 if tall:
@@ -33,7 +38,7 @@ frames = int(round(secs * FPS))
 
 tmp = tempfile.mkdtemp()
 # (the game shows them a bit darker than a phone: a touch of light and colour)
-vf = f"fps={FPS},scale={fw}:{fh}:force_original_aspect_ratio=increase,crop={fw}:{fh},eq=brightness=0.03:contrast=1.08:saturation=1.1"
+vf = (f"crop={crop}," if crop else "") + f"fps={FPS},scale={fw}:{fh}:force_original_aspect_ratio=increase,crop={fw}:{fh},eq=brightness=0.03:contrast=1.08:saturation=1.1"
 subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(secs), "-i", src, "-vf", vf,
                        "-frames:v", str(frames), os.path.join(tmp, "f%04d.png")])
 pics = sorted(p for p in os.listdir(tmp) if p.endswith(".png"))

@@ -946,18 +946,135 @@ secs(200)
 check(B.ns.T.GroupRate()[0] == 0, 'what he said goes old in two minutes and a half')
 A.lua.execute('MAPPOS = { x = 100, y = 200 }')
 A.ns.T.SayWhere(); secs(3)
-# a quest turned in together, standing next to each other: 10 piotte each, once
+# a quest turned in together, standing next to each other: 3 piotte each in two, once
 balA, balB = A.ns.Tombola.Balance(), B.ns.Tombola.Balance()
 A.g.FIRE('QUEST_TURNED_IN', 8888, 100, 0); secs(2)
 B.g.FIRE('QUEST_TURNED_IN', 8888, 100, 0); secs(3)
 B.g.FIRE('QUEST_TURNED_IN', 8888, 100, 0); secs(3)
-check(A.ns.Tombola.Balance() == balA + 10 and B.ns.Tombola.Balance() == balB + 10, 'the same quest turned in together: 10 piotte each, once (%s %s)' % (A.ns.Tombola.Balance() - balA, B.ns.Tombola.Balance() - balB))
+check(A.ns.Tombola.Balance() == balA + 3 and B.ns.Tombola.Balance() == balB + 3, 'the same quest turned in by two: 3 piotte each, once (%s %s)' % (A.ns.Tombola.Balance() - balA, B.ns.Tombola.Balance() - balB))
 check(any('Quest consegnate assieme' == str(A.ns.Tombola.LedgerText(x)) for x in A.ns.Tombola.Ledger().values()), 'and it has its line in the scontrini')
 A.g.FIRE('QUEST_TURNED_IN', 8889, 100, 0); secs(2)
 B.lua.execute('MAPPOS = { x = 900, y = 900 }')
 B.g.FIRE('QUEST_TURNED_IN', 8889, 100, 0); secs(3)
-check(A.ns.Tombola.Balance() == balA + 10 and B.ns.Tombola.Balance() == balB + 10, 'the same quest turned in far away: nothing')
-A.lua.execute('MAPPOS = nil'); B.lua.execute('MAPPOS = nil')
+check(A.ns.Tombola.Balance() == balA + 3 and B.ns.Tombola.Balance() == balB + 3, 'the same quest turned in far away: nothing')
+# three of the patto: 6 each; Gina comes a moment later, and the first two go from 3 to 6
+B.lua.execute('MAPPOS = { x = 120, y = 210 }'); C.lua.execute('MAPPOS = { x = 110, y = 190 }')
+balC = C.ns.Tombola.Balance()
+A.g.FIRE('QUEST_TURNED_IN', 8890, 100, 0); secs(2)
+B.g.FIRE('QUEST_TURNED_IN', 8890, 100, 0); secs(3)
+check(A.ns.Tombola.Balance() == balA + 6, 'two so far: 3 more for Dario (%s)' % (A.ns.Tombola.Balance() - balA))
+C.g.FIRE('QUEST_TURNED_IN', 8890, 100, 0); secs(3)
+check(A.ns.Tombola.Balance() == balA + 9 and B.ns.Tombola.Balance() == balB + 9 and C.ns.Tombola.Balance() == balC + 6,
+      'in three: 6 each (Dario and Pietro 3 + 3 more, Gina 6) (%s %s %s)' % (A.ns.Tombola.Balance() - balA, B.ns.Tombola.Balance() - balB, C.ns.Tombola.Balance() - balC))
+check(list(A.ns.T.QUEST_PAY.values()) == [3, 6, 9, 10], 'the pay: 3 in two, 6 in three, 9 in four, 10 in five')
+# what was earned at 10 each before stays: "qt" quests at 10, plus "qp" piotte
+st = A.rec().stats.t
+check(A.ns.Tombola.QuestPiotte(A.rec()) == (st.qt or 0) * 10 + (st.qp or 0) and (st.qp or 0) == 9, 'the quests of before stay at 10, the new ones as paid (%s %s)' % (st.qt, st.qp))
+A.lua.execute('MAPPOS = nil'); B.lua.execute('MAPPOS = nil'); C.lua.execute('MAPPOS = nil')
+# ---- who's behind (5 levels under the others' average) earns more, but only doing things
+TA = A.ns.T
+mem = A.ns.state.members
+fake = ['Player-1-ZZ1', 'Player-1-ZZ2', 'Player-1-ZZ3']
+for i, g in enumerate(fake):
+    mem[g] = A.lua.table_from({'guid': g, 'name': 'Amico%d' % i, 'lv': 30, 'up': A.ns.U.Now(), 'cls': 'WARRIOR'})
+old_lv = {g: mem[g].lv for g in ('Player-1-BBB', 'Player-1-CCC')}
+for g in old_lv: mem[g].lv = 30
+a_lv, a_plv = A.rec().lv, A.g.P_LEVEL
+A.rec().lv = 10; A.lua.execute('P_LEVEL = 10')
+TA.ForgetBehind()
+check(TA.Behind()[0] if isinstance(TA.Behind(), tuple) else TA.Behind(), 'Dario at 10, the others at 30: behind')
+cu0 = A.ns.Tombola.CatchPiotte(A.rec()); bal0 = A.ns.Tombola.Balance()
+A.g.FIRE('QUEST_TURNED_IN', 9101, 450, 0); secs(1)
+check(A.ns.Tombola.CatchPiotte(A.rec()) == cu0 + 10 and A.ns.Tombola.Balance() == bal0 + 10, 'behind, a quest with experience: +10 (%s)' % (A.ns.Tombola.Balance() - bal0))
+A.g.FIRE('QUEST_TURNED_IN', 9102, 0, 0); secs(1)
+check(A.ns.Tombola.CatchPiotte(A.rec()) == cu0 + 10, 'a quest that gives no experience: nothing')
+A.ns.Tombola.Balance()
+check(any("Pe' recuperà" in str(A.ns.Tombola.LedgerText(x)) for x in A.ns.Tombola.Ledger().values()), 'its line in the scontrini')
+# a minute that gives experience: one piotta every six; a minute standing still: nothing
+A.lua.execute('P_XP = 100'); secs(61)
+xp = 100
+for _ in range(6):
+    xp += 50; A.lua.execute('P_XP = %d' % xp); secs(60)
+got = A.ns.Tombola.CatchPiotte(A.rec()) - cu0 - 10
+check(got == 1, 'six minutes gaining experience: 1 piotta (10 an hour) (%s)' % got)
+for _ in range(12): secs(60)
+check(A.ns.Tombola.CatchPiotte(A.rec()) - cu0 - 10 == 1, 'twelve minutes standing still: nothing more')
+# a level gained while behind: +20
+A.g.FIRE('PLAYER_LEVEL_UP', 11); secs(1)
+check(A.ns.Tombola.CatchPiotte(A.rec()) == cu0 + 31, 'a level while behind: +20 (%s)' % (A.ns.Tombola.CatchPiotte(A.rec()) - cu0))
+# at most 100 a day
+for q in range(9200, 9215): A.g.FIRE('QUEST_TURNED_IN', q, 300, 0)
+secs(1)
+check(A.ns.Tombola.CatchPiotte(A.rec()) == cu0 + 100, 'at most 100 a day (%s)' % (A.ns.Tombola.CatchPiotte(A.rec()) - cu0))
+# an alt of someone up there: no catching up
+A.rec().alts = A.lua.table_from([A.lua.table_from({'name': 'Dariomain', 'lv': 40, 'cls': 'MAGE'})])
+TA.ForgetBehind()
+check(not (TA.Behind()[0] if isinstance(TA.Behind(), tuple) else TA.Behind()), "the alt of one who's up with the others: not behind")
+A.rec().alts = None
+# back as it was
+for g in fake: mem[g] = None
+for g, lv in old_lv.items(): mem[g].lv = lv
+A.rec().lv = a_lv; A.g.P_LEVEL = a_plv; TA.ForgetBehind()
+secs(60) # (the fifteen quests' messages go out)
+# ---- passing piotte: to a friend, once a day, 1 to 50, at most 100 a day to one; logged on both sides
+TBa, TBb = A.ns.Tombola, B.ns.Tombola
+st = A.rec().stats.t
+pt0 = st.pt
+st.pt = 3600
+check(not TBa.CanPass('Player-1-BBB')[0] if isinstance(TBa.CanPass('Player-1-BBB'), tuple) else not TBa.CanPass('Player-1-BBB'), 'an hour with the patto: not yet (%s)' % (TBa.CanPass('Player-1-BBB'),))
+st.pt = 6 * 3600
+r = TBa.CanPass('Player-1-AAA')
+check(not r[0], 'to himself: no (%s)' % r[1])
+r = TBa.Pass('Player-1-BBB', 60)
+check(not r[0] and '50' in str(r[1]), 'more than 50 at a time: no (%s)' % r[1])
+balA, balB = TBa.Balance(), TBb.Balance()
+r = TBa.Pass('Player-1-BBB', 20)
+check(r[0] and TBa.Balance() == balA - 20, 'Dario passes 20 to Pietro: paid at once (%s)' % (TBa.Balance() - balA))
+check(any('Passate a Pietro' == str(TBa.LedgerText(x)) and x.s == 20 for x in TBa.Ledger().values()), "in Dario's scontrini: Passate a Pietro, 20")
+r = TBa.Pass('Player-1-CCC', 5)
+check(not r[0] and 'domani' in str(r[1]), 'a second time the same day: no (%s)' % r[1])
+secs(5); TBb.Update()
+check(TBb.Balance() == balB + 20, 'Pietro gets the 20 (%s)' % (TBb.Balance() - balB))
+check(any('Passate da Dario' == str(TBb.LedgerText(x)) and x.g == 20 for x in TBb.Ledger().values()), "in Pietro's scontrini: Passate da Dario, 20")
+check(any('passato' in n for n in B.news()), 'and Pietro is told')
+TBb.Update(); TBb.Update()
+check(TBb.Balance() == balB + 20, 'taken once, however many times the book looks')
+# a new computer for Pietro: the ones already there are marked, not counted again (his piotte carry them)
+fresh = B.lua.table_from({})
+TBb.TakePassed(fresh, True)
+check(TBb.Received(fresh) == 0 and len(fresh.got) >= 1, 'a new book: the transfers already there are known, not counted twice')
+# one who's catching up keeps his piotte
+saveB = A.ns.T.Behind
+A.ns.T.Behind = A.lua.eval('function() return true end')
+T[0] += 86400; secs(1)
+r = TBa.CanPass('Player-1-BBB')
+check(not r[0] and 'recupera' in str(r[1]), "who's catching up doesn't pass them (%s)" % r[1])
+A.ns.T.Behind = saveB
+# the next day: Pietro already got 90 today from others: Dario can't pass 20
+now = A.ns.U.Now()
+gina = A.ns.state.members['Player-1-CCC']
+gina_pp = gina.pp
+gina.pp = A.lua.table_from([A.lua.table_from({'id': 'x1', 'to': 'Player-1-BBB', 'n': 50, 'at': now}), A.lua.table_from({'id': 'x2', 'to': 'Player-1-BBB', 'n': 40, 'at': now})])
+r = TBa.Pass('Player-1-BBB', 20)
+check(not r[0] and '100' in str(r[1]), 'at most 100 a day to one, from everybody (%s)' % r[1])
+r = TBa.Pass('Player-1-BBB', 10)
+check(r[0], 'up to 100: yes')
+gina.pp = gina_pp
+# li scontrini: with a friend chosen, the controls to pass him piotte (and why not, in grey)
+A.ns.UI.Show('botteghino')
+bv = A.ns.UI._views.botteghino
+bv.tabConti.GetScript(bv.tabConti, 'OnClick')(bv.tabConti); A.ns.UI.Refresh()
+check(not bv.passBtn.shown, 'my own scontrini: no passing')
+bv.contiWho.GetScript(bv.contiWho, 'OnClick')(bv.contiWho)
+ch = A.g.ErPattoChoose
+row = [r for r in ch.rows.values() if r.shown and 'Pietro' in str(r.text.text)][0]
+row.GetScript(row, 'OnClick')(row); A.ns.UI.Refresh()
+check(bv.passBtn.shown and bv.passIn.shown and 'domani' in str(bv.passMsg.text), "Pietro's scontrini: Passaje [ ] piotte, and why not today: %s" % bv.passMsg.text)
+bv.contiWho.GetScript(bv.contiWho, 'OnClick')(bv.contiWho)
+row = [r for r in ch.rows.values() if r.shown and str(r.text.text) == 'Tu'][0]
+row.GetScript(row, 'OnClick')(row); A.ns.UI.Refresh()
+st.pt = pt0
+secs(5)
 # the gufata: Dario jinxes Pietro, who survives; then Gina jinxes Dario, who dies
 balA, balB = A.ns.Tombola.Balance(), B.ns.Tombola.Balance()
 ok = S.Gufa('Player-1-BBB', 10)

@@ -869,6 +869,9 @@ function T.OnQuestTurnedIn(questID, xpReward, moneyReward)
   end
   Bump("q")
   if type(questID) == "number" and T.TurnedIn then pcall(T.TurnedIn, questID) end
+  -- (behind: a quest that gives experience)
+  local xp = U.Plain(xpReward, "number")
+  if xp and xp > 0 and T.CatchUp then pcall(T.CatchUp, T.CATCH_QUEST, "quest consegnata") end
 end
 
 function T.QuestLog()
@@ -1280,9 +1283,12 @@ end
 T.GroupedWithPatto = GroupedWithPatto
 
 -- quests turned in together: the same quest, within two minutes of each other, standing next to each other (or near
--- in the same group): 10 piotte each (Tombola reads "qt", how many). Each one tells the friends which quest he
--- turned in and where; each pays himself once per quest. Cost: one small message per quest turned in.
+-- in the same group). The more of the patto, the more piotte: 3 in two, 6 in three, 9 in four, 10 in five (Tombola
+-- reads "qp", the piotte; "qt", how many at 10 each, is what was earned before). Each one tells the friends which
+-- quest he turned in and where; each pays himself, and a friend who turns it in a moment later raises it. Cost: one
+-- small message per quest turned in.
 T.QUEST_WINDOW = 120
+T.QUEST_PAY = { 3, 6, 9, 10 } -- by how many friends with me
 local myTurnIns, theirTurnIns = {}, {}
 local function Prune(now)
   for q, x in pairs(myTurnIns) do if now - x.at > 600 then myTurnIns[q] = nil end end
@@ -1293,22 +1299,32 @@ local function Prune(now)
 end
 local function Together(q)
   local mine = myTurnIns[q]
-  if not mine or mine.paid or not Ready() then return false end
-  local near
+  if not mine or not Ready() then return false end
+  mine.with, mine.got = mine.with or {}, mine.got or 0
+  local near, added
   for g, x in pairs(theirTurnIns[q] or {}) do
-    if math.abs(x.at - mine.at) <= T.QUEST_WINDOW and state.members[g] and not Mine(g) then
+    if not mine.with[g] and math.abs(x.at - mine.at) <= T.QUEST_WINDOW and state.members[g] and not Mine(g) then
       local close
       if mine.p and x.p then close = Close(mine.p, x.p, 80)
       else near = near or NearFriends() close = near[g] == true end
-      if close then
-        mine.paid = true
-        Bump("qt", 1)
-        if ns.News then ns.News.Add("+" .. (ns.Tombola and ns.Tombola.QUEST_PIOTTE or 10) .. " piotte: quest consegnata assieme a " .. U.Short(state.members[g].name) .. ".") end
-        return true
+      -- (two characters of one player count as one)
+      for h in pairs(mine.with) do
+        if ns.Tombola and ns.Tombola.SameAccount(state.members[h], state.members[g]) then close = false end
       end
+      if close then mine.with[g] = true added = added or g end
     end
   end
-  return false
+  local n = 0
+  for _ in pairs(mine.with) do n = n + 1 end
+  local pay = n > 0 and T.QUEST_PAY[math.min(n, #T.QUEST_PAY)] or 0
+  if pay <= mine.got then return false end
+  Bump("qp", pay - mine.got)
+  if ns.News and added then
+    ns.News.Add("+" .. (pay - mine.got) .. " piotte: quest consegnata assieme a " .. U.Short(state.members[added].name)
+      .. (n > 1 and (" (in " .. (n + 1) .. ", " .. pay .. " in tutto)") or "") .. ".")
+  end
+  mine.got = pay
+  return true
 end
 function T.OnQuestTogether(from, data)
   local q = tonumber(data.q)
@@ -1340,6 +1356,82 @@ ns.On("Live", function(from, data)
   elseif data.t == "qt" then T.OnQuestTogether(from, data) end
 end)
 
+-- who's behind (well under the patto's level) earns more piotte, but only doing: a quest that gives experience, an
+-- hour that gives experience (counted a minute at a time, one piotta every six), a level. Standing still gives
+-- nothing. Not for a character of one who has another one up with the others. "cu": the piotte; at most a day's.
+T.BEHIND_BY = 5     -- levels under the average of the others (the ones seen in the last two weeks)
+T.CATCH_QUEST = 10
+T.CATCH_HOUR = 10
+T.CATCH_LEVEL = 20
+T.CATCH_DAY = 100
+local behindAt, behindWas, behindAvg = 0, false, nil
+function T.Behind()
+  local rec = Ready() and state and state.members[me]
+  if not rec then return false end
+  local now = U.Now()
+  if now - behindAt < 60 then return behindWas, behindAvg end
+  behindAt = now
+  local sum, n = 0, 0
+  for g, r in pairs(state.members) do
+    if g ~= me and not Mine(g) and type(r.lv) == "number" and r.lv > 0 and now - (r.up or 0) <= 14 * 86400 then
+      sum, n = sum + r.lv, n + 1
+    end
+  end
+  behindWas, behindAvg = false, nil
+  if n < 3 then return false end
+  local avg = sum / n
+  behindAvg = math.floor(avg + 0.5)
+  if avg - (rec.lv or 1) < T.BEHIND_BY then return false, behindAvg end
+  -- another character of mine is up there: this one is an alt
+  for g, r in pairs(state.members) do
+    if g ~= me and Mine(g) and (r.lv or 0) > avg - T.BEHIND_BY then return false, behindAvg end
+  end
+  for _, a in ipairs(rec.alts or {}) do if (a.lv or 0) > avg - T.BEHIND_BY then return false, behindAvg end end
+  behindWas = true
+  return true, behindAvg
+end
+function T.ForgetBehind() behindAt = 0 end
+-- what today already gave (on this computer, for this character)
+local function CatchDay()
+  ns.db.catch = ns.db.catch or {}
+  local r = U.RomeParts(U.Now())
+  local day = string.format("%d-%02d-%02d", r.year, r.month, r.day)
+  local c = ns.db.catch[me]
+  if not c or c.day ~= day then c = { day = day, n = 0, min = c and c.min or 0 } ns.db.catch[me] = c end
+  return c
+end
+function T.CatchUp(n, why)
+  if not T.Behind() then return 0 end
+  local c = CatchDay()
+  local give = math.min(n, T.CATCH_DAY - c.n)
+  if give <= 0 then return 0 end
+  c.n = c.n + give
+  Bump("cu", give)
+  if why and ns.News then ns.News.Add("+" .. give .. (give == 1 and " piotta" or " piotte") .. " pe' recuperà: " .. why .. ".") end
+  return give
+end
+-- a minute that gave experience (one in six makes a piotta)
+local lastXp
+local function CatchMinute()
+  local lv, xp = U.Plain(UnitLevel("player"), "number"), U.Plain(UnitXP and UnitXP("player"), "number")
+  if not (lv and xp) then return end
+  local was = lastXp
+  lastXp = { lv = lv, xp = xp }
+  if not was or not (lv > was.lv or (lv == was.lv and xp > was.xp)) then return end
+  if not T.Behind() then return end
+  local c = CatchDay()
+  c.min = (c.min or 0) + 1
+  local per = math.floor(60 / T.CATCH_HOUR)
+  if c.min >= per then
+    c.min = c.min - per
+    T.CatchUp(1)
+  end
+end
+function T.OnLevelCatchUp()
+  if T.Behind() then T.CatchUp(T.CATCH_LEVEL, "un livello") end
+  T.ForgetBehind()
+end
+
 -- time played while the patto runs: one minute at a time, not while away
 local playTicker
 local function PlayedMinute()
@@ -1351,6 +1443,7 @@ local function PlayedMinute()
   T.CheckPvP()
   if P.HasSettings(state) and M.WeekIndex(state.settings, U.Now()) < 1 then return end
   Bump("pt", 60)
+  pcall(CatchMinute)
   -- "gp": a piotta every 3600 of it; a minute playing together counts 60 for each piotta an hour it's worth now
   local rate, near = T.GroupRate()
   if rate > 0 then

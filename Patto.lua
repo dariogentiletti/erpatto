@@ -176,7 +176,7 @@ end
 -- gv copper given to the others of the patto (Tracker: generosity; it goes down when they give back), db copper
 -- got from them (debts; it goes down when given back), qt quests turned in together with a friend next to me
 local STAT_KEYS = { "q", "dg", "dw", "dl", "bw", "bl", "ding", "g", "dt", "pt", "rk", "hk", "hn",
-  "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt", "dv" }
+  "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt", "dv", "qp", "cu" }
 local STAT_MAX = { g = 1e11, ga = 1e11, pt = 1e8, hn = 1e8, tr = 1e9, gp = 1e8, gv = 1e11, db = 1e11 }
 
 -- { [string] = count }, at most `max` entries
@@ -341,6 +341,12 @@ function P.CleanMember(r)
     return { id = Str(x.id, 40), on = Str(x.on, 60), s = math.floor(Num(x.s, 0, 1e5) or 0), g = math.floor(Num(x.g, 0, 8) or 0), at = Num(x.at, 0, 4e9) }
   end)
   -- gufate: piotte bet that someone dies in the next five minutes
+  -- the piotte passed to friends (the last 30 days)
+  c.pp = List(r.pp, 30, function(x)
+    local n = Num(x.n, 1, 50)
+    if not (Str(x.id, 40) and Str(x.to, 60) and n and Num(x.at, 0, 4e9)) then return nil end
+    return { id = Str(x.id, 40), to = Str(x.to, 60), n = math.floor(n), at = Num(x.at, 0, 4e9) }
+  end)
   c.gf = List(r.gf, 4, function(x)
     if not (Str(x.id, 40) and Str(x.on, 60) and Num(x.at, 0, 4e9)) then return nil end
     return { id = Str(x.id, 40), on = Str(x.on, 60), s = math.floor(Num(x.s, 0, 1e5) or 0), at = Num(x.at, 0, 4e9) }
@@ -985,7 +991,7 @@ P.PIECES = {
   { "e", { "ev" } },                                           -- the caciare put up
   { "y", { "eb", "er" } },                                     -- bets on them, how they went
   { "g", { "gd", "gp" } },                                     -- er duello a la gogna, the pegni
-  { "s", { "sf", "sk", "tg", "gf" } },                         -- sfide, answers, taje, gufate
+  { "s", { "sf", "sk", "tg", "gf", "pp" } },                   -- sfide, answers, taje, gufate, piotte passate
   { "w", { "stats.w" } },                                      -- the counters of the weeks
   { "v", { "vt", "vp", "pts" } },                              -- la schedina
   { "c", { "rip" } },                                          -- er cimitero
