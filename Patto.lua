@@ -391,10 +391,11 @@ function P.CleanMember(r)
     local k = Num(x.k, 0, 1)
     return { o = Str(x.o, 60), w = (Num(x.w, 0, 1) == 1) and 1 or 0, at = Num(x.at, 0, 4e9), k = k and math.floor(k) or nil }
   end)
-  -- the patto members knocked out at a duel, once each a week (this week and the last)
+  -- the duels won by knockout against each patto member, a week (at most three count; this week and the last)
   c.dv = List(r.dv, 40, function(x)
     if not (Str(x.o, 60) and Num(x.wk, 1, 1e4)) then return nil end
-    return { o = Str(x.o, 60), wk = math.floor(Num(x.wk, 1, 1e4)), at = Num(x.at, 0, 4e9) }
+    local n = Num(x.n, 1, 3)
+    return { o = Str(x.o, 60), wk = math.floor(Num(x.wk, 1, 1e4)), at = Num(x.at, 0, 4e9), n = n and math.floor(n) or nil }
   end)
   if type(r.lq) == "table" then
     for i = 1, 3 do

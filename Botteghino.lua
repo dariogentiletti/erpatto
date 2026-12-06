@@ -151,6 +151,11 @@ local function BuildSchedina(v)
     r.title = H.Text(box, "GameFontNormal", "", 166)
     r.title:SetPoint("TOPLEFT", 12, -9)
     if r.title.SetWordWrap then r.title:SetWordWrap(false) end
+    -- (a long one doesn't fit: the whole of it on the mouse)
+    local th = CreateFrame("Frame", nil, box)
+    th:SetSize(166, 16) th:SetPoint("TOPLEFT", 12, -8) th:EnableMouse(true)
+    th:SetScript("OnEnter", function(self) local t = r.title:GetText() if t and t ~= "" then H.Tip(self, { t }) end end)
+    th:SetScript("OnLeave", H.HideTip)
     -- the capo can change a question nobody played yet (two clicks: the second confirms)
     r.swap = H.Btn(box, "Cambia", 56, function(self)
       local now = GetTime and GetTime() or 0

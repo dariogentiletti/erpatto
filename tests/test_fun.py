@@ -845,31 +845,34 @@ check(str(S.Champion()) == 'Player-1-BBB', 'the first gogna after: Pietro takes 
 A.ns.db.crowns[code]['t6'] = ev(A, w='Player-1-AAA', l='Player-1-BBB', a='Player-1-AAA', at=now - 10)
 S.Update()
 check(str(S.Champion()) == 'Player-1-AAA' and str(S.Crown().beat) == 'Player-1-BBB', 'Dario beats Pietro a la gogna: the crown is his')
-# ---- the duels at the schedina and the tombola: each patto member knocked out once a week; one who ran away
-# doesn't count; who played you on that question doesn't count (losing on purpose to the one you played pays nothing)
+# ---- the duels at the schedina and the tombola: the duels won by knockout against the patto, at most three a week
+# from the same one; one who ran away doesn't count; who played you on that question doesn't count (losing on
+# purpose to the one you played pays nothing)
 TB_A, wkA = A.ns.Tombola, A.ns.Tombola.Week()
 def dario(): return [m for m in A.ns.UI.Members().values() if str(m.guid) == 'Player-1-AAA'][0]
+def nof(g): return [x.n for x in A.rec().dv.values() if str(x.o) == g and x.wk == wkA]
 dq = A.lua.table_from({'key': 'a', 'stat': 'dv'})
 for _ in range(3): A.ns.T.OnSystemMessage('Dario has defeated Pietro in a duel')
 A.ns.T.OnSystemMessage('Gina has fled from Dario in a duel')
-dvl = [(str(x.o), x.wk) for x in A.rec().dv.values()]
-check(dvl.count(('Player-1-BBB', wkA)) == 1 and ('Player-1-CCC', wkA) not in dvl and A.rec().dd[1].k == 0,
-      'three knockouts on Pietro: Pietro once; Gina ran away: not knocked out (%s)' % dvl)
+check(nof('Player-1-BBB') == [3] and nof('Player-1-CCC') == [] and A.rec().dd[1].k == 0,
+      'three knockouts on Pietro: three; Gina ran away: not knocked out (%s %s)' % (nof('Player-1-BBB'), nof('Player-1-CCC')))
+for _ in range(2): A.ns.T.OnSystemMessage('Dario has defeated Pietro in a duel')
+check(nof('Player-1-BBB') == [3], 'two more on Pietro: still three, the most from the same one (%s)' % nof('Player-1-BBB'))
 A.ns.T.OnSystemMessage('Dario has defeated Gina in a duel')
 secs(2)
-check(TB_A.QValue(dario(), wkA, dq) == 2 and A.rec().stats.w[wkA].dv == 2, 'Dario knocked out two of the patto: 2 at the schedina and on the card (%s %s)' % (TB_A.QValue(dario(), wkA, dq), A.rec().stats.w[wkA].dv))
+check(TB_A.QValue(dario(), wkA, dq) == 4 and A.rec().stats.w[wkA].dv == 4, 'Dario: three on Pietro and one on Gina, 4 at the schedina and on the card (%s %s)' % (TB_A.QValue(dario(), wkA, dq), A.rec().stats.w[wkA].dv))
 pv = A.ns.state.members['Player-1-BBB']
 old_vt = pv.vt
 pv.vt = A.lua.table_from({'wk': wkA, 'a': 'Player-1-AAA', 'sa': 5})
 secs(2)
-check(TB_A.QValue(dario(), wkA, dq) == 1, 'Pietro played Dario on that question: his defeats don\'t count for Dario (%s)' % TB_A.QValue(dario(), wkA, dq))
+check(TB_A.QValue(dario(), wkA, dq) == 1, 'Pietro played Dario on that question: his defeats don\'t count for Dario, only Gina\'s (%s)' % TB_A.QValue(dario(), wkA, dq))
 pv.vt = old_vt
 secs(2)
-# the version before kept no list: this week's knockouts come from the duel log, each once
+# the version before kept no list: this week's knockouts come from the duel log, each as many times as it's there
 A.rec().dv = None
 A.ns.T.BeatenFromLog()
-check(sorted(str(x.o) for x in A.rec().dv.values() if x.wk == wkA) == ['Player-1-BBB', 'Player-1-CCC'] and A.rec().stats.w[wkA].dv == 2,
-      'the list rebuilt from the duel log: Pietro and Gina, once each, not the one who ran away twice')
+check(nof('Player-1-BBB') == [3] and nof('Player-1-CCC') == [1] and A.rec().stats.w[wkA].dv == 4,
+      'the list rebuilt from the duel log: Pietro three, Gina one, not the one who ran away (%s %s)' % (nof('Player-1-BBB'), nof('Player-1-CCC')))
 # the draw: every week its own questions and card (before, a week's digit got lost and the same came back)
 TB_A.SEED_AT = 0
 qsets = [tuple(str(q.id) for q in TB_A.Questions(w).values()) for w in range(20, 27)]

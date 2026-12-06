@@ -1578,40 +1578,55 @@ local function Canon(name)
 end
 T.Canon = function(name) return state and Canon(name) or name end
 
--- the patto members I knocked out at a duel, once each a week (not one who ran away, not my own other characters):
--- what the schedina and the tombola count, so a friend losing on purpose over and over is worth one. this week and
--- the last, newest first; the week's stat "dv" is how many this week
-local function Beaten(guid, at)
+-- the duels I won by knockout against the patto this week (not one who ran away, not my own other characters): how
+-- many against each one, at most three a week from the same one, so a friend losing on purpose over and over is
+-- worth three and no more. What the schedina and the tombola count ("dv", the week's sum); this week and the last
+T.DUEL_PER = 3
+local function Beaten(guid, at, atLeast)
   local rec = state.members[me]
   local wk = Week()
   if wk < 1 or guid == me or not state.members[guid] then return end
   if ns.Tombola and ns.Tombola.Mine and ns.Tombola.Mine(guid) then return end
   local list = type(rec.dv) == "table" and rec.dv or {}
-  for _, x in ipairs(list) do if x.o == guid and x.wk == wk then return end end
-  local keep, n = { { o = guid, wk = wk, at = at or U.Now() } }, 1
+  local found
+  for _, x in ipairs(list) do if x.o == guid and x.wk == wk then found = x end end
+  if found then
+    local had = found.n or 1
+    local want = math.min(T.DUEL_PER, atLeast and math.max(had, atLeast) or had + 1)
+    if want == had then return end
+    found.n = want
+  else
+    table.insert(list, 1, { o = guid, wk = wk, at = at or U.Now(), n = math.min(T.DUEL_PER, atLeast or 1) })
+  end
+  local keep, sum = {}, 0
   for _, x in ipairs(list) do
     if (x.wk or 0) >= wk - 1 and #keep < 40 then
       keep[#keep + 1] = x
-      if x.wk == wk then n = n + 1 end
+      if x.wk == wk then sum = sum + math.min(T.DUEL_PER, x.n or 1) end
     end
   end
   rec.dv = keep
   rec.stats = rec.stats or { t = {}, w = {} }
   rec.stats.w = rec.stats.w or {}
   rec.stats.w[wk] = rec.stats.w[wk] or {}
-  rec.stats.w[wk].dv = n
+  rec.stats.w[wk].dv = sum
   rec.up = U.Now()
   ns.Fire("SelfChanged", state, "dv")
 end
--- this week's knockouts already in the duel log (the version before kept no list): the same ones count once
+-- this week's knockouts already in the duel log (the last eight duels): each one as many times as it's there
 local function BeatenFromLog()
   local rec = Ready() and state.members[me]
   if not (rec and P.HasSettings(state)) then return end
   local wk = Week()
+  local count, first = {}, {}
   for i = #(rec.dd or {}), 1, -1 do
     local d = rec.dd[i]
-    if d.w == 1 and d.k ~= 0 and M.WeekIndex(state.settings, d.at or 0) == wk then Beaten(d.o, d.at) end
+    if d.w == 1 and d.k ~= 0 and M.WeekIndex(state.settings, d.at or 0) == wk then
+      count[d.o] = (count[d.o] or 0) + 1
+      first[d.o] = first[d.o] or d.at
+    end
   end
+  for o, n in pairs(count) do Beaten(o, first[o], n) end
 end
 T.BeatenFromLog = BeatenFromLog
 

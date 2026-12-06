@@ -47,7 +47,7 @@ TB.POOL = {
   { id = "dg3", t = "Fai 3 dungeon", k = "dg", n = 3 },
   { id = "dg6", t = "Fai 6 dungeon", k = "dg", n = 6, wk = 2 },
   { id = "ding5", t = "Sali 5 livelli", k = "ding", n = 5 },
-  { id = "dw5", t = "Stendi 3 der patto a duello", k = "dv", n = 3 },
+  { id = "dw5", t = "Vinci 3 duelli cor patto", k = "dv", n = 3 },
   { id = "rk2", t = "Ammazza 2 rari", k = "rk", n = 2 },
   { id = "nk8", t = "Ammazza 8 boss", k = "nk", n = 8, wk = 2 },
   { id = "fi50", t = "Pesca 50 pesci", k = "fi", n = 50 },
@@ -88,7 +88,7 @@ TB.QPOOL = {
   { id = "ga", stat = { "he", "mi", "sk" }, text = "Chi raccoje de più?" },
   { id = "nk", stat = "nk", text = "Chi ammazza più boss?", wk = 2 },
   { id = "lb", stat = { "lb", "le" }, text = "Chi trova più blu o viola?", wk = 2 },
-  { id = "dw", stat = "dv", text = "Chi stende più gente der patto a duello?", rare = true },
+  { id = "dw", stat = "dv", text = "Chi vince più duelli?", rare = true },
   { id = "em", stat = "em", text = "Chi more più da scemo?", rare = true },
   { id = "rk", stat = "rk", text = "Chi ammazza più rari?", rare = true },
   { id = "fl", stat = "fl", text = "Chi prende più voli?", rare = true, wk = 2 },
@@ -762,9 +762,9 @@ function TB.Mine(guid)
   return TB.SameAccount(all[ns.recordGuid], all[guid])
 end
 
--- what a member did for a question of a week. The duels (dv): the patto members he knocked out, each once; not who
--- played him on that question at the schedina, nor their other characters, nor his own: losing on purpose to
--- the one you played pays nothing
+-- what a member did for a question of a week. The duels (dv): the duels he won by knockout against the patto, at
+-- most three from the same one; not against who played him on that question at the schedina, nor their other
+-- characters, nor his own: losing on purpose to the one you played pays nothing
 -- who played whom on a question: { [picked] = { [bettor guid] = record } }, worked out once a second
 local backers = { key = nil, by = nil }
 local function Backers(wk, qkey)
@@ -793,7 +793,7 @@ function TB.QValue(m, wk, q)
       seen[x.o] = true
       local ok = true
       for _, b in pairs(set) do if TB.SameAccount(b, o) then ok = false break end end
-      if ok then n = n + 1 end
+      if ok then n = n + math.min(ns.T and ns.T.DUEL_PER or 3, x.n or 1) end
     end
   end
   return n
