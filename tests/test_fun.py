@@ -1147,8 +1147,19 @@ st = B.g.ErPattoStato
 ic = [b for b in st.icons.values() if b.shown and b.data] if st else []
 owl = [b for b in ic if 'Owl' in str(b.data.icon)]
 check(st is not None and st.shown and owl and owl[0].border.shown and 'gufà' in str(owl[0].data.tip[1]) and ':' in str(owl[0].time.text), 'under the cap bar Pietro has the owl, red bordered, with the time: ' + str(owl and owl[0].data.tip[1]))
-T[0] += 400; secs(70)
+# the five minutes over: Pietro knows at once he lived; his record says so, and Dario knows a moment later; then
+# the watch shows how it ended a few seconds and goes
+T[0] += 296; secs(6)
+B.ns.Sfide.Update(); B.ns.Sfide.GufaWatch()
+gw = B.g.ErPattoGufaWatch
+check(gw.shown and 'Sei campato' in str(gw['items'][1].bar.text.text), "at once on Pietro's screen: %s" % gw['items'][1].bar.text.text)
+A.ns.Sfide.Update(); A.ns.Sfide.GufaWatch()
+gwA = A.g.ErPattoGufaWatch
+check(gwA.shown and 'campato' in str(gwA['items'][1].bar.text.text) and A.ns.state.members['Player-1-BBB'].gz is not None, "on Dario's too, from Pietro's record: %s" % gwA['items'][1].bar.text.text)
+secs(7); A.ns.Sfide.GufaWatch(); B.ns.Sfide.GufaWatch()
+check(not gw.shown and not gwA.shown, 'and a few seconds later the watch goes, on both')
 check(B.ns.Tombola.Balance() == balB + 10 and A.ns.Tombola.Balance() == balA - 10, 'Pietro lived: he takes the 10')
+T[0] += 100; secs(10)
 balA, balC = A.ns.Tombola.Balance(), C.ns.Tombola.Balance()
 ok = SC.Gufa('Player-1-AAA', 10)
 secs(5)

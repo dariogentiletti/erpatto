@@ -56,6 +56,8 @@ S.PICK = 900              -- the winner has a quarter of an hour to choose er pe
 S.SHORT, S.LONG = 1, 7    -- days a la gogna
 S.TAJA_WINDOW = 7 * DAY
 S.GUFA = 300              -- five minutes
+S.GUFA_SHOW = 5           -- how it ended, on the watch
+S.GUFA_WAIT = 20          -- the watch waits for the verdict at most this long after the five minutes
 S.BET_WINDOW = 600        -- a bet on a duel waits ten minutes for the result
 S.BET_RADIUS = 150        -- who can bet: within 150 yards of the duel (they can watch it)
 S.BET_OPEN = 5            -- the window to bet stays 5 seconds (a bar counts them down), and goes when the duel starts
@@ -395,8 +397,17 @@ function S.GufaState(g, all)
   for _, r in ipairs(m and m.rip or {}) do if r.at >= g.at and r.at <= g.at + S.GUFA then died = r.at end end
   if not died and m and m.dat and m.dat >= g.at and m.dat <= g.at + S.GUFA then died = m.dat end
   local r
+  local over = Now() > g.at + S.GUFA
+  local said = false
+  for _, x in ipairs(m and type(m.gz) == "table" and m.gz or {}) do if x.id == g.id then said = true end end
   if died then r = { w = "morto", at = died }
-  elseif Now() > g.at + S.GUFA and m and (m.up or 0) >= g.at + S.GUFA + 30 then
+  elseif over and g.on == ns.recordGuid and not ns.alt and Now() > g.at + S.GUFA + 2 then
+    -- on me: I know at once that I'm alive (my deaths are written the moment they happen)
+    r = { w = "campato", at = g.at + S.GUFA }
+  elseif over and said then
+    -- he said so himself, at the end of the five minutes (his record, with his deaths in it)
+    r = { w = "campato", at = g.at + S.GUFA }
+  elseif over and m and (m.up or 0) >= g.at + S.GUFA + 30 then
     -- his record from after the five minutes is here, with no death in it: he lived
     r = { w = "campato", at = g.at + S.GUFA }
   elseif Now() > g.at + 3600 then
@@ -1477,6 +1488,19 @@ function S.Update()
     if state ~= "aperta" and not ns.alt then
       local half = math.floor(g.s / 2)
       if g.by == me then Got(g.id, state == "morto" and (g.s + half) or (state == "nullo" and g.s or 0), "gu", g.on) end
+      -- alive at the end of a gufata on me: my record says so at once, so the gufo knows it without waiting
+      if g.on == me and state == "campato" then
+        local rec = ns.MyRecord and ns.MyRecord()
+        local list, has = {}, false
+        for _, x in ipairs(rec and type(rec.gz) == "table" and rec.gz or {}) do
+          if x.id == g.id then has = true end
+          if #list < 3 then list[#list + 1] = x end
+        end
+        if rec and not has then
+          table.insert(list, 1, { id = g.id, at = Now() })
+          P.UpdateSelf(ns.state, me, { gz = list }, "sfide")
+        end
+      end
       if g.on == me and state ~= "nullo" then
         -- he pays half, but never more than he has (the bank pays the rest of what the gufo wins)
         if state == "morto" then st.book[g.id .. ":t"] = st.book[g.id .. ":t"] or { s = math.min(half, math.max(0, Balance())), got = 0, k = "gut", o = g.by, at = g.at, gt = Now() }
@@ -2494,7 +2518,7 @@ local function MyStatus()
   end
   -- le gufate
   for _, x in ipairs(S.Gufate()) do
-    if (x.on == me or x.by == me) and S.GufaState(x, all) == "aperta" then
+    if (x.on == me or x.by == me) and Now() < (x.at or 0) + S.GUFA and S.GufaState(x, all) == "aperta" then
       local half = math.floor((x.s or 0) / 2)
       local secs = (x.at or Now()) + S.GUFA - Now()
       local tm = string.format("%d:%02d", math.max(0, math.floor(secs / 60)), math.max(0, math.floor(secs % 60)))
@@ -2634,10 +2658,13 @@ function S.GufaWatch()
   for _, g in ipairs(S.Gufate()) do
     if g.on == me or g.by == me then
       local state = S.GufaState(g, all)
-      if state == "aperta" then list[#list + 1] = { g = g }
+      if state == "aperta" then
+        -- (the five minutes are over and the verdict isn't here yet: a little while, then it goes; the news says how
+        -- it ended)
+        if Now() < (g.at or 0) + S.GUFA + S.GUFA_WAIT then list[#list + 1] = { g = g } end
       elseif Now() - (g.at or 0) < S.GUFA * 3 then
         ended[g.id] = ended[g.id] or Now()
-        if Now() - ended[g.id] < 10 then list[#list + 1] = { g = g, state = state } end
+        if Now() - ended[g.id] < S.GUFA_SHOW then list[#list + 1] = { g = g, state = state } end
       end
     end
     if #list >= 2 then break end
@@ -2672,6 +2699,10 @@ function S.GufaWatch()
         local good = (x.state == "campato") == onMe
         it.bar.text:SetText(x.state == "nullo" and "Annullata, posta ridata" or (x.state == "campato" and (onMe and "Sei campato!" or "È campato") or (onMe and "Sei morto" or "È morto!")))
         it.bar:SetStatusBarColor(good and 0.1 or 0.8, good and 0.7 or 0.1, 0.1)
+      elseif left <= 0 then
+        it.bar:SetStatusBarColor(0.8, 0.1, 0.1)
+        it.bar:SetValue(0)
+        it.bar.text:SetText("Finita: se vede mo'")
       else
         it.bar:SetStatusBarColor(0.8, 0.1, 0.1)
         it.bar:SetValue(math.max(0, left))

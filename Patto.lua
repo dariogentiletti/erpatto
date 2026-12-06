@@ -347,6 +347,11 @@ function P.CleanMember(r)
     if not (Str(x.id, 40) and Str(x.to, 60) and n and Num(x.at, 0, 4e9)) then return nil end
     return { id = Str(x.id, 40), to = Str(x.to, 60), n = math.floor(n), at = Num(x.at, 0, 4e9) }
   end)
+  -- the gufate on him he lived through, said at the end of the five minutes
+  c.gz = List(r.gz, 4, function(x)
+    if not (Str(x.id, 40) and Num(x.at, 0, 4e9)) then return nil end
+    return { id = Str(x.id, 40), at = Num(x.at, 0, 4e9) }
+  end)
   c.gf = List(r.gf, 4, function(x)
     if not (Str(x.id, 40) and Str(x.on, 60) and Num(x.at, 0, 4e9)) then return nil end
     return { id = Str(x.id, 40), on = Str(x.on, 60), s = math.floor(Num(x.s, 0, 1e5) or 0), at = Num(x.at, 0, 4e9) }
@@ -991,7 +996,7 @@ P.PIECES = {
   { "e", { "ev" } },                                           -- the caciare put up
   { "y", { "eb", "er" } },                                     -- bets on them, how they went
   { "g", { "gd", "gp" } },                                     -- er duello a la gogna, the pegni
-  { "s", { "sf", "sk", "tg", "gf", "pp" } },                   -- sfide, answers, taje, gufate, piotte passate
+  { "s", { "sf", "sk", "tg", "gf", "pp", "gz" } },             -- sfide, answers, taje, gufate (and lived through), piotte passate
   { "w", { "stats.w" } },                                      -- the counters of the weeks
   { "v", { "vt", "vp", "pts" } },                              -- la schedina
   { "c", { "rip" } },                                          -- er cimitero
