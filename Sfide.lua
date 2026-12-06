@@ -2217,6 +2217,46 @@ function S.OpenGufa(guid)
   gufa:Show()
 end
 
+-- passà le piotte to a friend (Li compari): how many, and the rules in one line; why not, if not today
+local passa
+function S.OpenPassa(guid)
+  local all = Members()
+  local TB = ns.Tombola
+  if not all[guid] or guid == ns.recordGuid or not TB then return end
+  if not passa then
+    passa = Dialog("ErPattoPassa", 340, 176, "Passà le piotte")
+    passa.text = H.Text(passa, "GameFontHighlight", "", 300, "CENTER")
+    passa.text:SetPoint("TOP", 0, -32)
+    local l = H.Text(passa, "GameFontNormalSmall", "Passaje", 60) l:SetPoint("TOPLEFT", 84, -92)
+    passa.n = H.Input(passa, 40, 2)
+    if passa.n.SetNumeric then passa.n:SetNumeric(true) end
+    passa.n:SetPoint("TOPLEFT", 140, -88)
+    local n = H.Text(passa, "GameFontHighlightSmall", "piotte", 60) n:SetPoint("TOPLEFT", 186, -92)
+    passa.yes = H.Btn(passa, "Passa", 120, function()
+      local ok, x = TB.Pass(passa.on, passa.n:GetText())
+      if Report(passa, ok, x) then
+        if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND) or 120) end
+        Done(passa, "Passate " .. TB.Piotte(x) .. " a " .. Name(Members(), passa.on) .. ".", 3)
+      end
+      if UI.Refresh then UI.Refresh() end
+    end)
+    passa.no = H.Btn(passa, "Lassa stà", 120, function() passa:Hide() end)
+    TwoButtons(passa, "Passa", "Lassa stà")
+    passa.msg = H.Text(passa, "GameFontNormal", "", 300, "CENTER")
+    passa.msg:SetPoint("CENTER", 0, -20)
+    passa.controls = { passa.yes, passa.no, passa.n, l, n }
+  end
+  Reset(passa)
+  passa.on = guid
+  passa.text:SetText("Je passi piotte tue a " .. H.Colored(all[guid]) .. ".\n'Na vorta ar giorno, da 1 a " .. TB.PASS_MAX .. ": nun tornano indietro.")
+  passa.n:SetText("10")
+  passa:Show()
+  -- (after it shows: showing clears the red line)
+  local can, why = TB.CanPass(guid)
+  Report(passa, can, why)
+  passa.yes:SetEnabled(can and true or false)
+end
+
 ----------------------------------------------------------------------
 -- my own gogna, on my screen: a debuff as the old ones (icon, red border, time left under it), by the buffs
 ----------------------------------------------------------------------

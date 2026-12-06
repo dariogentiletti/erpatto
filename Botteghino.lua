@@ -274,6 +274,9 @@ local ACTIONS = {
   { key = "sfida", label = "Sfida", cost = function() return "la posta tua" end,
     tip = { "Sfida", "Chi fa de più (quest, sordi, pesci...) o chi arriva prima ar livello, fino a fine settimana: er vincitore se pija tutto." },
     go = function(g) ns.Sfide.Prefill(g) end },
+  { key = "passa", label = "Passaje", cost = function() return "1-" .. TB.PASS_MAX .. " piotte" end,
+    tip = { "Passaje le piotte", "Je passi piotte tue: 'na vorta ar giorno, fino a " .. TB.PASS_MAX .. ". Resta scritto ne li scontrini de tutti e due." },
+    go = function(g) ns.Sfide.OpenPassa(g) end },
 }
 local function BuildRicchi(v)
   local p = CreateFrame("Frame", nil, v)
@@ -341,7 +344,7 @@ local function BuildRicchi(v)
   local th = H.Text(a, "GameFontNormal", "Che je fai?", 200) th:SetPoint("TOPLEFT", 14, -86)
   v.acts = {}
   for i, x in ipairs(ACTIONS) do
-    local y = -108 - (i - 1) * 30
+    local y = -108 - (i - 1) * 26
     local b = H.Btn(a, x.label, 120, function() if selGuid then x.go(selGuid) end end, 22)
     b:SetPoint("TOPLEFT", 14, y)
     b:HookScript("OnEnter", function(self) H.Tip(self, x.tip) end)
@@ -351,12 +354,12 @@ local function BuildRicchi(v)
     v.acts[i] = b
   end
   -- what's going on with him: taje, gufate, sfide, and the duels between you
-  local oh = H.Text(a, "GameFontNormal", "Co' lui", 200) oh:SetPoint("TOPLEFT", 14, -268)
+  local oh = H.Text(a, "GameFontNormal", "Co' lui", 200) oh:SetPoint("TOPLEFT", 14, -272)
   -- one under the other; a long one goes on two lines instead of being cut
   v.onHim = {}
   for i = 1, 8 do
     local t = H.Text(a, "GameFontHighlightSmall", "", 240)
-    if i == 1 then t:SetPoint("TOPLEFT", 14, -288) else t:SetPoint("TOPLEFT", v.onHim[i - 1], "BOTTOMLEFT", 0, -3) end
+    if i == 1 then t:SetPoint("TOPLEFT", 14, -292) else t:SetPoint("TOPLEFT", v.onHim[i - 1], "BOTTOMLEFT", 0, -3) end
     if t.SetWordWrap then t:SetWordWrap(true) end
     v.onHim[i] = t
   end
@@ -397,41 +400,6 @@ local function BuildConti(v)
     v.contiRows[i] = r
   end
   v.contiMore = H.Text(p, "GameFontDisableSmall", "", 500) v.contiMore:SetPoint("BOTTOMLEFT", 14, 12)
-  -- passà le piotte to the friend shown (two clicks: the second confirms)
-  v.passMsg = H.Text(p, "GameFontHighlightSmall", "", 440)
-  v.passMsg:SetPoint("BOTTOMLEFT", 14, 30)
-  if v.passMsg.SetWordWrap then v.passMsg:SetWordWrap(false) end
-  local function Say(text) v.passMsg:SetText(text) v.passUntil = (GetTime and GetTime() or 0) + 8 end
-  local function Pass(self)
-    local now = GetTime and GetTime() or 0
-    local n = tonumber(v.passIn:GetText())
-    v.passIn:ClearFocus()
-    if not (self.armed and now - self.armed < 4) then
-      if not n or n < 1 then Say(RED .. "Quante piotte?|r") return end
-      self.armed = now
-      self:SetText("Sicuro?")
-      if C_Timer then C_Timer.After(4, function() self.armed = nil self:SetText("Passa") end) end
-      return
-    end
-    self.armed = nil
-    self:SetText("Passa")
-    local ok, x = TB.Pass(contiOf, n)
-    if ok then
-      v.passIn:SetText("")
-      Sound("LOOT_WINDOW_COIN_SOUND", 120)
-      Say(GREEN .. "Passate " .. TB.Piotte(x) .. " a " .. TB.Who(contiOf) .. ".|r")
-    else Say(RED .. (x or "Nun se pò.") .. "|r") end
-    UI.Refresh()
-  end
-  v.passBtn = H.Btn(p, "Passa", 80, Pass, 22)
-  v.passBtn:SetPoint("BOTTOMRIGHT", -12, 8)
-  v.passWord = H.Text(p, "GameFontNormalSmall", "piotte", 40)
-  v.passWord:SetPoint("RIGHT", v.passBtn, "LEFT", -6, 0)
-  v.passIn = H.Input(p, 40, 2, function() Pass(v.passBtn) end)
-  if v.passIn.SetNumeric then v.passIn:SetNumeric(true) end
-  v.passIn:SetPoint("RIGHT", v.passWord, "LEFT", -6, 0)
-  v.passLabel = H.Text(p, "GameFontNormalSmall", "Passaje", 52, "RIGHT")
-  v.passLabel:SetPoint("RIGHT", v.passIn, "LEFT", -10, 0)
 end
 
 local function RefreshConti(v, list, byGuid)
@@ -457,15 +425,6 @@ local function RefreshConti(v, list, byGuid)
   end
   v.contiMore:SetText(#lines > CONTI_ROWS and (GREY .. "E antre " .. (#lines - CONTI_ROWS) .. " righe più vecchie.|r") or
     (m and #lines == 0 and (GREY .. "Ancora gnente: le righe arriveno co' l'urtima versione de l'addon.|r") or ""))
-  -- passing: only to a friend (not to one of my characters); why not, in grey, until a click says something
-  local friend = m and not TB.Mine(m.guid)
-  for _, w in ipairs({ v.passBtn, v.passIn, v.passWord, v.passLabel }) do w:SetShown(friend and true or false) end
-  local can, why = false, nil
-  if friend then can, why = TB.CanPass(m.guid) end
-  v.passBtn:SetEnabled(can and true or false)
-  if not ((v.passUntil or 0) > (GetTime and GetTime() or 0)) then
-    v.passMsg:SetText(friend and not can and why and (GREY .. why .. "|r") or "")
-  end
 end
 
 local function Build()
@@ -737,7 +696,9 @@ local function RefreshRicchi(v, wk, list)
   for i, x in ipairs(v.whoLines) do x:SetText(wl[i] or "") end
   local can = not ns.alt and m.guid ~= ns.recordGuid
   for i, b in ipairs(v.acts) do
-    if can then b:Enable() else b:Disable() end
+    -- (passing: not to one of my own characters)
+    local ok = can and not (ACTIONS[i].key == "passa" and TB.Mine(m.guid))
+    if ok then b:Enable() else b:Disable() end
     b.cost:SetText(ACTIONS[i].cost())
   end
   local lines = OnHim(m.guid, byGuid)

@@ -1060,19 +1060,25 @@ check(not r[0] and '100' in str(r[1]), 'at most 100 a day to one, from everybody
 r = TBa.Pass('Player-1-BBB', 10)
 check(r[0], 'up to 100: yes')
 gina.pp = gina_pp
-# li scontrini: with a friend chosen, the controls to pass him piotte (and why not, in grey)
+# li compari: "Passaje" on the friend chosen opens the dialog; why not today, in red, and the button off
 A.ns.UI.Show('botteghino')
 bv = A.ns.UI._views.botteghino
-bv.tabConti.GetScript(bv.tabConti, 'OnClick')(bv.tabConti); A.ns.UI.Refresh()
-check(not bv.passBtn.shown, 'my own scontrini: no passing')
-bv.contiWho.GetScript(bv.contiWho, 'OnClick')(bv.contiWho)
-ch = A.g.ErPattoChoose
-row = [r for r in ch.rows.values() if r.shown and 'Pietro' in str(r.text.text)][0]
+bv.tabRich.GetScript(bv.tabRich, 'OnClick')(bv.tabRich); A.ns.UI.Refresh()
+row = [r for r in bv.rich.values() if r.guid == 'Player-1-BBB'][0]
 row.GetScript(row, 'OnClick')(row); A.ns.UI.Refresh()
-check(bv.passBtn.shown and bv.passIn.shown and 'domani' in str(bv.passMsg.text), "Pietro's scontrini: Passaje [ ] piotte, and why not today: %s" % bv.passMsg.text)
-bv.contiWho.GetScript(bv.contiWho, 'OnClick')(bv.contiWho)
-row = [r for r in ch.rows.values() if r.shown and str(r.text.text) == 'Tu'][0]
-row.GetScript(row, 'OnClick')(row); A.ns.UI.Refresh()
+pb = [b for b in bv.acts.values() if 'Passaje' in str(b.text)][0]
+check(pb.enabled is not False and '50' in str(pb.cost.text), 'li compari: Passaje on Pietro, 1-50 piotte (%s)' % pb.cost.text)
+pb.GetScript(pb, 'OnClick')(pb)
+dp = A.g.ErPattoPassa
+check(dp is not None and dp.shown and 'Pietro' in str(dp.text.text) and 'domani' in str(dp.err.text), 'the dialog: to Pietro, and why not today: %s / %s / %s' % (dp and dp.err.text, A.ns.Tombola.CanPass('Player-1-BBB'), A.rec().stats.t.pt))
+dp.Hide(dp)
+T[0] += 86400; secs(1)
+balA = A.ns.Tombola.Balance()
+pb.GetScript(pb, 'OnClick')(pb)
+check(dp.yes.enabled is not False and str(dp.err.text) == '', 'the next day: the dialog lets him')
+dp.n.SetText(dp.n, '5')
+dp.yes.GetScript(dp.yes, 'OnClick')(dp.yes)
+check(A.ns.Tombola.Balance() == balA - 5 and 'Passate 5 piotte a Pietro' in str(dp.msg.text), 'Passa: 5 to Pietro, one line, the dialog closes by itself (%s)' % dp.msg.text)
 st.pt = pt0
 secs(5)
 # the gufata: Dario jinxes Pietro, who survives; then Gina jinxes Dario, who dies
