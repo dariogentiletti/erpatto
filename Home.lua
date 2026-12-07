@@ -15,6 +15,66 @@ local function Gold(c) return ns.Money and ns.Money(c or 0, true) or string.form
 local function Hours(sec) return U.Hours((sec or 0) / 3600) end
 
 -- the leader of a week for a value: member, value (nil when nobody did anything)
+-- a unit token for this member if the game can draw him right now (group, raid, target)
+local function UnitOf(guid)
+  if not (UnitGUID and guid) then return nil end
+  local units = { "target", "focus", "mouseover" }
+  for i = 1, 4 do units[#units + 1] = "party" .. i end
+  for i = 1, 40 do units[#units + 1] = "raid" .. i end
+  for _, u in ipairs(units) do
+    local ok, g = pcall(UnitGUID, u)
+    if ok and g and not U.IsSecret(g) and g == guid then
+      local vis = not UnitIsVisible or UnitIsVisible(u)
+      if not U.IsSecret(vis) and vis then return u end
+    end
+  end
+  return nil
+end
+
+-- the king's face in 3D: the game draws him when it can (me, or him in the group or targeted); otherwise his race
+-- and his gear on a dressing model; if the client can't do that either, the round class icon. Never a stand-in
+-- (an empty model would show my own character). Done again only when he, his gear or the unit changes
+local function KingFace(v, guid, rec)
+  local m = v.crownModel
+  local unit = guid and ((guid == ns.recordGuid) and "player" or UnitOf(guid))
+  local key = tostring(guid) .. "|" .. tostring(rec and rec.eq) .. "|" .. tostring(unit)
+  if v.crownKey == key then return end
+  v.crownKey = key
+  local shown = false
+  if rec and unit and m.SetUnit then shown = pcall(m.SetUnit, m, unit) end
+  if rec and not shown and m.SetCustomRace and rec.rid then
+    shown = pcall(m.SetCustomRace, m, rec.rid, (rec.sex == 3) and 1 or 0)
+    if shown then
+      if m.Undress then pcall(m.Undress, m) end
+      for _, it in pairs(T.ParseEquipment(rec.eq)) do
+        if it.id and m.TryOn then pcall(m.TryOn, m, "item:" .. it.id) end
+      end
+    end
+  end
+  if shown then
+    m:Show()
+    if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 1) end
+    if m.SetFacing then pcall(m.SetFacing, m, 0) end
+    v.crownIcon:Hide()
+  else
+    if m.ClearModel then pcall(m.ClearModel, m) end
+    m:Hide()
+    v.crownIcon:Show()
+    if rec then
+      v.crownIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+      local c = CLASS_ICON_TCOORDS and rec.cls and CLASS_ICON_TCOORDS[rec.cls]
+      if c then v.crownIcon:SetTexCoord(c[1], c[2], c[3], c[4]) else v.crownIcon:SetTexCoord(0, 0.25, 0, 0.25) end
+      v.crownIcon:SetDesaturated(false)
+    else
+      v.crownIcon:SetTexture("Interface\\Icons\\INV_Crown_01")
+      v.crownIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+      v.crownIcon:SetDesaturated(true)
+    end
+  end
+  -- the little crown on his head; with nobody, the big one in the slot is enough
+  v.crownOn:SetShown(rec ~= nil)
+end
+
 local function Leader(list, fn)
   local best, bestV
   for _, m in ipairs(list) do
@@ -86,25 +146,48 @@ local function Build()
     v.online[i] = r
   end
 
-  -- Re de la gogna: who has the crown, for everyone to see, and how he's doing with it; the rules in the tooltip
+  -- Re de la gogna: his face in 3D in a slot, the little gold crown on his head; then the title, his name under it,
+  -- and how he's doing with it. The rules in the tooltip
   local cb = H.Box(v, 368, 76)
   cb:SetPoint("TOPLEFT", 376, -100)
   v.crownBox = cb
-  v.crownIcon = cb:CreateTexture(nil, "ARTWORK")
-  v.crownIcon:SetSize(44, 44)
-  v.crownIcon:SetPoint("TOPLEFT", 12, -15)
+  local face = CreateFrame("Frame", nil, cb)
+  face:SetSize(52, 52)
+  face:SetPoint("TOPLEFT", 16, -17)
+  face:SetFrameLevel(cb:GetFrameLevel() + 2)
+  v.crownFace = face
+  -- the round class icon when the game can't draw him, the crown of the gogna when nobody has it
+  v.crownIcon = face:CreateTexture(nil, "BACKGROUND")
+  v.crownIcon:SetAllPoints()
   v.crownIcon:SetTexture("Interface\\Icons\\INV_Crown_01")
-  v.crownIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  v.crownTitle = H.Text(cb, "GameFontNormalLarge", "Re de la gogna", 170)
-  v.crownTitle:SetPoint("TOPLEFT", 64, -10)
-  v.crownName = H.Text(cb, "GameFontHighlightSmall", "", 120, "RIGHT")
-  v.crownName:SetPoint("TOPRIGHT", -14, -13)
+  local model = CreateFrame("DressUpModel", nil, face)
+  model:SetAllPoints()
+  model:SetFrameLevel(face:GetFrameLevel() + 1)
+  model:Hide()
+  if model.SetScript then model:SetScript("OnModelLoaded", function(self) if self.SetPortraitZoom then pcall(self.SetPortraitZoom, self, 1) end end) end
+  v.crownModel = model
+  -- the slot round it, as an item's (ItemButtonTemplate: 64 for 37), over the model
+  local over = CreateFrame("Frame", nil, face)
+  over:SetAllPoints()
+  over:SetFrameLevel(face:GetFrameLevel() + 3)
+  local ring = over:CreateTexture(nil, "OVERLAY")
+  ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+  ring:SetSize(90, 90)
+  ring:SetPoint("CENTER", face, "CENTER", 0, -1)
+  v.crownOn = over:CreateTexture(nil, "OVERLAY", nil, 2)
+  v.crownOn:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
+  v.crownOn:SetSize(26, 26)
+  v.crownOn:SetPoint("CENTER", face, "TOP", 0, 2)
+  v.crownTitle = H.Text(cb, "GameFontNormalLarge", "Re de la gogna", 270)
+  v.crownTitle:SetPoint("TOPLEFT", 80, -9)
+  v.crownName = H.Text(cb, "GameFontHighlight", "", 270)
+  v.crownName:SetPoint("TOPLEFT", 80, -28)
   if v.crownName.SetWordWrap then v.crownName:SetWordWrap(false) end
-  v.crownLine = H.Text(cb, "GameFontHighlightSmall", "", 290)
-  v.crownLine:SetPoint("TOPLEFT", 64, -34)
+  v.crownLine = H.Text(cb, "GameFontHighlightSmall", "", 276)
+  v.crownLine:SetPoint("TOPLEFT", 80, -45)
   if v.crownLine.SetWordWrap then v.crownLine:SetWordWrap(false) end
-  v.crownStats = H.Text(cb, "GameFontHighlightSmall", "", 290)
-  v.crownStats:SetPoint("TOPLEFT", 64, -50)
+  v.crownStats = H.Text(cb, "GameFontHighlightSmall", "", 276)
+  v.crownStats:SetPoint("TOPLEFT", 80, -59)
   if v.crownStats.SetWordWrap then v.crownStats:SetWordWrap(false) end
   cb:EnableMouse(true)
   cb:SetScript("OnEnter", function(self)
@@ -301,13 +384,14 @@ local function Refresh(v)
   end
   if #on > #v.online then v.online[#v.online].zone:SetText("e artri " .. (#on - #v.online + 1)) end
 
-  -- Re de la gogna: the name, how long it has left, whom he took it from; the challengers he beat, the piotte, the polli
+  -- Re de la gogna: his face, his name, how long it has left, whom he took it from; the challengers he beat, the
+  -- piotte, the polli
   local S = ns.Sfide
   local crown = S and S.Crown and S.Crown()
   local king = crown and state.members[crown.g]
+  KingFace(v, king and crown.g, king)
   if king then
     local now = U.Now()
-    v.crownIcon:SetDesaturated(false)
     v.crownName:SetText(Colored(king) .. (crown.g == ns.recordGuid and " |cffffd100(tu)|r" or ""))
     local left = math.max(60, crown.til - now)
     local when = left >= 86400 and (math.floor(left / 86400 + 0.5) .. " g") or left >= 3600 and (math.floor(left / 3600 + 0.5) .. " h") or (math.floor(left / 60) .. " m")
@@ -319,10 +403,9 @@ local function Refresh(v)
     v.crownStats:SetText(GOLDC .. "Sfidanti stesi:|r " .. #(crown.defs or {}) .. "   " .. GOLDC .. "Piotte:|r " .. (paid > 0 and ("|cff20ff20+" .. paid * (S.CROWN_PAY or 100) .. "|r") or "0")
       .. "   " .. GOLDC .. "Pollo:|r " .. ((crown.polli or 0) > 0 and ("|cffff4040" .. crown.polli .. "|r") or "0"))
   else
-    v.crownIcon:SetDesaturated(true)
-    v.crownName:SetText("")
-    v.crownLine:SetText(GREY .. "Nessuno: la corona è libera.|r")
-    v.crownStats:SetText(GREY .. "Se la pija chi vince la prossima gogna.|r")
+    v.crownName:SetText(GREY .. "Nessuno: la corona è libera.|r")
+    v.crownLine:SetText(GREY .. "Se la pija chi vince la prossima gogna.|r")
+    v.crownStats:SetText("")
   end
 
   -- news

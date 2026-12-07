@@ -839,13 +839,13 @@ hv = A.ns.UI._views.casa
 check('Gina' in str(hv.crownName.text) and 'Scade tra' in str(hv.crownLine.text) and 'Sfidanti stesi:|r 3' in str(hv.crownStats.text) and '+100' in str(hv.crownStats.text)
       and 'Pollo:|r |cffff40401' in str(hv.crownStats.text) and str(hv.crownTitle.text) == 'Re de la gogna',
       'the Baretto: Re de la gogna, the king, his challengers beaten, the piotte, his pollo (%s / %s / %s)' % (hv.crownName.text, hv.crownLine.text, hv.crownStats.text))
-check(hv.crownTitle.font == 'GameFontNormalLarge' if hasattr(hv.crownTitle, 'font') else True, 'the title bigger than the name')
+check(hv.crownOn.shown and (hv.crownModel.shown or hv.crownIcon.shown), "the king's face in the slot (his model, or his class), the little crown on his head")
 # a week later the crown is gone; the next one to win a gogna takes it, whoever beats him takes it from him
 for k, x in list(A.ns.db.crowns[code].items()): x.at = x.at - 8 * 86400
 S.Update()
 check(S.Crown() is None and S.Champion() is None and any('è scaduta' in n for n in A.news()), 'a week later: the crown is free, and the news says so')
 A.ns.UI.Refresh()
-check('libera' in str(hv.crownLine.text), 'the Baretto: nobody, the crown is free')
+check('libera' in str(hv.crownName.text) and not hv.crownOn.shown and hv.crownIcon.shown and not hv.crownModel.shown, 'the Baretto: nobody, the crown is free (the big crown in the slot, grey)')
 now = A.ns.U.Now()
 A.ns.db.crowns[code]['t5'] = ev(A, w='Player-1-BBB', l='Player-1-CCC', a='Player-1-BBB', at=now - 20)
 S.Update()
