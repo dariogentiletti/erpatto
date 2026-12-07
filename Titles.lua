@@ -72,7 +72,7 @@ Ti.LIST = {
   { id = "cacciatore", name = "A Cacciatore", kind = "top", desc = "Chi ha ammazzato più boss e rari.", value = function(m) return Stat(m, "nk") end },
   { id = "imbranato", name = "A Imbranato", kind = "top", desc = "Chi è morto più vorte in modo ridicolo: cascato, affogato o da 'n pischello.",
     value = function(m) return Stat(m, "em") end },
-  { id = "campione", name = "A Campione", kind = "check", desc = "Er Re de la gogna: c'ha la corona, pe' 'na settimana o finché quarcuno nun lo batte a la gogna.",
+  { id = "campione", name = "A Campione", kind = "check", desc = "Re de la gogna: c'ha la corona, pe' 'na settimana o finché quarcuno nun lo batte a la gogna.",
     check = function(m) return ns.Sfide and ns.Sfide.Champion() == m.guid end },
   { id = "pecore", name = "A Pecorone", kind = "top", desc = "Chi è stato più vorte a la gogna.",
     value = function(m) return ns.Sfide and ns.Sfide.ShameOf(m.guid) or 0 end },

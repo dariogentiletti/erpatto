@@ -761,9 +761,11 @@ local function UnitFor(name)
     local full = U.FullName(u)
     if full and (full == name or U.Short(full) == U.Short(name)) then return u end
   end
+  -- (a name with a space, "Er Nia": the first word is shared by half the patto, only the whole name will do)
+  local whole = tostring(name):find(" ") ~= nil
   for _, u in ipairs(tokens) do
     local ok, n = pcall(UnitName, u)
-    if ok and n and not U.IsSecret(n) and (n == name or n == short) then return u end
+    if ok and n and not U.IsSecret(n) and (n == name or (not whole and n == short)) then return u end
   end
 end
 
@@ -779,6 +781,9 @@ local function StartTheDuel(guid, hint)
     if n and (n == m.name or U.Short(n) == Short(m)) then u = hint end
   end
   u = u or UnitFor(m.name)
+  -- only who is here: connected and in sight (far away, or not playing, the game's duel request goes nowhere)
+  local function Yes(f) local ok, v = pcall(f, u) return ok and not U.IsSecret(v) and v and true or false end
+  if u and ((UnitIsConnected and not Yes(UnitIsConnected)) or (UnitIsVisible and not Yes(UnitIsVisible))) then u = nil end
   if not u then return false, Short(m) .. " nun è qui vicino: mettilo ner mirino e riprova." end
   sendingGogna = true
   local ok = pcall(StartDuel, u)
@@ -1561,8 +1566,8 @@ function S.Update()
     if not quiet and News then
       if champion then
         News.Add(GOLD .. Name(all, champion) .. "|r è er novo Re de la gogna" .. (crown.beat and all[crown.beat] and (": ha battuto " .. Name(all, crown.beat)) or "") .. ".")
-        News.Banner(Name(all, champion) .. " è er Re de la gogna!", "La corona è sua pe' 'na settimana: chi lo batte a la gogna se la pija.", { 1, 0.82, 0 }, "big",
-          { head = "Er Re de la gogna", icon = CROWN_ICON })
+        News.Banner(Name(all, champion) .. " è Re de la gogna!", "La corona è sua pe' 'na settimana: chi lo batte a la gogna se la pija.", { 1, 0.82, 0 }, "big",
+          { head = "Re de la gogna", icon = CROWN_ICON })
       elseif was and all[was] then
         News.Add("La corona de " .. GOLD .. Name(all, was) .. "|r è scaduta: chi vince la prossima gogna se la pija.")
       end
@@ -1572,7 +1577,7 @@ function S.Update()
     Tell(st, "cd:" .. crown.g .. ":" .. d.at, function()
       if quiet or not News or Now() - d.at > 900 then return end
       News.Banner(Name(all, crown.g) .. " ha difeso la corona!", "Ha battuto " .. Name(all, d.by) .. " a la gogna" .. (d.paid and (": " .. S.CROWN_PAY .. " piotte pe' lui.") or "."),
-        { 1, 0.82, 0 }, "big", { head = "Er Re de la gogna", icon = CROWN_ICON })
+        { 1, 0.82, 0 }, "big", { head = "Re de la gogna", icon = CROWN_ICON })
     end)
   end
   quiet = false
@@ -2474,7 +2479,7 @@ local function MyStatus()
   end
   -- la corona
   if S.Champion() == me then
-    add({ icon = "Interface\\Icons\\INV_Crown_01", tip = { "Er Re de la gogna", "La corona è tua fino a " .. U.Day(crown and crown.til or Now()) .. ". Chi te batte a la gogna se la pija; si vinci 'na gogna che t'hanno chiesto, so' " .. S.CROWN_PAY .. " piotte. Si la rifiuti, sei 'n pollo pe' tutti." }, time = crown and Left(crown.til) or nil })
+    add({ icon = "Interface\\Icons\\INV_Crown_01", tip = { "Re de la gogna", "La corona è tua fino a " .. U.Day(crown and crown.til or Now()) .. ". Chi te batte a la gogna se la pija; si vinci 'na gogna che t'hanno chiesto, so' " .. S.CROWN_PAY .. " piotte. Si la rifiuti, sei 'n pollo pe' tutti." }, time = crown and Left(crown.til) or nil })
   end
   -- a duello a la gogna in ballo
   for _, x in ipairs(S.Last() or {}) do

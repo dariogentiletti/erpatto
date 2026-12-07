@@ -717,6 +717,12 @@ SC.OpenDuel('Player-1-BBB')
 gd = C.g.ErPattoDuelloGogna
 gd.yes.Click(gd.yes)
 check(ndu(C) == 0 and 'vicino' in str(gd.err.text), 'Pietro not near: no request, Gina is told: ' + str(gd.err.text))
+# targeted but not playing (or out of sight): no request either
+C.g.TARGETNAME = 'Pietro'
+C.lua.execute('UnitIsConnected = function() return false end')
+gd.yes.Click(gd.yes)
+check(ndu(C) == 0 and 'vicino' in str(gd.err.text), 'Pietro in the target but not connected: no request')
+C.lua.execute('UnitIsConnected = nil')
 C.g.TARGETNAME = 'Pietro'
 # Pietro beats Gina, she says basta, Pietro doesn't choose: the mask, a day
 gd.yes.Click(gd.yes)
@@ -830,14 +836,16 @@ check(any("Gina è 'n pollo" in str(x) for x in list(A.g.CHAT.values())[nchat:])
 # on the Baretto
 A.ns.UI.Show('casa'); A.ns.UI.Refresh()
 hv = A.ns.UI._views.casa
-check('Gina' in str(hv.crownName.text) and 'difesa 3 vorte (+100)' in str(hv.crownLine.text) and 'pollo 1' in str(hv.crownLine.text) and hv.crownGo.shown,
-      'the Baretto: the king, his defences, his pollo, and A la gogna! (%s / %s)' % (hv.crownName.text, hv.crownLine.text))
+check('Gina' in str(hv.crownName.text) and 'Scade tra' in str(hv.crownLine.text) and 'Sfidanti stesi:|r 3' in str(hv.crownStats.text) and '+100' in str(hv.crownStats.text)
+      and 'Pollo:|r |cffff40401' in str(hv.crownStats.text) and str(hv.crownTitle.text) == 'Re de la gogna',
+      'the Baretto: Re de la gogna, the king, his challengers beaten, the piotte, his pollo (%s / %s / %s)' % (hv.crownName.text, hv.crownLine.text, hv.crownStats.text))
+check(hv.crownTitle.font == 'GameFontNormalLarge' if hasattr(hv.crownTitle, 'font') else True, 'the title bigger than the name')
 # a week later the crown is gone; the next one to win a gogna takes it, whoever beats him takes it from him
 for k, x in list(A.ns.db.crowns[code].items()): x.at = x.at - 8 * 86400
 S.Update()
 check(S.Crown() is None and S.Champion() is None and any('è scaduta' in n for n in A.news()), 'a week later: the crown is free, and the news says so')
 A.ns.UI.Refresh()
-check('libera' in str(hv.crownName.text) and not hv.crownGo.shown, 'the Baretto: nobody, the crown is free')
+check('libera' in str(hv.crownLine.text), 'the Baretto: nobody, the crown is free')
 now = A.ns.U.Now()
 A.ns.db.crowns[code]['t5'] = ev(A, w='Player-1-BBB', l='Player-1-CCC', a='Player-1-BBB', at=now - 20)
 S.Update()

@@ -42,7 +42,8 @@ Never:
   the patto's faces for er faccione (the photos the user gave, f01..f19) and Corona cut to 10/15/20 seconds, plus
   the furbetto's 30 seconds five times louder, in Media/faccioni)
 - flat colour fills or tints for highlights (`SetColorTexture` with yellow, gradient bands, gold lines)
-- Large/Huge fonts for headings (only the cap number may be GameFontNormalLarge)
+- Large/Huge fonts for headings (only the cap number, and the crown's title on the Baretto as the user asked, may be
+  GameFontNormalLarge)
 - card grids with big empty boxes, modern scroll bars, emblems or logos
 - explanatory text: no "passa er mouse", "clicca qui", descriptions of what a page is; put details in tooltips.
   A dialog says what happens and, in one line, what is at stake (e.g. the punishment), never a tutorial

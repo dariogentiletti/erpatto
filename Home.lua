@@ -69,54 +69,49 @@ local function Build()
   if v.tip.SetJustifyV then v.tip:SetJustifyV("TOP") end
 
   -- online now
-  local b = H.Box(v, 368, 110)
+  local b = H.Box(v, 368, 96)
   b:SetPoint("TOPLEFT", 376, 0)
   v.onTitle = Title(b, "Mo' online")
   v.online = {}
-  for i = 1, 5 do
+  for i = 1, 4 do
     local r = {}
     r.name = H.Text(b, "GameFontHighlightSmall", "", 120)
-    r.name:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 17)
+    r.name:SetPoint("TOPLEFT", 12, -29 - (i - 1) * 16)
     r.lv = H.Text(b, "GameFontHighlightSmall", "", 76)
-    r.lv:SetPoint("TOPLEFT", 134, -30 - (i - 1) * 17)
+    r.lv:SetPoint("TOPLEFT", 134, -29 - (i - 1) * 16)
     if r.lv.SetWordWrap then r.lv:SetWordWrap(false) end
     r.zone = H.Text(b, "GameFontDisableSmall", "", 140)
-    r.zone:SetPoint("TOPLEFT", 210, -30 - (i - 1) * 17)
+    r.zone:SetPoint("TOPLEFT", 210, -29 - (i - 1) * 16)
     if r.zone.SetWordWrap then r.zone:SetWordWrap(false) end
     v.online[i] = r
   end
 
-  -- er Re de la gogna: who has the crown, for everyone to see (and go and take it); the rules in the tooltip
-  local cb = H.Box(v, 368, 62)
-  cb:SetPoint("TOPLEFT", 376, -114)
+  -- Re de la gogna: who has the crown, for everyone to see, and how he's doing with it; the rules in the tooltip
+  local cb = H.Box(v, 368, 76)
+  cb:SetPoint("TOPLEFT", 376, -100)
   v.crownBox = cb
   v.crownIcon = cb:CreateTexture(nil, "ARTWORK")
-  v.crownIcon:SetSize(38, 38)
-  v.crownIcon:SetPoint("TOPLEFT", 12, -12)
+  v.crownIcon:SetSize(44, 44)
+  v.crownIcon:SetPoint("TOPLEFT", 12, -15)
   v.crownIcon:SetTexture("Interface\\Icons\\INV_Crown_01")
   v.crownIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  v.crownTitle = H.Text(cb, "GameFontNormal", "Er Re de la gogna", 200)
-  v.crownTitle:SetPoint("TOPLEFT", 58, -10)
-  v.crownName = H.Text(cb, "GameFontHighlight", "", 200)
-  v.crownName:SetPoint("TOPLEFT", 58, -26)
-  v.crownLine = H.Text(cb, "GameFontHighlightSmall", "", 296)
-  v.crownLine:SetPoint("TOPLEFT", 58, -42)
+  v.crownTitle = H.Text(cb, "GameFontNormalLarge", "Re de la gogna", 170)
+  v.crownTitle:SetPoint("TOPLEFT", 64, -10)
+  v.crownName = H.Text(cb, "GameFontHighlightSmall", "", 120, "RIGHT")
+  v.crownName:SetPoint("TOPRIGHT", -14, -13)
+  if v.crownName.SetWordWrap then v.crownName:SetWordWrap(false) end
+  v.crownLine = H.Text(cb, "GameFontHighlightSmall", "", 290)
+  v.crownLine:SetPoint("TOPLEFT", 64, -34)
   if v.crownLine.SetWordWrap then v.crownLine:SetWordWrap(false) end
-  v.crownGo = H.Btn(cb, "A la gogna!", 92, function()
-    local S = ns.Sfide
-    local g = S and S.Champion()
-    if not g then return end
-    local ok, msg = S.Gogna(g)
-    v.crownSay = { text = ok and ("|cff20ff20Duello a la gogna chiesto.|r") or ("|cffff4040" .. (msg or "Nun se pò.") .. "|r"),
-      til = (GetTime and GetTime() or 0) + 6 }
-    UI.Refresh()
-  end, 18)
-  v.crownGo:SetPoint("TOPRIGHT", -10, -9)
+  v.crownStats = H.Text(cb, "GameFontHighlightSmall", "", 290)
+  v.crownStats:SetPoint("TOPLEFT", 64, -50)
+  if v.crownStats.SetWordWrap then v.crownStats:SetWordWrap(false) end
   cb:EnableMouse(true)
   cb:SetScript("OnEnter", function(self)
     local S = ns.Sfide
-    H.Tip(self, { "Er Re de la gogna", "Chi lo batte a la gogna se pija la corona; si è libera, se la pija chi vince la prossima gogna. Dura 'na settimana.",
-      "Si vince 'na gogna che j'hanno chiesto, pija " .. (S and S.CROWN_PAY or 100) .. " piotte (da ognuno 'na vorta, una ar giorno). Si la rifiuta, è 'n pollo pe' tutto er patto." })
+    H.Tip(self, { "Re de la gogna", "Chi lo batte a la gogna se pija la corona; si è libera, se la pija chi vince la prossima gogna. Dura 'na settimana.",
+      "Si vince 'na gogna che j'hanno chiesto, pija " .. (S and S.CROWN_PAY or 100) .. " piotte (da ognuno 'na vorta, una ar giorno). Si la rifiuta, è 'n pollo pe' tutto er patto.",
+      "Pe' sfidallo: tasto destro su de lui, quanno ce l'hai vicino." })
   end)
   cb:SetScript("OnLeave", H.HideTip)
 
@@ -306,7 +301,7 @@ local function Refresh(v)
   end
   if #on > #v.online then v.online[#v.online].zone:SetText("e artri " .. (#on - #v.online + 1)) end
 
-  -- er Re de la gogna
+  -- Re de la gogna: the name, how long it has left, whom he took it from; the challengers he beat, the piotte, the polli
   local S = ns.Sfide
   local crown = S and S.Crown and S.Crown()
   local king = crown and state.members[crown.g]
@@ -314,21 +309,21 @@ local function Refresh(v)
     local now = U.Now()
     v.crownIcon:SetDesaturated(false)
     v.crownName:SetText(Colored(king) .. (crown.g == ns.recordGuid and " |cffffd100(tu)|r" or ""))
+    local left = math.max(60, crown.til - now)
+    local when = left >= 86400 and (math.floor(left / 86400 + 0.5) .. " g") or left >= 3600 and (math.floor(left / 3600 + 0.5) .. " h") or (math.floor(left / 60) .. " m")
+    local beat = crown.beat and state.members[crown.beat]
+    v.crownLine:SetText("Scade tra " .. when .. (beat and (".  L'ha levata a " .. Colored(beat) .. ".") or "."))
     local paid = 0
     for _, d in ipairs(crown.defs or {}) do if d.paid then paid = paid + 1 end end
-    local left = math.max(60, crown.til - now)
-    local bits = { "scade tra " .. (left >= 86400 and (math.floor(left / 86400 + 0.5) .. " g") or left >= 3600 and (math.floor(left / 3600 + 0.5) .. " h") or (math.floor(left / 60) .. " m")) }
-    if #(crown.defs or {}) > 0 then bits[#bits + 1] = "difesa " .. #crown.defs .. (#crown.defs == 1 and " vorta" or " vorte") .. (paid > 0 and (" (+" .. paid * (S.CROWN_PAY or 100) .. ")") or "") end
-    if (crown.polli or 0) > 0 then bits[#bits + 1] = "|cffff4040pollo " .. crown.polli .. (crown.polli == 1 and " vorta" or " vorte") .. "|r" end
-    v.crownLine:SetText(table.concat(bits, ", "))
+    local GOLDC = "|cffffd100"
+    v.crownStats:SetText(GOLDC .. "Sfidanti stesi:|r " .. #(crown.defs or {}) .. "   " .. GOLDC .. "Piotte:|r " .. (paid > 0 and ("|cff20ff20+" .. paid * (S.CROWN_PAY or 100) .. "|r") or "0")
+      .. "   " .. GOLDC .. "Pollo:|r " .. ((crown.polli or 0) > 0 and ("|cffff4040" .. crown.polli .. "|r") or "0"))
   else
     v.crownIcon:SetDesaturated(true)
-    v.crownName:SetText(GREY .. "Nessuno: la corona è libera|r")
-    v.crownLine:SetText(GREY .. "Se la pija chi vince la prossima gogna.|r")
+    v.crownName:SetText("")
+    v.crownLine:SetText(GREY .. "Nessuno: la corona è libera.|r")
+    v.crownStats:SetText(GREY .. "Se la pija chi vince la prossima gogna.|r")
   end
-  local mine = king and (crown.g == ns.recordGuid or (ns.Tombola and ns.Tombola.Mine(crown.g)))
-  v.crownGo:SetShown(king and not mine and not ns.alt and true or false)
-  if v.crownSay and (v.crownSay.til or 0) > (GetTime and GetTime() or 0) then v.crownLine:SetText(v.crownSay.text) end
 
   -- news
   local news = ns.News and ns.News.List() or {}
