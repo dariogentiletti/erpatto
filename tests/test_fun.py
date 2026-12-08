@@ -1558,6 +1558,51 @@ BL.Show(wkL + 1)
 check(('settimana %d' % (wkL + 1)) in str(bull.title.text) and 'come stava' not in str(bull.foot.text), 'and back to the last one')
 bull.Hide(bull)
 
+# ---- la linguaccia der Giampaolo: over the cap, the photo on the whole screen until the cap comes up, or 500 piotte
+TBl = A.ns.Tombola
+stl = A.ns.MyStatus()
+capl = int(stl.cap)
+lv_was = A.rec().lv
+A.rec().lv = capl
+A.ns.UI.Refresh()
+lw = A.g.ErPattoLinguaccia
+check(lw is None or not lw.shown, 'at the cap: no linguaccia')
+A.rec().lv = capl + 2
+A.ns.UI.Refresh()
+lw = A.g.ErPattoLinguaccia
+check(lw is not None and lw.shown and 'FURBETTO' in str(lw.big.text) and 'linguaccia' in str(lw.sub.text) and str(capl) in str(lw.small.text) and lw._mouse is not True,
+      'two levels over the cap: the Giampaolo on the whole screen, clicks go through (%s / %s)' % (lw and lw.big.text, lw and lw.small.text))
+check(abs(float(lw.l._alpha) - 0.5) < 0.01 and abs(float(lw.r._alpha) - 0.5) < 0.01, 'half see-through')
+# not enough piotte: the dialog says how many are missing, the button is off
+book = TBl.Book()
+carry0 = book.carry or 0
+book.carry = carry0 - TBl.Balance() + 120
+lw.pay.GetScript(lw.pay, 'OnClick')(lw.pay)
+dl = A.g.ErPattoLevaLinguaccia
+check(dl is not None and dl.shown and '500 piotte' in str(dl.text.text) and 'mancano 380' in str(dl.err.text) and dl.yes.enabled is False,
+      'with 120 piotte: te ne mancano 380 (%s)' % (dl and dl.err.text))
+dl.Hide(dl)
+book.carry = (book.carry or 0) - TBl.Balance() + 700
+bal_l = TBl.Balance()
+lw.pay.GetScript(lw.pay, 'OnClick')(lw.pay)
+check(dl.yes.enabled is not False and str(dl.err.text) == '', 'with 700: the dialog lets him (%s)' % bal_l)
+dl.yes.GetScript(dl.yes, 'OnClick')(dl.yes)
+check(TBl.Balance() == bal_l - 500 and not lw.shown and 'levata' in str(dl.msg.text), 'paid 500: the linguaccia goes, one line (%s)' % (bal_l - TBl.Balance()))
+check(any(str(x.k) == 'li' and 'Linguaccia' in str(TBl.LedgerText(x)) for x in TBl.Ledger().values()), 'its line in the scontrini')
+A.ns.UI.Refresh()
+check(not lw.shown and TBl.Linguaccia() is None, 'still over the same cap: it stays away')
+check(TBl.PayLinguaccia()[0] is False, 'nothing to pay twice')
+# a new book (a new computer): the line shared in the record still says it was paid
+li_keep = book.li
+book.li = None
+check(TBl.LinguacciaPaid(capl), 'a new book: paid, from the shared lines (%s)' % [str(x.k) for x in (A.rec().lg or {}).values()])
+book.li = li_keep
+# paid for this cap only: a higher cap he's still over brings it back
+check(not TBl.LinguacciaPaid(capl + 2), 'another cap: not paid')
+A.rec().lv = lv_was
+book.carry = carry0
+A.ns.UI.Refresh()
+
 bad = [e for c in clients for e in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:4]))
 unk = dict(A.g.UNKNOWN)

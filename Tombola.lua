@@ -500,7 +500,12 @@ function TB.Ledger()
   for _, x in ipairs(type(b.got) == "table" and b.got or {}) do if not x.pre then out[#out + 1] = { at = x.at, k = "pr", o = x.o, g = x.n or 0 } end end
   if (b.gotOld or 0) > 0 then out[#out + 1] = { at = start, k = "pr", g = b.gotOld } end
   for _, x in ipairs(type(b.cd) == "table" and b.cd or {}) do if not x.pre then out[#out + 1] = { at = x.at, k = "cd", o = x.o, g = x.n or 0 } end end
-  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid
+  local liPaid = 0
+  for _, x in ipairs(type(b.li) == "table" and b.li or {}) do
+    out[#out + 1] = { at = x.at, k = "li", w = x.cap, s = x.p or 0, g = 0 }
+    liPaid = liPaid + (x.p or 0)
+  end
+  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid - liPaid
   if rest > 0 then out[#out + 1] = { at = start, k = "fo", s = rest, g = 0 } end
   if ns.Sfide then for _, x in ipairs(ns.Sfide.Ledger()) do out[#out + 1] = x end end
   if TB.Testing() then
@@ -543,6 +548,7 @@ function TB.LedgerText(x)
   if k == "fc" then return "Faccione a " .. Who(x.o) end
   if k == "pa" then return "Passate a " .. Who(x.o) end
   if k == "cd" then return "Corona difesa da " .. Who(x.o) end
+  if k == "li" then return "Linguaccia der Giampaolo levata" .. (x.w and (" (cap " .. tostring(x.w) .. ")") or "") end
   if k == "pr" then return x.o and ("Passate da " .. Who(x.o)) or "Passate da l'amici (le più vecchie)" end
   if k == "sf" then return "Sfida co' " .. Who(x.o) end
   if k == "tj" then return "Taja su " .. Who(x.o) end
@@ -1300,9 +1306,9 @@ ShowFaccione = function(name, tier, img, caption)
   local media = "Interface\\AddOns\\" .. ADDON .. "\\Media\\faccioni\\"
   if not face then
     face = CreateFrame("Frame", "ErPattoFaccione", UIParent)
-    -- under every window and bar of the interface, over the world
+    -- under every window and bar of the interface, over the world (and over la linguaccia)
     face:SetFrameStrata("BACKGROUND")
-    face:SetFrameLevel(0)
+    face:SetFrameLevel(2)
     face:EnableMouse(false)
     face.tex = face:CreateTexture(nil, "BACKGROUND")
     face.tex:SetAllPoints()
@@ -1368,6 +1374,131 @@ function TB.Furbetto(name, img)
   ShowFaccione(name, "furbo", tonumber(img) or math.random(TB.FACCIONI),
     "FURBETTO! " .. name .. " stava a duellà e j'hai mannato er faccione pe' rovinaje er duello.\nMo' te lo becchi tu: 30 secondi, a tutto volume.")
   if ns.News then ns.News.Add("Hai provato a rovinà er duello de |cffffd100" .. name .. "|r co' 'n faccione: t'è tornato indietro.") end
+end
+
+----------------------------------------------------------------------
+-- la linguaccia der Giampaolo: who goes over his cap gets the Giampaolo's tongue on the whole screen (half
+-- see-through, over the world and under the windows, clicks go through it, it stays with the interface hidden),
+-- until the cap comes up to him. Or he pays 500 piotte and it goes for that cap (a higher cap he's still over
+-- brings it back). Cost: a look at my level and my cap on every refresh of the window (every 20 seconds, and on a
+-- change); the two halves of the photo are read only the first time it shows.
+----------------------------------------------------------------------
+TB.LINGUACCIA = 500
+-- paid for this cap: in my book, or (a new computer, a new book) in the lines I shared
+function TB.LinguacciaPaid(cap)
+  local b = Book()
+  for _, x in ipairs(b and type(b.li) == "table" and b.li or {}) do if x.cap == cap then return true end end
+  local rec = ns.MyRecord and ns.MyRecord()
+  for _, x in ipairs(rec and rec.lg or {}) do if x.k == "li" and x.w == cap then return true end end
+  return false
+end
+-- the cap I'm over and haven't paid for, and my level (nil: no linguaccia)
+function TB.Linguaccia()
+  if not ns.state or ns.alt or not P.HasSettings(ns.state) then return nil end
+  local rec = ns.MyRecord and ns.MyRecord()
+  local st = ns.MyStatus and ns.MyStatus()
+  if not (rec and st) or st.lifted or not st.started then return nil end
+  local lv = tonumber(rec.lv)
+  if not lv or M.PlayerState(lv, st.cap) ~= "over" then return nil end
+  if TB.LinguacciaPaid(st.cap) then return nil end
+  return st.cap, lv
+end
+function TB.PayLinguaccia()
+  local cap = TB.Linguaccia()
+  if not cap then return false, "La linguaccia nun ce l'hai." end
+  local have = TB.Balance()
+  if have < TB.LINGUACCIA then return false, "C'hai " .. TB.Piotte(have) .. ": te ne mancano " .. (TB.LINGUACCIA - have) .. "." end
+  local b = Book()
+  b.li = type(b.li) == "table" and b.li or {}
+  table.insert(b.li, 1, { at = U.Now(), cap = cap, p = TB.LINGUACCIA })
+  while #b.li > 30 do table.remove(b.li) end
+  b.spent = b.spent + TB.LINGUACCIA
+  TB.Update()
+  TB.RefreshLinguaccia()
+  ns.Fire("Refresh")
+  return true, TB.LINGUACCIA
+end
+
+local lingua
+local function LinguaFrame()
+  if lingua then return lingua end
+  -- on the world's frame: Alt+Z hides the interface, not this
+  local parent = WorldFrame or UIParent
+  local f = CreateFrame("Frame", "ErPattoLinguaccia", parent)
+  f:SetFrameStrata("BACKGROUND")
+  f:SetFrameLevel(0)
+  f:EnableMouse(false)
+  f:SetAllPoints(parent)
+  -- the photo in two halves of 1024 (2048 x 1024 in all, his face where they meet, in the middle of the screen)
+  local media = "Interface\\AddOns\\" .. ADDON .. "\\Media\\linguaccia\\"
+  f.l = f:CreateTexture(nil, "BACKGROUND")
+  f.l:SetTexture(media .. "giampaolo1.tga")
+  f.l:SetPoint("TOPLEFT", f, "TOPLEFT")
+  f.l:SetPoint("BOTTOMRIGHT", f, "BOTTOM")
+  f.r = f:CreateTexture(nil, "BACKGROUND")
+  f.r:SetTexture(media .. "giampaolo2.tga")
+  f.r:SetPoint("TOPLEFT", f, "TOP")
+  f.r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
+  f.l:SetAlpha(0.5)
+  f.r:SetAlpha(0.5)
+  f.big = f:CreateFontString(nil, "OVERLAY")
+  f.big:SetFont("Fonts\\FRIZQT__.TTF", 40, "THICKOUTLINE")
+  f.big:SetTextColor(1, 0.25, 0.2)
+  f.big:SetJustifyH("CENTER")
+  f.big:SetPoint("TOP", f, "TOP", 0, -48)
+  f.sub = f:CreateFontString(nil, "OVERLAY")
+  f.sub:SetFont("Fonts\\FRIZQT__.TTF", 24, "THICKOUTLINE")
+  f.sub:SetTextColor(1, 0.82, 0)
+  f.sub:SetJustifyH("CENTER")
+  f.sub:SetPoint("TOP", f.big, "BOTTOM", 0, -10)
+  f.small = f:CreateFontString(nil, "OVERLAY")
+  f.small:SetFont("Fonts\\FRIZQT__.TTF", 15, "OUTLINE")
+  f.small:SetTextColor(1, 1, 1)
+  f.small:SetJustifyH("CENTER")
+  f.small:SetPoint("TOP", f.sub, "BOTTOM", 0, -10)
+  f.pay = H.Btn(f, "Paga " .. TB.Piotte(TB.LINGUACCIA), 150, function() if ns.Sfide and ns.Sfide.OpenLinguaccia then ns.Sfide.OpenLinguaccia() end end)
+  f.pay:SetPoint("TOP", f.small, "BOTTOM", 0, -10)
+  f:Hide()
+  lingua = f
+  return f
+end
+-- the screen's shape: the photo covers it all, cut at the sides (or, wider than 2:1, at the top and the bottom)
+local function LinguaCover(f)
+  local w, h = tonumber(f:GetWidth()) or 0, tonumber(f:GetHeight()) or 0
+  if w <= 0 or h <= 0 then w, h = 16, 9 end
+  local a = w / h
+  if a <= 2 then
+    local u = a / 2
+    f.l:SetTexCoord(1 - u, 1, 0, 1)
+    f.r:SetTexCoord(0, u, 0, 1)
+  else
+    local v = (1 - 2 / a) / 2
+    f.l:SetTexCoord(0, 1, v, 1 - v)
+    f.r:SetTexCoord(0, 1, v, 1 - v)
+  end
+  local tw = math.floor(w * 0.9)
+  f.big:SetWidth(tw) f.sub:SetWidth(tw) f.small:SetWidth(tw)
+end
+function TB.RefreshLinguaccia()
+  local cap, lv = TB.Linguaccia()
+  if not cap then
+    if lingua then lingua:Hide() end
+    return
+  end
+  local f = LinguaFrame()
+  local parent = f:GetParent()
+  if parent ~= UIParent and UIParent and UIParent.GetEffectiveScale and parent and parent.GetEffectiveScale then
+    local p = tonumber(parent:GetEffectiveScale()) or 1
+    if p > 0 then f:SetScale((tonumber(UIParent:GetEffectiveScale()) or 1) / p) end
+  end
+  LinguaCover(f)
+  f.big:SetText("AH FURBETTO, HAI SCAVARCATO ER CAP!")
+  f.sub:SetText("E mo' er Giampaolo te fa la linguaccia finché er cap nun t'aripija.")
+  f.small:SetText("Livello " .. lv .. ", er cap è " .. cap .. ". Pe' levattela prima: " .. TB.Piotte(TB.LINGUACCIA) .. ".")
+  if not f:IsShown() then
+    f:Show()
+    if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. "giampy\\basta.ogg", "Master") end
+  end
 end
 
 -- in a box in the middle of his screen, a line in the chat and in the news: it's for

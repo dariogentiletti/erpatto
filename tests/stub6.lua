@@ -26,3 +26,9 @@ Minimap.GetWidth = function() return 140 end
 Minimap.GetCenter = function() return 1000, 600 end
 Minimap.GetEffectiveScale = function() return 1 end
 GetCursorPosition = GetCursorPosition or function() return 0, 0 end
+-- what a frame was given: its alpha and whether it takes the mouse (la linguaccia)
+do
+  local WMx = getmetatable(UIParent)
+  WMx.SetAlpha = function(self, a) self._alpha = a end
+  WMx.EnableMouse = function(self, e) self._mouse = e end
+end

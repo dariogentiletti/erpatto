@@ -2129,6 +2129,7 @@ local REFRESH = { cap = RefreshCap, gruppi = RefreshGruppi, imp = RefreshImp, ca
 
 function UI.Refresh()
   UI.RefreshHUD()
+  if ns.Tombola and ns.Tombola.RefreshLinguaccia then Safe(ns.Tombola.RefreshLinguaccia) end
   if not f or not f:IsShown() or refreshing then return end
   refreshing = true
   Safe(function()
@@ -2589,5 +2590,6 @@ ns.On("Refresh", function()
 end)
 ns.On("Login", function()
   UI.RefreshHUD()
+  if ns.Tombola and ns.Tombola.RefreshLinguaccia then Safe(ns.Tombola.RefreshLinguaccia) end
   if C_Timer then C_Timer.NewTicker(20, function() UI.Refresh() end) end
 end)

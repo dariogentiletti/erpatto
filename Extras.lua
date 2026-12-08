@@ -204,6 +204,7 @@ X.INFO = {
     "Quello che spenni pe' te nun leva gnente; li regali e li scambi co' l'antri giocatori nun contano." },
   cap = { "Cap", "Ogni settimana c'è 'n livello massimo pe' squadra, che dipende da quante ore gioca. Nun lo superà.",
     "La barretta sotto lo schermo è blu si stai indietro, verde ar cap, rossa sopra. Si 'na quest te fa passà er cap, l'addon t'avvisa prima.",
+    "Chi passa er cap se becca la linguaccia der Giampaolo su tutto lo schermo, finché er cap nun l'aripija. Se la pò levà prima co' 500 piotte (si er cap sale e lui sta ancora sopra, torna).",
     "Sotto: er calendario de li cap de tutte le squadre." },
   gruppi = { "Squadre", "Le squadre der patto, chi c'è e a che livello sta. \"Passa qui\" pe' cambià squadra." },
   progresso = { "Progresso", "Corsa: chi va più forte (livelli, ore, quest, dungeon, sordi, rari, PvP).",

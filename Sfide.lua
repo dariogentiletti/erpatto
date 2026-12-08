@@ -2373,6 +2373,39 @@ function S.OpenPassa(guid)
   passa.yes:SetEnabled(can and true or false)
 end
 
+-- la linguaccia der Giampaolo (Tombola): levassela pagando
+local levaLingua
+function S.OpenLinguaccia()
+  local TB = ns.Tombola
+  if not TB then return end
+  if not levaLingua then
+    levaLingua = Dialog("ErPattoLevaLinguaccia", 340, 150, "La linguaccia")
+    levaLingua.text = H.Text(levaLingua, "GameFontHighlight", "", 300, "CENTER")
+    levaLingua.text:SetPoint("TOP", 0, -32)
+    levaLingua.yes = H.Btn(levaLingua, "Paga", 120, function()
+      local ok, x = TB.PayLinguaccia()
+      if Report(levaLingua, ok, x) then
+        if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND) or 120) end
+        Done(levaLingua, "Linguaccia levata: er Giampaolo s'è rimesso la lingua in bocca.", 3)
+      end
+    end)
+    levaLingua.no = H.Btn(levaLingua, "Me la tengo", 120, function() levaLingua:Hide() end)
+    TwoButtons(levaLingua, "Paga", "Me la tengo")
+    levaLingua.msg = H.Text(levaLingua, "GameFontNormal", "", 300, "CENTER")
+    levaLingua.msg:SetPoint("CENTER", 0, -6)
+    levaLingua.controls = { levaLingua.yes, levaLingua.no, levaLingua.text }
+  end
+  Reset(levaLingua)
+  levaLingua.text:SetText("Te levi la linguaccia der Giampaolo pe' " .. TB.Piotte(TB.LINGUACCIA) .. ".\nSi er cap sale e tu stai ancora sopra, torna.")
+  levaLingua:Show()
+  -- (after it shows: showing clears the red line)
+  local can, why = TB.Linguaccia() ~= nil, "La linguaccia nun ce l'hai."
+  local have = TB.Balance()
+  if can and have < TB.LINGUACCIA then can, why = false, "C'hai " .. TB.Piotte(have) .. ": te ne mancano " .. (TB.LINGUACCIA - have) .. "." end
+  Report(levaLingua, can, why)
+  levaLingua.yes:SetEnabled(can)
+end
+
 ----------------------------------------------------------------------
 -- my own gogna, on my screen: a debuff as the old ones (icon, red border, time left under it), by the buffs
 ----------------------------------------------------------------------

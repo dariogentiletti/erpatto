@@ -40,10 +40,11 @@ Never:
   tools/make_clip.py, listed in News.DING_CLIPS;
   false for who wants none);
   the patto's faces for er faccione (the photos the user gave, f01..f19) and Corona cut to 10/15/20 seconds, plus
-  the furbetto's 30 seconds five times louder, in Media/faccioni)
+  the furbetto's 30 seconds five times louder, in Media/faccioni; the Giampaolo's tongue for who goes over the cap
+  (the photo the user gave, 2048 x 1024 in two halves, the sides its own edge colours blurred) in Media/linguaccia)
 - flat colour fills or tints for highlights (`SetColorTexture` with yellow, gradient bands, gold lines)
 - Large/Huge fonts for headings (only the cap number, and the crown's title on the Baretto as the user asked, may be
-  GameFontNormalLarge)
+  GameFontNormalLarge; la linguaccia's big letters, 40 and 24 points, as the user asked)
 - card grids with big empty boxes, modern scroll bars, emblems or logos
 - explanatory text: no "passa er mouse", "clicca qui", descriptions of what a page is; put details in tooltips.
   A dialog says what happens and, in one line, what is at stake (e.g. the punishment), never a tutorial
