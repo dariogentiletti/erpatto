@@ -516,7 +516,13 @@ function TB.Ledger()
       if sum > 0 then out[#out + 1] = { at = U.Now(), k = "sc", w = wk, s = sum, open = 1 } end
     end
   end
-  table.sort(out, function(x, y) return (x.at or 0) > (y.at or 0) end)
+  -- newest first; lines of the same moment always in the same order (the shared ones don't change for nothing)
+  table.sort(out, function(x, y)
+    if (x.at or 0) ~= (y.at or 0) then return (x.at or 0) > (y.at or 0) end
+    if x.k ~= y.k then return tostring(x.k) < tostring(y.k) end
+    if (x.w or 0) ~= (y.w or 0) then return (x.w or 0) > (y.w or 0) end
+    return tostring(x.o or "") < tostring(y.o or "")
+  end)
   return out
 end
 
@@ -561,11 +567,19 @@ function TB.LedgerText(x)
 end
 
 -- the last lines, short, for my record (so the friends can read my scontrini)
+-- the last lines everyone can read in my scontrini (and check against what I say I have). The running totals (hours
+-- together, quests, catching up) and this week's tombola so far carry a fixed time: they go out again only when
+-- their piotte change, not every time my record does
+TB.SHARED_LINES = 40
+local RUNNING = { gp = true, qt = true, cu = true }
 local function Shared()
   local out = {}
+  local wk = Week()
   for i, x in ipairs(TB.Ledger()) do
-    if i > 20 then break end
-    out[i] = { at = math.floor(x.at or 0), k = x.k, o = x.o, w = x.w, s = x.s, g = x.g, open = x.open }
+    if i > TB.SHARED_LINES then break end
+    local at = math.floor(x.at or 0)
+    if RUNNING[x.k] then at = 0 elseif x.open and x.k == "tb" and wk then at = math.floor(TB.WeekStart(wk)) end
+    out[i] = { at = at, k = x.k, o = x.o, w = x.w, s = x.s, g = x.g, open = x.open }
   end
   return out
 end

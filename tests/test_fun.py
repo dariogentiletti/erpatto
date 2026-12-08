@@ -1164,7 +1164,7 @@ T[0] += 296; secs(6)
 B.ns.Sfide.Update(); B.ns.Sfide.GufaWatch()
 gw = B.g.ErPattoGufaWatch
 check(gw.shown and 'Sei campato' in str(gw['items'][1].bar.text.text), "at once on Pietro's screen: %s" % gw['items'][1].bar.text.text)
-A.ns.Sfide.Update(); A.ns.Sfide.GufaWatch()
+secs(3); A.ns.Sfide.Update(); A.ns.Sfide.GufaWatch()
 gwA = A.g.ErPattoGufaWatch
 check(gwA.shown and 'campato' in str(gwA['items'][1].bar.text.text) and A.ns.state.members['Player-1-BBB'].gz is not None, "on Dario's too, from Pietro's record: %s" % gwA['items'][1].bar.text.text)
 secs(7); A.ns.Sfide.GufaWatch(); B.ns.Sfide.GufaWatch()
@@ -1187,7 +1187,7 @@ gl = [l for l in C.ns.Tombola.Ledger().values() if str(l.k) == 'gu']
 check(gl and gl[0].g == 15 and gl[0].s == 10, 'Gina\'s gufata on Dario: 10 in, 15 back')
 C.ns.Botteghino.Show('conti')
 check(C.has('Scontrini') and C.has('Gufata su Dario') and C.has('Messe'), 'the Scontrini page lists it')
-secs(30)
+secs(65) # (the piotte go out within a minute)
 lgA = [str(C.ns.Tombola.LedgerText(l)) for l in C.ns.Tombola.LedgerOf(C.ns.state.members['Player-1-AAA']).values()]
 check(any('Gufata de Gina' in t for t in lgA), 'and Gina can read Dario\'s: ' + str(lgA[:4]))
 # the game blocks the emotes: remembered, and from then on a line in the emote colour for the patto
@@ -1602,6 +1602,28 @@ check(not TBl.LinguacciaPaid(capl + 2), 'another cap: not paid')
 A.rec().lv = lv_was
 book.carry = carry0
 A.ns.UI.Refresh()
+
+# ---- li scontrini condivisi: the last 40 lines for everyone; the running totals don't go out again for nothing
+same = A.lua.eval('function(a, b) return a == b end')
+sfo_was = book.sfo
+book.sfo = A.lua.table_from([A.lua.table_from({'at': int(T[0]) - 60 * i, 'o': 'Player-1-BBB'}) for i in range(1, 46)])
+TBl.Update(); secs(90) # (a minute, then the parts by whisper)
+nA = len(list(A.rec().lg.values()))
+seenB = B.ns.state.members['Player-1-AAA']
+nB = len(list((seenB.lg or {}).values())) if seenB else 0
+check(nA == 40 and nB == 40, 'my last 40 lines in my record, and Pietro reads all 40 (%d / %d)' % (nA, nB))
+lg_before = A.rec().lg
+T[0] += 300; A.ns.P.UpdateSelf(A.ns.state, A.ns.recordGuid, A.lua.table_from({'zone': 'Elwynn Forest x'}), 'zone')
+TBl.Update()
+check(same(A.rec().lg, lg_before), 'my record changes, the piotte don\'t: the lines don\'t go out again')
+A.ns.UI.Show('botteghino')
+A.ns.Botteghino.Show('conti'); A.ns.UI.Refresh()
+bvc = A.ns.UI._views.botteghino
+rows_on = [r for r in bvc.contiRows.values() if str(r[2].text or '') != '']
+bar = A.g.ErPattoScontriniScrollBar
+check(len(rows_on) > 40 and (bar is None or bar.shown), 'the Scontrini: every line of mine, scrolling (%d)' % len(rows_on))
+book.sfo = sfo_was
+TBl.Update(); secs(5)
 
 bad = [e for c in clients for e in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:4]))

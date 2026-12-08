@@ -371,7 +371,9 @@ local function BuildRicchi(v)
 end
 
 -- Li scontrini: every piotta in and out of a member (me by default), newest first
-local CONTI_ROWS = 19
+local CONTI_ROWS = 19   -- the lines in view
+local CONTI_STEP = 17
+local CONTI_MAX = 200   -- my own lines shown at most
 local contiOf -- the guid shown (nil: me)
 local function BuildConti(v)
   local p = H.Box(v, 744, 424)
@@ -389,21 +391,21 @@ local function BuildConti(v)
   v.contiWho:SetPoint("TOPLEFT", 64, -10)
   v.contiSum = H.Text(p, "GameFontHighlight", "", 420, "RIGHT")
   v.contiSum:SetPoint("TOPRIGHT", -16, -16)
-  local cols = { { "Quanno", 14, 90, "LEFT" }, { "Che", 110, 360, "LEFT" }, { "Messe", 480, 70, "RIGHT" }, { "Prese", 560, 80, "RIGHT" }, { "Netto", 650, 80, "RIGHT" } }
+  local cols = { { "Quanno", 14, 90, "LEFT" }, { "Che", 110, 330, "LEFT" }, { "Messe", 450, 70, "RIGHT" }, { "Prese", 530, 80, "RIGHT" }, { "Netto", 620, 80, "RIGHT" } }
   for _, c in ipairs(cols) do
     local t = H.Text(p, "GameFontDisableSmall", c[1], c[3], c[4]) t:SetPoint("TOPLEFT", c[2], -46)
   end
+  -- every line, scrolling when they don't fit (the friends' ones: the last forty they shared)
+  local scroll = CreateFrame("ScrollFrame", "ErPattoScontrini", p, "UIPanelScrollFrameTemplate")
+  if H.VanillaScroll then H.VanillaScroll(scroll) end
+  scroll:SetPoint("TOPLEFT", 0, -60)
+  scroll:SetPoint("TOPRIGHT", -28, -60)
+  scroll:SetHeight(CONTI_ROWS * CONTI_STEP)
+  local body = CreateFrame("Frame", nil, scroll)
+  body:SetSize(716, 10)
+  scroll:SetScrollChild(body)
+  v.contiScroll, v.contiBody, v.contiCols = scroll, body, cols
   v.contiRows = {}
-  for i = 1, CONTI_ROWS do
-    local y = -62 - (i - 1) * 17
-    local r = {}
-    for k, c in ipairs(cols) do
-      local t = H.Text(p, "GameFontHighlightSmall", "", c[3], c[4]) t:SetPoint("TOPLEFT", c[2], y)
-      if t.SetWordWrap then t:SetWordWrap(false) end
-      r[k] = t
-    end
-    v.contiRows[i] = r
-  end
   v.contiMore = H.Text(p, "GameFontDisableSmall", "", 500) v.contiMore:SetPoint("BOTTOMLEFT", 14, 12)
 end
 
@@ -415,10 +417,22 @@ local function RefreshConti(v, list, byGuid)
   local put, took = 0, 0
   for _, x in ipairs(lines) do put = put + (x.s or 0) took = took + (x.g or 0) end
   v.contiSum:SetText("Messe " .. put .. "   Prese " .. took .. "   " .. (m and "C'ha " or "Mo' c'hai ") .. TB.Money(m and TB.TotalOf(m) or TB.Balance()))
+  local n = math.min(#lines, CONTI_MAX)
+  for i = #v.contiRows + 1, n do
+    local r = {}
+    for k, c in ipairs(v.contiCols) do
+      local t = H.Text(v.contiBody, "GameFontHighlightSmall", "", c[3], c[4]) t:SetPoint("TOPLEFT", c[2], -2 - (i - 1) * CONTI_STEP)
+      if t.SetWordWrap then t:SetWordWrap(false) end
+      r[k] = t
+    end
+    v.contiRows[i] = r
+  end
+  v.contiBody:SetHeight(math.max(10, n * CONTI_STEP + 4))
+  if H.FitScroll then H.FitScroll(v.contiScroll, n * CONTI_STEP + 4, CONTI_ROWS * CONTI_STEP) end
   for i, r in ipairs(v.contiRows) do
-    local x = lines[i]
+    local x = i <= n and lines[i]
     if x then
-      r[1]:SetText((x.k == "gp" or x.k == "qt" or x.k == "cu") and "" or U.Day(x.at or 0))
+      r[1]:SetText((x.k == "gp" or x.k == "qt" or x.k == "cu" or x.open) and "" or U.Day(x.at or 0))
       r[2]:SetText(TB.LedgerText(x))
       r[3]:SetText((x.s and x.s > 0) and tostring(x.s) or (GREY .. "-|r"))
       r[4]:SetText(x.g == nil and (GREY .. "in ballo|r") or tostring(x.g))
@@ -428,8 +442,7 @@ local function RefreshConti(v, list, byGuid)
       for _, t in ipairs(r) do t:SetText("") end
     end
   end
-  v.contiMore:SetText(#lines > CONTI_ROWS and (GREY .. "E antre " .. (#lines - CONTI_ROWS) .. " righe più vecchie.|r") or
-    (m and #lines == 0 and (GREY .. "Ancora gnente: le righe arriveno co' l'urtima versione de l'addon.|r") or ""))
+  v.contiMore:SetText(m and #lines == 0 and (GREY .. "Ancora gnente: le righe arriveno co' l'urtima versione de l'addon.|r") or "")
 end
 
 local function Build()

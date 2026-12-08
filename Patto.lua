@@ -322,7 +322,7 @@ function P.CleanMember(r)
     return { id = Str(x.id, 40), to = Str(x.to, 60), rv = Str(x.rv, 40), x = (k == 1 or k == 2 or k == 3) and k or nil, at = Num(x.at, 0, 4e9) }
   end)
   -- li scontrini: the last lines of my piotte (what, with whom, put in, taken)
-  c.lg = List(r.lg, 20, function(x)
+  c.lg = List(r.lg, 40, function(x)
     if not (Num(x.at, 0, 4e9) and Str(x.k, 4)) then return nil end
     return { at = Num(x.at, 0, 4e9), k = Str(x.k, 4), o = Str(x.o, 60), w = Num(x.w, 0, 260), s = Num(x.s, 0, 1e6), g = Num(x.g, 0, 1e6),
       open = (Num(x.open, 1, 1) and 1) or nil }
