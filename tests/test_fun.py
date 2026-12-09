@@ -1717,6 +1717,16 @@ check(ok is True and hv.cbBox.shown and "Er Pietro è 'n pollo!" in str(hv.cbTex
 pts = hv.capBox.points if hasattr(hv.capBox, 'points') else None
 check(int(hv.newsFit) == 2 and int(hv.weekFit) == 5, 'the boxes under it: fewer lines (%s news, %s week)' % (hv.newsFit, hv.weekFit))
 check(any('attaccato er cartellone' in n for n in B.news()), 'and the news says so')
+def poster(c):
+    seen = [x for x in c.ns.News.Seen.values() if str(x.head) == 'Er cartellone']
+    return seen[0] if seen else None
+pB, pA = poster(B), poster(A)
+check(pB is not None and str(pB.poster) == "Er Pietro è 'n pollo!" and 'Dario' in str(pB.title),
+      "on Pietro's screen too: the box with the sentence (%s / %s)" % (pB and pB.title, pB and pB.poster))
+an = B.g.ErPattoAnnuncio
+check(an is not None and str(an.poster.text) == "Er Pietro è 'n pollo!" and an.poster.shown and float(an.w) >= 600,
+      'the sentence big, in the wide box (%s)' % (an and an.w))
+check(pA is not None and str(pA.poster) == "Er Pietro è 'n pollo!", "and on Dario's, who put it up")
 okB, whyB = R(B.ns.Sfizi.Cartellone('Mo tocca a me'))
 check(okB is False and 'nun se pò coprì' in str(whyB), 'Pietro covers it within the hour: no (%s)' % whyB)
 secs(3601)

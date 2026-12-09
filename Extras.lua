@@ -240,7 +240,7 @@ X.INFO = {
     "Chi sta 5 livelli sotto la media der patto recupera, ma solo facenno: 10 piotte a quest che dà esperienza, 10 l'ora che fai esperienza, 20 a livello; fino a 100 ar giorno. Fermo nun se guadagna, e manco l'alt de chi sta avanti." },
   ["botteghino:sfizi"] = { "Sfizi", "Pe' chi c'ha piotte da buttà.",
     "Er jukebox: pe' 50 piotte 'na canzone la senteno tutti quelli der patto che stanno a giocà. Una ogni 10 minuti in tutto er patto. \"Senti\" la fa sentì solo a te, gratis.",
-    "Er cartellone: pe' 50 piotte 'na frase tua (60 lettere) in cima ar Baretto, grossa, pe' 'n giorno. Uno novo copre quello de prima, ma no prima de 'n'ora.",
+    "Er cartellone: pe' 50 piotte 'na frase tua (60 lettere) in cima ar Baretto, grossa, pe' 'n giorno; quanno l'attacchi esce pure su lo schermo de tutti quelli der patto che giocheno. Uno novo copre quello de prima, ma no prima de 'n'ora.",
     "Er paparazzo: pe' 100 piotte scegli uno der patto (pure te) e uno de li numeri sua de le Classifiche o de le Chicche: morti ridicole, pesci, duelli... Sta ner Baretto co' la faccia sua pe' 'n giorno, uno a la vorta.",
     "Er padrone: pe' 150 piotte, pe' 'n giorno chi der patto te sta vicino strilla in /say, tutto maiuscolo, \"SO' LO SCHIAVO DER ...!\", una vorta ar minuto (er gioco je fa scrive ar primo tasto che preme). Uno a la vorta.",
     "Si due comprano ner stesso momento, er secondo se ripija le piotte." },

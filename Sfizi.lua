@@ -25,6 +25,7 @@ SZ.KINDS = { "jb", "cb", "pz", "pd" }
 SZ.CB_LETTERS = 60
 -- a song older than this when it gets here isn't played (who comes in later doesn't hear it)
 SZ.FRESH = 90
+SZ.CB_SECONDS = 12 -- er cartellone on the screen, when it goes up
 
 local function TB() return ns.Tombola end
 local function Now() return U.Now() end
@@ -214,6 +215,11 @@ function SZ.Check()
             ns.News.Add(NewsOf(kind, e), e.at)
             -- one line in the chat for the others, as the patto's announcements
             if e.g ~= ns.recordGuid and ns.News.Banner then ns.News.Banner(NewsOf(kind, e), nil, { 1, 1, 1 }) end
+            -- er cartellone also on the screen, to everyone (who put it too: it's what he paid for), the sentence big
+            if kind == "cb" and ns.News.Annuncio and type(e.x) == "table" and e.x.t then
+              ns.News.Annuncio({ head = "Er cartellone", title = NewsOf(kind, e), poster = e.x.t,
+                icon = "Interface\\Icons\\INV_Misc_Note_02", secs = SZ.CB_SECONDS })
+            end
           end
         end
       end
