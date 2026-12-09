@@ -505,7 +505,13 @@ function TB.Ledger()
     out[#out + 1] = { at = x.at, k = "li", w = x.cap, s = x.p or 0, g = 0 }
     liPaid = liPaid + (x.p or 0)
   end
-  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid - liPaid
+  -- li sfizi (Sfizi.lua): the jukebox, er cartellone, er paparazzo; one that lost the place came back
+  local szPaid = 0
+  for _, x in ipairs(type(b.sz) == "table" and b.sz or {}) do
+    out[#out + 1] = { at = x.at, k = x.k, o = x.o, s = x.p or 0, g = x.back and (x.p or 0) or 0 }
+    if not x.back then szPaid = szPaid + (x.p or 0) end
+  end
+  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid - liPaid - szPaid
   if rest > 0 then out[#out + 1] = { at = start, k = "fo", s = rest, g = 0 } end
   if ns.Sfide then for _, x in ipairs(ns.Sfide.Ledger()) do out[#out + 1] = x end end
   if TB.Testing() then
@@ -555,6 +561,12 @@ function TB.LedgerText(x)
   if k == "pa" then return "Passate a " .. Who(x.o) end
   if k == "cd" then return "Corona difesa da " .. Who(x.o) end
   if k == "li" then return "Linguaccia der Giampaolo levata" .. (x.w and (" (cap " .. tostring(x.w) .. ")") or "") end
+  if k == "jb" or k == "cb" or k == "pz" then
+    local back = (x.g or 0) > 0 and (x.g or 0) >= (x.s or 0) and ", ridate: er posto era già preso" or ""
+    if k == "jb" then return "Er jukebox: " .. (ns.Sfizi and ns.Sfizi.SongName(x.o) or "'na canzone") .. back end
+    if k == "cb" then return "Er cartellone" .. back end
+    return "Er paparazzo su " .. Who(x.o) .. back
+  end
   if k == "pr" then return x.o and ("Passate da " .. Who(x.o)) or "Passate da l'amici (le più vecchie)" end
   if k == "sf" then return "Sfida co' " .. Who(x.o) end
   if k == "tj" then return "Taja su " .. Who(x.o) end

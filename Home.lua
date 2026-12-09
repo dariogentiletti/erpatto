@@ -31,15 +31,40 @@ local function UnitOf(guid)
   return nil
 end
 
--- the king's face in 3D: the game draws him when it can (me, or him in the group or targeted); otherwise his race
--- and his gear on a dressing model; if the client can't do that either, the round class icon. Never a stand-in
--- (an empty model would show my own character). Done again only when he, his gear or the unit changes
-local function KingFace(v, guid, rec)
-  local m = v.crownModel
+-- a face in 3D in an item slot (the king's on the Baretto, er paparazzo's): the game draws him when it can (me, or
+-- him in the group or targeted); otherwise his race and his gear on a dressing model; if the client can't do that
+-- either, the round class icon. Never a stand-in (an empty model would show my own character). Done again only when
+-- he, his gear or the unit changes
+function Home.FaceSlot(parent, size)
+  local face = CreateFrame("Frame", nil, parent)
+  face:SetSize(size, size)
+  face:SetFrameLevel(parent:GetFrameLevel() + 2)
+  face.icon = face:CreateTexture(nil, "BACKGROUND")
+  face.icon:SetAllPoints()
+  local model = CreateFrame("DressUpModel", nil, face)
+  model:SetAllPoints()
+  model:SetFrameLevel(face:GetFrameLevel() + 1)
+  model:Hide()
+  if model.SetScript then model:SetScript("OnModelLoaded", function(self) if self.SetPortraitZoom then pcall(self.SetPortraitZoom, self, 1) end end) end
+  face.model = model
+  -- the slot round it, as an item's (ItemButtonTemplate: 64 for 37), over the model
+  local over = CreateFrame("Frame", nil, face)
+  over:SetAllPoints()
+  over:SetFrameLevel(face:GetFrameLevel() + 3)
+  local ring = over:CreateTexture(nil, "OVERLAY")
+  ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+  ring:SetSize(size * 90 / 52, size * 90 / 52)
+  ring:SetPoint("CENTER", face, "CENTER", 0, -1)
+  face.over = over
+  return face
+end
+-- empty: the icon (and its coordinates) when nobody
+function Home.SetFace(face, guid, rec, empty)
+  local m = face.model
   local unit = guid and ((guid == ns.recordGuid) and "player" or UnitOf(guid))
   local key = tostring(guid) .. "|" .. tostring(rec and rec.eq) .. "|" .. tostring(unit)
-  if v.crownKey == key then return end
-  v.crownKey = key
+  if face.key == key then return end
+  face.key = key
   local shown = false
   if rec and unit and m.SetUnit then shown = pcall(m.SetUnit, m, unit) end
   if rec and not shown and m.SetCustomRace and rec.rid then
@@ -55,22 +80,25 @@ local function KingFace(v, guid, rec)
     m:Show()
     if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 1) end
     if m.SetFacing then pcall(m.SetFacing, m, 0) end
-    v.crownIcon:Hide()
+    face.icon:Hide()
   else
     if m.ClearModel then pcall(m.ClearModel, m) end
     m:Hide()
-    v.crownIcon:Show()
+    face.icon:Show()
     if rec then
-      v.crownIcon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+      face.icon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
       local c = CLASS_ICON_TCOORDS and rec.cls and CLASS_ICON_TCOORDS[rec.cls]
-      if c then v.crownIcon:SetTexCoord(c[1], c[2], c[3], c[4]) else v.crownIcon:SetTexCoord(0, 0.25, 0, 0.25) end
-      v.crownIcon:SetDesaturated(false)
+      if c then face.icon:SetTexCoord(c[1], c[2], c[3], c[4]) else face.icon:SetTexCoord(0, 0.25, 0, 0.25) end
+      face.icon:SetDesaturated(false)
     else
-      v.crownIcon:SetTexture("Interface\\Icons\\INV_Crown_01")
-      v.crownIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-      v.crownIcon:SetDesaturated(true)
+      face.icon:SetTexture(empty or "Interface\\Icons\\INV_Misc_QuestionMark")
+      face.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+      face.icon:SetDesaturated(true)
     end
   end
+end
+local function KingFace(v, guid, rec)
+  Home.SetFace(v.crownFace, guid, rec, "Interface\\Icons\\INV_Crown_01")
   -- the little crown on his head; with nobody, the big one in the slot is enough
   v.crownOn:SetShown(rec ~= nil)
 end
@@ -101,6 +129,10 @@ end
 ----------------------------------------------------------------------
 -- build
 ----------------------------------------------------------------------
+-- the top band (er cartellone, er paparazzo) and how much it takes from the boxes under it
+Home.BAND = 72
+Home.BAND_TAKES = 78
+
 local function Title(box, text)
   local t = H.Text(box, "GameFontNormal", text, 330)
   t:SetPoint("TOPLEFT", 12, -10)
@@ -112,6 +144,7 @@ local function Build()
   -- my cap
   local a = H.Box(v, 368, 176)
   a:SetPoint("TOPLEFT", 0, 0)
+  v.capBox = a
   v.capTitle = Title(a, "Er cap tuo")
   v.team = H.Text(a, "GameFontHighlightSmall", "", 160, "RIGHT")
   v.team:SetPoint("TOPRIGHT", -12, -12)
@@ -131,6 +164,7 @@ local function Build()
   -- online now
   local b = H.Box(v, 368, 96)
   b:SetPoint("TOPLEFT", 376, 0)
+  v.onBox = b
   v.onTitle = Title(b, "Mo' online")
   v.online = {}
   for i = 1, 4 do
@@ -151,29 +185,14 @@ local function Build()
   local cb = H.Box(v, 368, 76)
   cb:SetPoint("TOPLEFT", 376, -100)
   v.crownBox = cb
-  local face = CreateFrame("Frame", nil, cb)
-  face:SetSize(52, 52)
+  local face = Home.FaceSlot(cb, 52)
   face:SetPoint("TOPLEFT", 16, -17)
-  face:SetFrameLevel(cb:GetFrameLevel() + 2)
   v.crownFace = face
   -- the round class icon when the game can't draw him, the crown of the gogna when nobody has it
-  v.crownIcon = face:CreateTexture(nil, "BACKGROUND")
-  v.crownIcon:SetAllPoints()
+  v.crownIcon = face.icon
   v.crownIcon:SetTexture("Interface\\Icons\\INV_Crown_01")
-  local model = CreateFrame("DressUpModel", nil, face)
-  model:SetAllPoints()
-  model:SetFrameLevel(face:GetFrameLevel() + 1)
-  model:Hide()
-  if model.SetScript then model:SetScript("OnModelLoaded", function(self) if self.SetPortraitZoom then pcall(self.SetPortraitZoom, self, 1) end end) end
-  v.crownModel = model
-  -- the slot round it, as an item's (ItemButtonTemplate: 64 for 37), over the model
-  local over = CreateFrame("Frame", nil, face)
-  over:SetAllPoints()
-  over:SetFrameLevel(face:GetFrameLevel() + 3)
-  local ring = over:CreateTexture(nil, "OVERLAY")
-  ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-  ring:SetSize(90, 90)
-  ring:SetPoint("CENTER", face, "CENTER", 0, -1)
+  v.crownModel = face.model
+  local over = face.over
   v.crownOn = over:CreateTexture(nil, "OVERLAY", nil, 2)
   v.crownOn:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
   v.crownOn:SetSize(26, 26)
@@ -201,6 +220,7 @@ local function Build()
   -- the caciare of my squadra still to come: when, how long to go, and if I'm in (a click opens it)
   local k = H.Box(v, 368, 104)
   k:SetPoint("TOPLEFT", 0, -184)
+  v.cacBox = k
   v.cacTitle = Title(k, "Caciare")
   v.cacNew = H.Btn(k, "Nova", 60, function() if ns.Lunario then ns.Lunario.OpenNew() end end, 18)
   v.cacNew:SetPoint("TOPRIGHT", -10, -7)
@@ -225,8 +245,10 @@ local function Build()
   end
 
   -- news
-  local c = H.Box(v, 368, 156)
+  -- (shorter, with fewer lines, when the top is taken)
+  local c = H.Box2(v, 368, 156 - Home.BAND_TAKES, 368, 156)
   c:SetPoint("TOPLEFT", 0, -296)
+  v.newsBox = c
   v.newsTitle = Title(c, "Notizie")
   v.news = {}
   for i = 1, 7 do
@@ -245,8 +267,9 @@ local function Build()
   end
 
   -- this week
-  local d = H.Box(v, 368, 268)
+  local d = H.Box2(v, 368, 268 - Home.BAND_TAKES, 368, 268)
   d:SetPoint("TOPLEFT", 376, -184)
+  v.weekBox = d
   v.weekTitle = Title(d, "'Sta settimana")
   v.week = {}
   for i = 1, 9 do
@@ -257,17 +280,83 @@ local function Build()
   end
   -- my piotte of the week: from the tombola, and from all the rest (schedina, sfide, taje, gufate...)
   v.tomb = H.Text(d, "GameFontHighlightSmall", "", 344)
-  v.tomb:SetPoint("TOPLEFT", 12, -191)
+  v.tomb:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 12, 77)
   -- the piotte for the hours played in a group with the patto: they're not winnings, so apart from er resto
   v.paga = H.Text(d, "GameFontHighlightSmall", "", 170, "RIGHT")
-  v.paga:SetPoint("TOPRIGHT", -12, -191)
+  v.paga:SetPoint("TOPRIGHT", d, "BOTTOMRIGHT", -12, 77)
   v.rest = H.Text(d, "GameFontHighlightSmall", "", 344)
-  v.rest:SetPoint("TOPLEFT", 12, -206)
+  v.rest:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 12, 62)
   -- (no Botteghino button: it's the tab right under)
   v.bullBtn = H.Btn(d, "Bollettino", 84, function() Home.ShowBulletin(true) end, 20)
   v.bullBtn:SetPoint("BOTTOMLEFT", 12, 10)
   v.shareBtn = H.Btn(d, "Condividi", 84, function() if ns.Extras then ns.Extras.ShowShare() end end, 20)
   v.shareBtn:SetPoint("LEFT", v.bullBtn, "RIGHT", 6, 0)
+
+  -- the top, when somebody paid for it (Sfizi.lua): er cartellone, big letters; er paparazzo, a member and one of
+  -- his numbers. Alone, the whole width; both, half each
+  v.cbBox = H.Box2(v, 368, Home.BAND, 744, Home.BAND)
+  v.cbText = v.cbBox:CreateFontString(nil, "OVERLAY")
+  v.cbText:SetPoint("CENTER", v.cbBox, "CENTER", 0, 6)
+  v.cbText:SetJustifyH("CENTER")
+  if v.cbText.SetJustifyV then v.cbText:SetJustifyV("MIDDLE") end
+  v.cbBy = H.Text(v.cbBox, "GameFontDisableSmall", "", 340, "RIGHT")
+  v.cbBy:SetPoint("BOTTOMRIGHT", -12, 8)
+  if v.cbBy.SetWordWrap then v.cbBy:SetWordWrap(false) end
+  v.cbBox:Hide()
+  v.pzBox = H.Box2(v, 368, Home.BAND, 744, Home.BAND)
+  v.photo = Home.BuildPhoto(v.pzBox)
+  v.pzBox:Hide()
+end
+
+-- er paparazzo's photo: his face in a slot, "Paparazzato:" and his name, the number chosen with his place in the
+-- patto, this week's and who took it. In the Baretto, and as it will come out in the Botteghino
+function Home.BuildPhoto(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetAllPoints()
+  f.face = Home.FaceSlot(f, 50)
+  f.face:SetPoint("TOPLEFT", 16, -11)
+  f.name = H.Text(f, "GameFontNormalLarge", "", 600)
+  f.name:SetPoint("TOPLEFT", 80, -9)
+  if f.name.SetWordWrap then f.name:SetWordWrap(false) end
+  f.metric = H.Text(f, "GameFontHighlight", "", 600)
+  f.metric:SetPoint("TOPLEFT", 80, -29)
+  if f.metric.SetWordWrap then f.metric:SetWordWrap(false) end
+  f.line = H.Text(f, "GameFontHighlightSmall", "", 600)
+  f.line:SetPoint("TOPLEFT", 80, -48)
+  if f.line.SetWordWrap then f.line:SetWordWrap(false) end
+  return f
+end
+-- x = { g = his guid, m = the number's key, by = who paid (nil: not taken yet), at = when }
+function Home.FillPhoto(f, x, width)
+  local state = ns.state
+  local m = x and state and state.members[x.g]
+  local w = math.max(120, (width or 368) - 92)
+  f.name:SetWidth(w) f.metric:SetWidth(w) f.line:SetWidth(w)
+  Home.SetFace(f.face, m and x.g, m, "Interface\\Icons\\INV_Misc_Spyglass_02")
+  if not m then
+    f.name:SetText(GREY .. "Er paparazzo|r")
+    f.metric:SetText(GREY .. "Scegli chi e che numero.|r")
+    f.line:SetText("")
+    return
+  end
+  f.name:SetText("|cffff8000Paparazzato:|r " .. Colored(m) .. (x.g == ns.recordGuid and " |cffffd100(tu)|r" or ""))
+  local ph = x.m and ns.Progress and ns.Progress.PhotoOf(x.m, m)
+  if not x.m then
+    f.metric:SetText(GREY .. "Scegli che numero.|r")
+  elseif ph then
+    local place = ph.place and ph.of and ph.of > 1 and (ph.place == 1 and ", |cffffd100er primo der patto|r" or (", er " .. ph.place .. "º su " .. ph.of)) or ""
+    f.metric:SetText("|cffffd100" .. ph.title .. ":|r |cffffffff" .. tostring(ph.text) .. "|r" .. place)
+  else
+    f.metric:SetText(GREY .. "Er numero nun se trova.|r")
+  end
+  local bits = {}
+  if ph and ph.week then bits[#bits + 1] = "'Sta settimana: " .. tostring(ph.week) .. "." end
+  local by = x.by and state.members[x.by]
+  if by then
+    local left = math.max(60, (x.at or 0) + 86400 - U.Now())
+    bits[#bits + 1] = "Foto de " .. Colored(by) .. ", " .. (left >= 3600 and ("ancora " .. math.floor(left / 3600 + 0.5) .. " h") or ("ancora " .. math.floor(left / 60) .. " min")) .. "."
+  end
+  f.line:SetText(table.concat(bits, "  "))
 end
 
 ----------------------------------------------------------------------
@@ -293,11 +382,66 @@ local function CapAdvice(st, rec)
   return ""
 end
 
+-- er cartellone's letters: as big as fit (two lines at most)
+local CB_SIZES = { 26, 22, 18, 15 }
+local function CartelloneText(v, text, width)
+  local font = (GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()) or "Fonts\\FRIZQT__.TTF"
+  v.cbText:SetWidth(width)
+  for _, size in ipairs(CB_SIZES) do
+    v.cbText:SetFont(font, size, "")
+    v.cbText:SetText(text)
+    local h = tonumber(v.cbText.GetStringHeight and v.cbText:GetStringHeight()) or 0
+    if h <= Home.BAND - 26 then break end
+  end
+  v.cbText:SetTextColor(1, 0.82, 0)
+  if v.cbText.SetShadowOffset then v.cbText:SetShadowOffset(1, -1) v.cbText:SetShadowColor(0, 0, 0, 1) end
+end
+
+-- the top band: who's there, and the boxes under it moved down (the bottom ones shorter, with fewer lines)
+local function Band(v)
+  local SZ = ns.Sfizi
+  local cb = SZ and SZ.Active("cb")
+  local pz = SZ and SZ.Active("pz")
+  local taken = (cb or pz) and Home.BAND_TAKES or 0
+  local function put(box, x, y) box:ClearAllPoints() box:SetPoint("TOPLEFT", x, y - taken) end
+  put(v.capBox, 0, 0) put(v.onBox, 376, 0) put(v.crownBox, 376, -100) put(v.cacBox, 0, -184)
+  put(v.newsBox, 0, -296) put(v.weekBox, 376, -184)
+  v.newsBox:SetBig(taken == 0)
+  v.weekBox:SetBig(taken == 0)
+  -- the lines that fit
+  v.newsFit = math.floor(((taken == 0 and 156 or 156 - taken) - 52) / 17) + 1
+  v.weekFit = math.floor(((taken == 0 and 268 or 268 - taken) - 30 - 79 - 12) / 17) + 1
+  local both = cb and pz
+  if cb then
+    v.cbBox:ClearAllPoints()
+    v.cbBox:SetPoint("TOPLEFT", 0, 0)
+    v.cbBox:SetBig(not both)
+    local width = (both and 368 or 744) - 24
+    CartelloneText(v, cb.x.t or "", width)
+    local by = ns.state.members[cb.g]
+    local left = math.max(60, cb.at + 86400 - U.Now())
+    v.cbBy:SetText("Er cartellone de " .. (by and Colored(by) or "?") .. ", ancora " .. (left >= 3600 and (math.floor(left / 3600 + 0.5) .. " h") or (math.floor(left / 60) .. " min")))
+    v.cbBox:Show()
+  else
+    v.cbBox:Hide()
+  end
+  if pz then
+    v.pzBox:ClearAllPoints()
+    v.pzBox:SetPoint("TOPLEFT", both and 376 or 0, 0)
+    v.pzBox:SetBig(not both)
+    Home.FillPhoto(v.photo, { g = pz.x.g, m = pz.x.m, by = pz.g, at = pz.at }, both and 368 or 744)
+    v.pzBox:Show()
+  else
+    v.pzBox:Hide()
+  end
+end
+
 local function Refresh(v)
   local state = ns.state
   local rec = ns.MyRecord()
   local st = ns.MyStatus()
   local list = UI.Members()
+  Band(v)
   -- my cap
   local team = st and st.team
   v.team:SetText(team and team.name or "")
@@ -411,7 +555,8 @@ local function Refresh(v)
   -- news
   local news = ns.News and ns.News.List() or {}
   for i, r in ipairs(v.news) do
-    local n = news[i]
+    local n = i <= (v.newsFit or #v.news) and news[i]
+    r:SetShown(i <= (v.newsFit or #v.news))
     if n then
       r.text:SetText(n.t)
       r.when:SetText(U.Ago(U.Now() - (n.at or 0)))
@@ -449,7 +594,7 @@ local function Refresh(v)
     add("Più ammazzati pe' strada", m, tostring(val))
   end
   if #lines == 0 then lines[1] = GREY .. (wk >= 1 and "Ancora gnente 'sta settimana." or "Se comincia quanno parte er patto.") .. "|r" end
-  for i, l in ipairs(v.week) do l:SetText(lines[i] or "") end
+  for i, l in ipairs(v.week) do l:SetText(i <= (v.weekFit or #v.week) and lines[i] or "") end
   local TB = ns.Tombola
   local sc = TB and rec and TB.Score(rec)
   local GOLDC = "|cffffd100"

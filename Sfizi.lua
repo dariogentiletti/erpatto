@@ -1,0 +1,454 @@
+-- Er Patto: li sfizi, what the rich spend their piotte on (Botteghino, the "Sfizi" page):
+--   Er jukebox (50): a song for everybody in the patto who's playing; one every ten minutes in the whole patto
+--   Er cartellone (50): a line of yours in big letters at the top of the Baretto for a day; a newer one covers it,
+--     but not in its first hour
+--   Er paparazzo (100): a member and one of his numbers (Classifiche, Chicche) in a section of the Baretto for a day;
+--     one at a time
+-- A purchase goes in the buyer's record (sz, with the urgent pieces); everybody puts all of them in the same order,
+-- by time: one that came while the place was taken (two bought at the same moment) doesn't count, and its buyer
+-- gets the piotte back. Cost: a walk over everybody's last purchases (8 each at most) when the Baretto or the page
+-- refreshes and when a friend's record comes; a song is a file played once.
+local ADDON, ns = ...
+local U, M, P, C, T, UI = ns.U, ns.M, ns.P, ns.C, ns.T, ns.UI
+local H = UI.H
+local SZ = {}
+ns.Sfizi = SZ
+
+local GREY, GOLD = "|cff9d9d9d", "|cffffd100"
+SZ.PRICE = { jb = 50, cb = 50, pz = 100 }
+-- how long the place stays taken (the next one waits), and how long it shows
+SZ.HOLD = { jb = 600, cb = 3600, pz = 86400 }
+SZ.LASTS = { cb = 86400, pz = 86400 }
+SZ.CB_LETTERS = 60
+-- a song older than this when it gets here isn't played (who comes in later doesn't hear it)
+SZ.FRESH = 90
+
+local function TB() return ns.Tombola end
+local function Now() return U.Now() end
+local function Short(m) return U.Short(m and m.name) end
+local function Colored(m) return H.Colored(m) end
+local function Members() return ns.state and ns.state.members or {} end
+local function Left(sec)
+  sec = math.max(0, sec)
+  if sec >= 3600 then return math.floor(sec / 3600 + 0.5) .. " h" end
+  return math.max(1, math.ceil(sec / 60)) .. " min"
+end
+
+----------------------------------------------------------------------
+-- the songs: the patto's own sounds, and everybody's ding
+----------------------------------------------------------------------
+SZ.BASE_SONGS = {
+  { id = "corona", n = "Corona", f = "faccioni\\corona20.ogg", s = 20 },
+  { id = "pupo", n = "Er burattino", f = "pupo\\fili.ogg", s = 10 },
+  { id = "dipiu", n = "DI PIÙ", f = "duello\\dipiu.ogg", s = 8 },
+  { id = "vinto", n = "Er duello vinto", f = "duello\\vinto.ogg", s = 7 },
+  { id = "k1", n = "Karaoke 1", f = "karaoke\\k1_100.ogg", s = 7 },
+  { id = "k2", n = "Karaoke 2", f = "karaoke\\k2_100.ogg", s = 8 },
+  { id = "k3", n = "Karaoke 3", f = "karaoke\\k3_100.ogg", s = 7 },
+  { id = "k4", n = "Karaoke 4", f = "karaoke\\k4_100.ogg", s = 23 },
+  { id = "ding", n = "Er ding", f = "livello\\ding.ogg", s = 6 },
+  { id = "cerbero", n = "Er Giampy", f = "giampy\\cerbero.ogg", s = 4 },
+}
+-- seconds of each ding clip's sound
+SZ.DING_SECONDS = { becchino = 6, cortello = 6, ghiacciolino = 6, giapponese = 14, gnomo = 7, martellone = 6, matto = 6,
+  mutanda = 8, nia = 6, piromane = 6, puma = 15, pumaprimo = 6 }
+local songs
+function SZ.Songs()
+  if songs then return songs end
+  songs = {}
+  for _, x in ipairs(SZ.BASE_SONGS) do songs[#songs + 1] = x end
+  local clips = ns.News and ns.News.DING_CLIPS or {}
+  local names = {}
+  for name in pairs(clips) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local c = clips[name]
+    local list = (type(c) == "table" and type(c[1]) == "table") and c or (type(c) == "table" and { c } or {})
+    for i, clip in ipairs(list) do
+      if clip.file then
+        songs[#songs + 1] = { id = "d:" .. clip.file, n = "Er ding de " .. name .. (#list > 1 and (" (" .. i .. ")") or ""),
+          f = "livello\\" .. clip.file .. ".ogg", s = SZ.DING_SECONDS[clip.file] or 8 }
+      end
+    end
+  end
+  return songs
+end
+function SZ.Song(id)
+  for _, x in ipairs(SZ.Songs()) do if x.id == id then return x end end
+  return nil
+end
+function SZ.SongName(id)
+  local x = SZ.Song(id)
+  return x and ("«" .. x.n .. "»") or "'na canzone"
+end
+local function PlayFile(song)
+  if song and PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. song.f, "Master") end
+end
+
+----------------------------------------------------------------------
+-- everybody's purchases, in order
+----------------------------------------------------------------------
+local testSz = {} -- test mode: on my screen only, nothing paid, nothing sent
+local function Entries(kind)
+  local out = {}
+  for g, m in pairs(Members()) do
+    for _, x in ipairs(type(m.sz) == "table" and m.sz or {}) do
+      local at = tonumber(x.at)
+      if x.k == kind and at then out[#out + 1] = { g = g, x = x, at = at } end
+    end
+  end
+  for _, x in ipairs(testSz) do if x.k == kind then out[#out + 1] = { g = ns.recordGuid or "?", x = x, at = x.at, test = true } end end
+  table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return tostring(a.g) < tostring(b.g) end)
+  return out
+end
+-- the ones that took the place, in order, and the ones that came while it was taken
+function SZ.Chain(kind)
+  local ok, bad, cur = {}, {}, nil
+  for _, e in ipairs(Entries(kind)) do
+    if not cur or e.at >= cur.at + SZ.HOLD[kind] then cur = e ok[#ok + 1] = e else bad[#bad + 1] = e end
+  end
+  return ok, bad
+end
+-- the one showing now (the jukebox: the song playing); nil: none
+function SZ.Active(kind)
+  local ok = SZ.Chain(kind)
+  local cur = ok[#ok]
+  if not cur then return nil end
+  local lasts = kind == "jb" and ((SZ.Song(cur.x.s) or {}).s or 10) or SZ.LASTS[kind]
+  if Now() < cur.at + lasts then return cur end
+  return nil
+end
+-- when the place is free again, and who has it (nil: it's free)
+function SZ.FreeAt(kind)
+  local ok = SZ.Chain(kind)
+  local cur = ok[#ok]
+  if cur and Now() < cur.at + SZ.HOLD[kind] then return cur.at + SZ.HOLD[kind], cur end
+  return nil
+end
+
+-- paid: in my book (the scontrini) and in my record for everybody
+local function Pay(kind, x, o)
+  local tb = TB()
+  if tb.Testing() then testSz[#testSz + 1] = x return x end
+  local p = SZ.PRICE[kind]
+  local b = tb.Book()
+  b.spent = b.spent + p
+  b.sz = type(b.sz) == "table" and b.sz or {}
+  table.insert(b.sz, 1, { at = x.at, k = kind, p = p, o = o })
+  while #b.sz > 40 do table.remove(b.sz) end
+  -- my last ones: the jukebox's for an hour, the others two days
+  local rec = ns.MyRecord and ns.MyRecord()
+  local list = { x }
+  for _, y in ipairs(rec and type(rec.sz) == "table" and rec.sz or {}) do
+    if #list < 8 and Now() - (tonumber(y.at) or 0) < (y.k == "jb" and 3600 or 2 * 86400) then list[#list + 1] = y end
+  end
+  P.UpdateSelf(ns.state, ns.recordGuid, { sz = list }, "sfide")
+  tb.Update()
+  return x
+end
+
+local function CanBuy(kind)
+  if not ns.state or ns.alt then return false, "Co' 'st'antro personaggio no: dar principale." end
+  local tb = TB()
+  local free, cur = SZ.FreeAt(kind)
+  if free then
+    local by = Members()[cur.g]
+    if kind == "jb" then return false, "Er jukebox se pò rimette tra " .. Left(free - Now()) .. "." end
+    if kind == "cb" then return false, "Er cartellone de " .. Short(by) .. " nun se pò coprì prima de " .. Left(free - Now()) .. "." end
+    return false, "Er paparazzo sta già su " .. Short(Members()[cur.x.g]) .. ": è libero tra " .. Left(free - Now()) .. "."
+  end
+  if not tb.Testing() and tb.Balance() < SZ.PRICE[kind] then
+    return false, "Te servono " .. tb.Piotte(SZ.PRICE[kind]) .. ": ce n'hai " .. tb.Balance() .. "."
+  end
+  return true
+end
+SZ.CanBuy = CanBuy
+
+----------------------------------------------------------------------
+-- er jukebox
+----------------------------------------------------------------------
+local played = {}
+local function Key(e) return tostring(e.g) .. ":" .. tostring(e.at) end
+-- one line in the chat, as the patto's announcements (no ping: the song is the sound)
+local function SayPlaying(e)
+  local song = SZ.Song(e.x.s)
+  local by = Members()[e.g]
+  local f = DEFAULT_CHAT_FRAME
+  -- (who put it knows: the page says so, never the chat)
+  if f and f.AddMessage and not ns.alt and e.g ~= ns.recordGuid then
+    f:AddMessage("|cffffd100[Er Patto]|r Er jukebox: " .. (by and Colored(by) or "quarcuno") .. " |cffffffffmette " .. (song and ("«" .. song.n .. "»") or "'na canzone") .. ".|r")
+  end
+  if ns.News then ns.News.Add((by and Colored(by) or "Quarcuno") .. " ha messo " .. SZ.SongName(e.x.s) .. " ar jukebox.", e.at) end
+end
+local function Play(e)
+  played[Key(e)] = true
+  PlayFile(SZ.Song(e.x.s))
+  SayPlaying(e)
+end
+-- what's just been bought (not an old one coming with a record later): a song plays here too, a cartellone or a
+-- paparazzo goes in the news
+local function NewsOf(kind, e)
+  local by = Members()[e.g]
+  local who = by and Colored(by) or "Quarcuno"
+  if kind == "cb" then return who .. " ha attaccato er cartellone." end
+  local m = Members()[e.x.g]
+  local mt
+  for _, x in ipairs(ns.Progress and ns.Progress.PhotoMetrics() or {}) do if x.key == e.x.m then mt = x.title end end
+  return who .. " ha paparazzato " .. (m and Colored(m) or "quarcuno") .. (mt and (": " .. mt .. ".") or ".")
+end
+function SZ.Check()
+  if not ns.state then return end
+  local now = Now()
+  for _, kind in ipairs({ "jb", "cb", "pz" }) do
+    for _, e in ipairs((SZ.Chain(kind))) do
+      if not played[Key(e)] and now - e.at <= SZ.FRESH and now - e.at >= -30 then
+        if kind == "jb" then Play(e)
+        else
+          played[Key(e)] = true
+          if ns.News then
+            ns.News.Add(NewsOf(kind, e), e.at)
+            -- one line in the chat for the others, as the patto's announcements
+            if e.g ~= ns.recordGuid and ns.News.Banner then ns.News.Banner(NewsOf(kind, e), nil, { 1, 1, 1 }) end
+          end
+        end
+      end
+    end
+  end
+end
+SZ.CheckJukebox = SZ.Check
+-- at login, what's in the records was already heard and told (or came too late)
+local function MarkHeard()
+  for _, kind in ipairs({ "jb", "cb", "pz" }) do
+    for _, e in ipairs((SZ.Chain(kind))) do played[Key(e)] = true end
+  end
+end
+
+function SZ.Jukebox(id)
+  local song = SZ.Song(id)
+  if not song then return false, "Scegli 'na canzone." end
+  local ok, why = CanBuy("jb")
+  if not ok then return false, why end
+  local x = Pay("jb", { k = "jb", at = Now(), s = id }, id)
+  Play({ g = ns.recordGuid, x = x, at = x.at })
+  return true
+end
+-- only for me, to choose: free
+function SZ.Listen(id) PlayFile(SZ.Song(id)) end
+
+----------------------------------------------------------------------
+-- er cartellone
+----------------------------------------------------------------------
+local function Letters(s) return select(2, s:gsub("[^\128-\191]", "")) end
+local function Clean(text)
+  if type(text) ~= "string" then return "" end
+  text = text:gsub("|", ""):gsub("[%c]", " "):gsub("%s+", " ")
+  text = text:gsub("^%s+", ""):gsub("%s+$", "")
+  return text
+end
+function SZ.Cartellone(text)
+  text = Clean(text)
+  if text == "" then return false, "Scrivi che ce metti." end
+  if Letters(text) > SZ.CB_LETTERS then return false, "Massimo " .. SZ.CB_LETTERS .. " lettere." end
+  local ok, why = CanBuy("cb")
+  if not ok then return false, why end
+  Pay("cb", { k = "cb", at = Now(), t = text })
+  SZ.Check()
+  return true
+end
+
+----------------------------------------------------------------------
+-- er paparazzo
+----------------------------------------------------------------------
+function SZ.Paparazzo(guid, key)
+  local m = guid and Members()[guid]
+  if not m then return false, "Scegli chi." end
+  if not (key and ns.Progress and ns.Progress.PhotoOf(key, m)) then return false, "Scegli che numero." end
+  local ok, why = CanBuy("pz")
+  if not ok then return false, why end
+  Pay("pz", { k = "pz", at = Now(), g = guid, m = key }, guid)
+  SZ.Check()
+  return true
+end
+
+----------------------------------------------------------------------
+-- two at the same moment: the one after gets his piotte back (and it leaves his record)
+----------------------------------------------------------------------
+function SZ.Settle()
+  local tb = TB()
+  if not ns.state or ns.alt or tb.Testing() then return end
+  local me = ns.recordGuid
+  local b = tb.Book()
+  local lost = {}
+  for _, kind in ipairs({ "jb", "cb", "pz" }) do
+    local _, bad = SZ.Chain(kind)
+    for _, e in ipairs(bad) do if e.g == me then lost[kind .. ":" .. e.at] = true end end
+  end
+  if not next(lost) then return end
+  for _, y in ipairs(type(b.sz) == "table" and b.sz or {}) do
+    if lost[tostring(y.k) .. ":" .. tostring(y.at)] and not y.back then
+      y.back = true
+      b.spent = b.spent - (y.p or 0)
+    end
+  end
+  local rec = ns.MyRecord and ns.MyRecord()
+  local keep = {}
+  for _, y in ipairs(rec and type(rec.sz) == "table" and rec.sz or {}) do
+    if not lost[tostring(y.k) .. ":" .. tostring(y.at)] then keep[#keep + 1] = y end
+  end
+  P.UpdateSelf(ns.state, me, { sz = keep }, "sfide")
+  tb.Update()
+end
+
+ns.On("MemberUpdated", function()
+  if not ns.state then return end
+  SZ.Check()
+  SZ.Settle()
+end)
+ns.On("Login", function() if ns.state then MarkHeard() end end)
+
+----------------------------------------------------------------------
+-- the page (Botteghino, "Sfizi")
+----------------------------------------------------------------------
+local form = {} -- the song, the member and the number chosen
+local function PageSay(ok, msg, good)
+  if ns.Botteghino and ns.Botteghino.Say then ns.Botteghino.Say(ok, msg or "Nun se pò fà.", good) end
+end
+local function Title(box, text, price)
+  local t = H.Text(box, "GameFontNormal", text, 300)
+  t:SetPoint("TOPLEFT", 12, -10)
+  local p = H.Text(box, "GameFontHighlight", TB().Piotte(price) .. " " .. TB().Coin(14), 200, "RIGHT")
+  p:SetPoint("TOPRIGHT", -14, -10)
+  return t
+end
+local function Label(box, text, x, y)
+  local l = H.Text(box, "GameFontNormalSmall", text, 60)
+  l:SetPoint("TOPLEFT", x, y)
+  return l
+end
+
+local function SongItems()
+  local items = {}
+  for _, x in ipairs(SZ.Songs()) do items[#items + 1] = { x.id, x.n .. GREY .. "  " .. x.s .. "s|r" } end
+  return items
+end
+local function MemberItems()
+  local list = {}
+  for _, m in pairs(Members()) do list[#list + 1] = m end
+  table.sort(list, function(a, b) return tostring(a.name) < tostring(b.name) end)
+  local items = {}
+  for _, m in ipairs(list) do items[#items + 1] = { m.guid, Colored(m) .. (m.guid == ns.recordGuid and (GOLD .. " (tu)|r") or "") } end
+  return items
+end
+local function MetricItems()
+  local items = {}
+  for _, mt in ipairs(ns.Progress and ns.Progress.PhotoMetrics() or {}) do items[#items + 1] = { mt.key, mt.title } end
+  return items
+end
+local function MetricTitle(key)
+  for _, mt in ipairs(ns.Progress and ns.Progress.PhotoMetrics() or {}) do if mt.key == key then return mt.title end end
+  return nil
+end
+
+function SZ.BuildPage(v)
+  local p = CreateFrame("Frame", nil, v)
+  p:SetAllPoints()
+  v.sfizi = p
+  -- er jukebox
+  local a = H.Box(p, 744, 96)
+  a:SetPoint("TOPLEFT", 0, -28)
+  Title(a, "Er jukebox", SZ.PRICE.jb)
+  p.jbNow = H.Text(a, "GameFontHighlightSmall", "", 700)
+  p.jbNow:SetPoint("TOPLEFT", 14, -32)
+  Label(a, "Canzone", 14, -64)
+  p.song = H.Dropdown(a, 260, function(self) ns.Sfide.Choose(self, SongItems(), function(id) form.song = id end) end)
+  p.song:SetPoint("TOPLEFT", 84, -57)
+  p.listen = H.Btn(a, "Senti", 70, function()
+    if form.song then SZ.Listen(form.song) else PageSay(false, "Scegli 'na canzone.") end
+  end, 22)
+  p.listen:SetPoint("TOPLEFT", 360, -58)
+  p.listen:HookScript("OnEnter", function(self) H.Tip(self, { "Senti", "La senti solo tu, gratis." }) end)
+  p.listen:HookScript("OnLeave", H.HideTip)
+  p.jbGo = H.Btn(a, "Mettila", 110, function()
+    local ok, msg = SZ.Jukebox(form.song)
+    PageSay(ok, msg, "Sta a sonà pe' tutto er patto.")
+  end, 22)
+  p.jbGo:SetPoint("BOTTOMRIGHT", -12, 12)
+
+  -- er cartellone
+  local b = H.Box(p, 744, 110)
+  b:SetPoint("TOPLEFT", 0, -130)
+  Title(b, "Er cartellone", SZ.PRICE.cb)
+  p.cbNow = H.Text(b, "GameFontHighlightSmall", "", 700)
+  p.cbNow:SetPoint("TOPLEFT", 14, -32)
+  if p.cbNow.SetWordWrap then p.cbNow:SetWordWrap(false) end
+  p.cbFree = H.Text(b, "GameFontHighlightSmall", "", 700)
+  p.cbFree:SetPoint("TOPLEFT", 14, -47)
+  Label(b, "Frase", 14, -78)
+  p.cbText = H.Input(b, 520, SZ.CB_LETTERS)
+  p.cbText:SetPoint("TOPLEFT", 90, -73)
+  p.cbGo = H.Btn(b, "Attaccalo", 110, function()
+    local ok, msg = SZ.Cartellone(p.cbText:GetText())
+    if ok then p.cbText:SetText("") p.cbText:ClearFocus() end
+    PageSay(ok, msg, "Attaccato: sta in cima ar Baretto.")
+  end, 22)
+  p.cbGo:SetPoint("BOTTOMRIGHT", -12, 12)
+
+  -- er paparazzo: who, which number, and the photo as it comes out
+  local c = H.Box(p, 744, 206)
+  c:SetPoint("TOPLEFT", 0, -246)
+  Title(c, "Er paparazzo", SZ.PRICE.pz)
+  p.pzNow = H.Text(c, "GameFontHighlightSmall", "", 700)
+  p.pzNow:SetPoint("TOPLEFT", 14, -32)
+  if p.pzNow.SetWordWrap then p.pzNow:SetWordWrap(false) end
+  Label(c, "Chi", 14, -64)
+  p.pzWho = H.Dropdown(c, 200, function(self) ns.Sfide.Choose(self, MemberItems(), function(g) form.who = g end) end)
+  p.pzWho:SetPoint("TOPLEFT", 50, -57)
+  Label(c, "Che", 280, -64)
+  p.pzWhat = H.Dropdown(c, 220, function(self) ns.Sfide.Choose(self, MetricItems(), function(k) form.what = k end) end)
+  p.pzWhat:SetPoint("TOPLEFT", 316, -57)
+  -- the photo as it will be in the Baretto
+  local shot = CreateFrame("Frame", nil, c)
+  shot:SetSize(600, 72)
+  shot:SetPoint("TOPLEFT", 0, -92)
+  p.photo = ns.Home.BuildPhoto(shot)
+  p.pzGo = H.Btn(c, "Scatta", 110, function()
+    local ok, msg = SZ.Paparazzo(form.who, form.what)
+    PageSay(ok, msg, "Scattata: sta ner Baretto pe' 'n giorno.")
+  end, 22)
+  p.pzGo:SetPoint("BOTTOMRIGHT", -12, 12)
+end
+
+function SZ.RefreshPage(v)
+  local p = v.sfizi
+  local now = Now()
+  local all = Members()
+  -- er jukebox
+  local on = SZ.Active("jb")
+  local free = SZ.FreeAt("jb")
+  local song = on and SZ.Song(on.x.s)
+  p.jbNow:SetText((on and ("Mo' sona " .. GOLD .. "«" .. (song and song.n or "?") .. "»|r, messa da " .. (all[on.g] and Colored(all[on.g]) or "?") .. ". ") or "")
+    .. (free and ("La prossima tra " .. Left(free - now) .. ".") or (on and "" or GREY .. "Er jukebox è libero.|r")))
+  local s = form.song and SZ.Song(form.song)
+  p.song:SetText(s and s.n or "Scegli")
+  -- er cartellone
+  local cb = SZ.Active("cb")
+  if cb then
+    p.cbNow:SetText("Mo': " .. GOLD .. "«" .. tostring(cb.x.t) .. "»|r de " .. (all[cb.g] and Colored(all[cb.g]) or "?") .. ", ancora " .. Left(cb.at + SZ.LASTS.cb - now) .. ".")
+  else
+    p.cbNow:SetText(GREY .. "Er cartellone è vòto.|r")
+  end
+  local cbFree = SZ.FreeAt("cb")
+  p.cbFree:SetText(cbFree and ("Se pò coprì tra " .. Left(cbFree - now) .. ".") or "")
+  -- er paparazzo
+  local pz = SZ.Active("pz")
+  if pz then
+    p.pzNow:SetText("Mo' c'è " .. (all[pz.x.g] and Colored(all[pz.x.g]) or "?") .. " (" .. (MetricTitle(pz.x.m) or "?") .. "), foto de "
+      .. (all[pz.g] and Colored(all[pz.g]) or "?") .. ": libero tra " .. Left(pz.at + SZ.HOLD.pz - now) .. ".")
+  else
+    p.pzNow:SetText(GREY .. "Er paparazzo è libero.|r")
+  end
+  local who = form.who and all[form.who]
+  p.pzWho:SetText(who and Short(who) or "Scegli")
+  p.pzWhat:SetText(MetricTitle(form.what) or "Scegli")
+  ns.Home.FillPhoto(p.photo, who and { g = form.who, m = form.what } or nil, 600)
+end

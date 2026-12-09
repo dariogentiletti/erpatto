@@ -340,6 +340,30 @@ local function Box(parent, w, h)
   return b
 end
 
+-- a box of two sizes (the Baretto, when er cartellone or er paparazzo take its top): the marble of the small one,
+-- and the rest of the big one in pieces of the same plane shown only when big. b:SetBig(on)
+local function Box2(parent, w0, h0, w1, h1)
+  local b = CreateFrame("Frame", nil, parent)
+  b:SetSize(w1, h1)
+  local solid = b:CreateTexture(nil, "BACKGROUND", nil, -8)
+  solid:SetColorTexture(0.05, 0.05, 0.05, 1)
+  solid:SetPoint("TOPLEFT", 4, -4)
+  solid:SetPoint("BOTTOMRIGHT", -4, 4)
+  MarbleTiles(b, 5, 5, w0 - 10, h0 - 10)
+  local extra = {}
+  -- (the same plane as the small one's, from the same corner: the pattern runs on)
+  if w1 > w0 then MarblePlane(b, 5, 5, w0 - 5, 5, w1 - w0, h1 - 10, nil, nil, extra) end
+  if h1 > h0 then MarblePlane(b, 5, 5, 5, h0 - 5, w0 - 10, h1 - h0, nil, nil, extra) end
+  b.rails = SlotBorder(b, nil, nil, w1, h1)
+  function b:SetBig(on)
+    self:SetSize(on and w1 or w0, on and h1 or h0)
+    for _, t in ipairs(extra) do t:SetShown(on and true or false) end
+  end
+  function b:SetBorderColor(r, g, bl) for _, t in pairs(self.rails) do t:SetVertexColor(r, g, bl) end end
+  b:SetBig(true)
+  return b
+end
+
 -- the scroll bar as in vanilla: gold arrows in their square buttons, the round knob, the thin double rail behind
 -- (UIPanelScrollFrameTemplate drawn again with the old files, whatever the client puts in it)
 local function VanillaScroll(scroll)
@@ -2121,7 +2145,7 @@ function UI.FitScroll(scroll, contentH, viewH)
   if not need and scroll.SetVerticalScroll then scroll:SetVerticalScroll(0) end
 end
 
-UI.H = { MarbleTiles = MarbleTiles, RedButton = RedButton, CloseX = CloseX, Dropdown = Dropdown, FitScroll = UI.FitScroll, Stone = Stone, Chrome = Chrome, DialogHeader = DialogHeader, Marble = Marble, VanillaScroll = VanillaScroll, Border = Border, MEDIA = MEDIA, Radio = Radio, BarColor = BarColor, Input = Input, Label = Label, TopTab = TopTab, Box = Box, Text = Text, Btn = Btn, Tip = Tip, HideTip = HideTip, Colored = Colored, StateText = StateText,
+UI.H = { Box2 = Box2, MarbleTiles = MarbleTiles, RedButton = RedButton, CloseX = CloseX, Dropdown = Dropdown, FitScroll = UI.FitScroll, Stone = Stone, Chrome = Chrome, DialogHeader = DialogHeader, Marble = Marble, VanillaScroll = VanillaScroll, Border = Border, MEDIA = MEDIA, Radio = Radio, BarColor = BarColor, Input = Input, Label = Label, TopTab = TopTab, Box = Box, Text = Text, Btn = Btn, Tip = Tip, HideTip = HideTip, Colored = Colored, StateText = StateText,
   Position = Position, CapBar = CapBar, NewView = NewView, StatOf = StatOf, Online = Online, Safe = Safe, ClassHex = ClassHex }
 function UI.IsShown(key) return f and f:IsShown() and current == key end
 

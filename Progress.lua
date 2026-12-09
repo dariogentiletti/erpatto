@@ -1006,3 +1006,41 @@ function UI.ShowProgress(which)
   page = which or page
   UI.Show("progresso")
 end
+
+-- er paparazzo (Sfizi.lua): every number of the Classifiche and the Chicche, the same as the cards show it
+ns.Progress = ns.Progress or {}
+local photo
+function ns.Progress.PhotoMetrics()
+  if photo then return photo end
+  photo = {}
+  local seen = {}
+  for _, list in ipairs({ METRICS, ADV }) do
+    for _, mt in ipairs(list) do
+      if not mt.rows and not seen[mt.key] then seen[mt.key] = true photo[#photo + 1] = mt end
+    end
+  end
+  return photo
+end
+-- for one member: { title, text, place (among the patto, as the card ranks), of, week (this week's, nil for the
+-- fixed ones) }
+function ns.Progress.PhotoOf(key, m)
+  if not m then return nil end
+  local mt
+  for _, x in ipairs(ns.Progress.PhotoMetrics()) do if x.key == key then mt = x end end
+  if not mt then return nil end
+  local keep = mode
+  mode = "t"
+  local ok, out = pcall(function()
+    local o = { title = mt.title, text = TextOf(mt, m), value = Value(mt, m) }
+    local sorted = Sorted(mt, UI.Members())
+    o.of = #sorted
+    for i, x in ipairs(sorted) do if x.guid == m.guid then o.place = i end end
+    if not mt.fixed then
+      mode = "w"
+      o.week = TextOf(mt, m)
+    end
+    return o
+  end)
+  mode = keep
+  return ok and out or nil
+end

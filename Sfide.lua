@@ -3404,7 +3404,9 @@ local function Choose(anchor, items, onPick)
   chooser:SetFrameLevel(100)
   chooser.anchor = anchor
   for _, r in ipairs(chooser.rows) do r:Hide() end
-  local shown = math.min(20, #items)
+  -- more than twenty: two columns
+  local shown = math.min(40, #items)
+  local per = shown > 20 and math.ceil(shown / 2) or shown
   for i = 1, shown do
     local r = chooser.rows[i]
     if not r then
@@ -3421,11 +3423,11 @@ local function Choose(anchor, items, onPick)
     r.value = items[i][1]
     r.text:SetText(items[i][2])
     r:ClearAllPoints()
-    r:SetPoint("TOPLEFT", 16, -16 - (i - 1) * 16)
+    r:SetPoint("TOPLEFT", 16 + math.floor((i - 1) / per) * 176, -16 - ((i - 1) % per) * 16)
     r:Show()
   end
   chooser.onPick = onPick
-  chooser:SetSize(202, 32 + shown * 16)
+  chooser:SetSize(202 + (shown > per and 176 or 0), 32 + per * 16)
   chooser:ClearAllPoints()
   chooser:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
   chooser:Show()

@@ -6,6 +6,7 @@
 --              the stake, Punta. Your bet stays marked with what it pays
 --   Sfide      le sfide, le taje e le gufate
 --   Scontrini  every piotta in and out
+--   Sfizi      er jukebox, er cartellone, er paparazzo (Sfizi.lua)
 -- Top right: your piotte. And the window that closes a week (a vanilla dialog box) instead of lines in the chat.
 local ADDON, ns = ...
 local U, M, P, C, T, UI = ns.U, ns.M, ns.P, ns.C, ns.T, ns.UI
@@ -33,6 +34,9 @@ local function Say(ok, msg, good)
   local w = view.purse and view.purse.GetStringWidth and view.purse:GetStringWidth() or 60
   view.status:ClearAllPoints()
   view.status:SetPoint("RIGHT", view.coin, "LEFT", -(tonumber(w) or 60) - 18, 0)
+  local tabsEnd = view.tabSfizi and view.tabSfizi.GetRight and tonumber((view.tabSfizi:GetRight()))
+  local coinAt = view.coin.GetLeft and tonumber((view.coin:GetLeft()))
+  if tabsEnd and coinAt then view.status:SetWidth(math.max(120, coinAt - (tonumber(w) or 60) - 18 - tabsEnd - 8)) end
 end
 local function Sound(kit, fallback)
   if not (PlaySound and ns.db and ns.db.opts.toastSound ~= false) then return end
@@ -457,6 +461,8 @@ local function Build()
   v.tabSfide:SetPoint("LEFT", v.tabSch, "RIGHT", 2, 0)
   v.tabConti = H.TopTab(v, "Scontrini", function() page = "conti" end)
   v.tabConti:SetPoint("LEFT", v.tabSfide, "RIGHT", 2, 0)
+  v.tabSfizi = H.TopTab(v, "Sfizi", function() page = "sfizi" end)
+  v.tabSfizi:SetPoint("LEFT", v.tabConti, "RIGHT", 2, 0)
   -- my piotte, top right
   local purse = CreateFrame("Frame", nil, v)
   purse:SetSize(200, 24)
@@ -476,6 +482,7 @@ local function Build()
   BuildRicchi(v)
   ns.Sfide.BuildPage(v)
   BuildConti(v)
+  ns.Sfizi.BuildPage(v)
 end
 
 ----------------------------------------------------------------------
@@ -737,7 +744,9 @@ local function Refresh(v)
   v.tabRich:SetSelected(page == "ricchi")
   v.tabSfide:SetSelected(page == "sfide")
   v.tabConti:SetSelected(page == "conti")
+  v.tabSfizi:SetSelected(page == "sfizi")
   v.conti:SetShown(page == "conti")
+  v.sfizi:SetShown(page == "sfizi")
   v.tomb:SetShown(page == "tombola")
   v.sch:SetShown(page == "schedina")
   v.ricchi:SetShown(page == "ricchi")
@@ -746,6 +755,7 @@ local function Refresh(v)
   elseif page == "schedina" then RefreshSchedina(v, wk, me, list, testing, byGuid)
   elseif page == "sfide" then ns.Sfide.RefreshPage(v)
   elseif page == "conti" then RefreshConti(v, list, byGuid)
+  elseif page == "sfizi" then ns.Sfizi.RefreshPage(v)
   else RefreshRicchi(v, wk, list) end
 end
 

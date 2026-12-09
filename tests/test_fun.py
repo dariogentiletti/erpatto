@@ -1625,6 +1625,98 @@ check(len(rows_on) > 40 and (bar is None or bar.shown), 'the Scontrini: every li
 book.sfo = sfo_was
 TBl.Update(); secs(5)
 
+# ---- li sfizi: er jukebox, er cartellone, er paparazzo
+SZ = A.ns.Sfizi
+def R(x): return x if isinstance(x, tuple) else (x, None)
+def rich(c, n):
+    # (the balance shows no less than zero: step until it's right)
+    b = c.ns.Tombola.Book()
+    for _ in range(4):
+        if c.ns.Tombola.Balance() == n: break
+        b.carry = (b.carry or 0) + n - c.ns.Tombola.Balance() + (1000 if c.ns.Tombola.Balance() == 0 else 0)
+for c in (A, B, C): rich(c, 400)
+secs(70)
+# er jukebox: 50 piotte, everybody playing hears it, one every ten minutes in the whole patto
+nS = len(list(B.g.SOUNDS.values()))
+balA = A.ns.Tombola.Balance()
+ok = R(SZ.Jukebox('corona'))[0]
+check(ok is True and A.ns.Tombola.Balance() == balA - 50, 'er jukebox: Corona, 50 piotte (%s)' % (balA - A.ns.Tombola.Balance()))
+check(any('corona20' in str(x) for x in A.g.SOUNDS.values()), 'it plays for me')
+secs(3)
+heard = [str(x) for x in list(B.g.SOUNDS.values())[nS:]]
+check(any('corona20' in x for x in heard) and any('Er jukebox' in str(l) and 'Corona' in str(l) for l in B.g.CHAT.values()),
+      'Pietro hears it too, with a line in the chat (%s)' % heard)
+okB, whyB = R(B.ns.Sfizi.Jukebox('dipiu'))
+check(okB is False and 'tra 10 min' in str(whyB), 'Pietro right after: wait (%s)' % whyB)
+check(any(str(x.k) == 'jb' and 'Corona' in str(A.ns.Tombola.LedgerText(x)) for x in A.ns.Tombola.Ledger().values()), 'in the scontrini: Er jukebox: «Corona»')
+secs(601)
+nS = len(list(A.g.SOUNDS.values()))
+okB, whyB = R(B.ns.Sfizi.Jukebox('d:matto'))
+secs(3)
+check(okB is True and any('livello' in str(x) and 'matto' in str(x) for x in list(A.g.SOUNDS.values())[nS:]), 'ten minutes later Pietro puts er ding de Er Matto: Dario hears it')
+# a song that comes late (a record arriving minutes after) isn't played
+nS = len(list(B.g.SOUNDS.values()))
+B.ns.state.members['Player-1-ZZ1'].sz = B.lua.table_from([B.lua.table_from({'k': 'jb', 'at': int(T[0]) - 300, 's': 'k3'})])
+B.ns.Sfizi.Check()
+check(not any('k3_' in str(x) for x in list(B.g.SOUNDS.values())[nS:]), 'a song five minutes old, come late: not played')
+B.ns.state.members['Player-1-ZZ1'].sz = None
+secs(601)
+# two at the same moment: the second gets his piotte back
+balA, balB = A.ns.Tombola.Balance(), B.ns.Tombola.Balance()
+okA = R(SZ.Jukebox('k1'))[0]; okB = R(B.ns.Sfizi.Jukebox('k2'))[0]
+check(okA is True and okB is True, 'two at the same moment, before they know of each other: both paid')
+secs(5)
+check(A.ns.Tombola.Balance() == balA - 50 and B.ns.Tombola.Balance() == balB, 'the second (Pietro) gets his 50 back (%d / %d)' % (balA - A.ns.Tombola.Balance(), balB - B.ns.Tombola.Balance()))
+check(any(str(x.k) == 'jb' and 'ridate' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), "his line says so: ridate, er posto era già preso")
+check(not any(str(x.k) == 'jb' and str(x.s) == 'k2' for x in (B.rec().sz or {}).values()), 'and it leaves his record')
+
+# er cartellone: 50 piotte, big at the top of the Baretto for a day; the boxes under it move down
+okC, whyC = R(SZ.Cartellone('x' * 61))
+check(okC is False and '60' in str(whyC), 'more than 60 letters: no (%s)' % whyC)
+check(R(SZ.Cartellone('   '))[0] is False, 'nothing written: no')
+ok = R(SZ.Cartellone("Er Pietro è 'n pollo!"))[0]
+secs(3)
+B.ns.UI.Show('casa'); B.ns.UI.Refresh()
+hv = B.ns.UI._views.casa
+check(ok is True and hv.cbBox.shown and "Er Pietro è 'n pollo!" in str(hv.cbText.text) and 'Dario' in str(hv.cbBy.text) and 'ancora 24 h' in str(hv.cbBy.text),
+      "Pietro's Baretto: Dario's line on top (%s / %s)" % (hv.cbText.text, hv.cbBy.text))
+pts = hv.capBox.points if hasattr(hv.capBox, 'points') else None
+check(int(hv.newsFit) == 2 and int(hv.weekFit) == 5, 'the boxes under it: fewer lines (%s news, %s week)' % (hv.newsFit, hv.weekFit))
+check(any('attaccato er cartellone' in n for n in B.news()), 'and the news says so')
+okB, whyB = R(B.ns.Sfizi.Cartellone('Mo tocca a me'))
+check(okB is False and 'nun se pò coprì' in str(whyB), 'Pietro covers it within the hour: no (%s)' % whyB)
+secs(3601)
+okB, whyB = R(B.ns.Sfizi.Cartellone('Mo tocca a me'))
+secs(3); A.ns.UI.Show('casa'); A.ns.UI.Refresh()
+hA = A.ns.UI._views.casa
+check(okB is True and 'Mo tocca a me' in str(hA.cbText.text) and 'Pietro' in str(hA.cbBy.text), 'an hour later Pietro covers it: on Dario\'s Baretto too')
+
+# er paparazzo: 100 piotte, a member and one of his numbers in the Baretto for a day; one at a time
+balB = B.ns.Tombola.Balance()
+okP, whyP = R(B.ns.Sfizi.Paparazzo('Player-1-CCC', 'em'))
+secs(3); A.ns.UI.Refresh()
+check(okP is True and B.ns.Tombola.Balance() == balB - 100 and hA.pzBox.shown and 'Paparazzato' in str(hA.photo.name.text) and 'Gina' in str(hA.photo.name.text)
+      and 'Morti ridicole' in str(hA.photo.metric.text) and 'Pietro' in str(hA.photo.line.text),
+      "Pietro paparazza Gina's morti ridicole: Dario sees it (%s / %s / %s)" % (hA.photo.name.text, hA.photo.metric.text, hA.photo.line.text))
+check(hA.cbBox.shown and hA.pzBox.shown, 'er cartellone and er paparazzo side by side')
+okP2, whyP2 = R(SZ.Paparazzo('Player-1-BBB', 'fi'))
+check(okP2 is False and 'sta già su' in str(whyP2), 'another one while it\'s up: no (%s)' % whyP2)
+check(any('paparazzato' in n and 'Morti ridicole' in n for n in A.news()), 'the news: Pietro ha paparazzato Gina')
+okP3, whyP3 = R(SZ.Paparazzo('Player-1-AAA', 'nope'))
+check(okP3 is False, 'a number that isn\'t there: no')
+# the page
+A.ns.Botteghino.Show('sfizi'); A.ns.UI.Refresh()
+bv = A.ns.UI._views.botteghino
+check(bv.sfizi.shown and 'Pietro' in str(bv.sfizi.cbNow.text) and 'Gina' in str(bv.sfizi.pzNow.text) and 'Pietro' in str(bv.sfizi.pzNow.text), 'the Sfizi page: what\'s up now (%s)' % bv.sfizi.pzNow.text)
+bv.sfizi.song.GetScript(bv.sfizi.song, 'OnClick')(bv.sfizi.song)
+ch = A.g.ErPattoChoose
+check(ch.shown and int(ch.w) > 202, 'the songs (more than twenty): the list in two columns')
+ch.Hide(ch)
+# a day later: all gone, the Baretto as before
+secs(86400 + 60)
+A.ns.UI.Show('casa'); A.ns.UI.Refresh()
+check(not hA.cbBox.shown and not hA.pzBox.shown and int(hA.newsFit) == 7 and int(hA.weekFit) == 9, 'a day later: the top is free, the boxes as before')
+
 bad = [e for c in clients for e in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:4]))
 unk = dict(A.g.UNKNOWN)

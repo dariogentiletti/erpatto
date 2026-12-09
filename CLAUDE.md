@@ -44,7 +44,8 @@ Never:
   (the photo the user gave, 2048 x 1024 in two halves, the sides its own edge colours blurred) in Media/linguaccia)
 - flat colour fills or tints for highlights (`SetColorTexture` with yellow, gradient bands, gold lines)
 - Large/Huge fonts for headings (only the cap number, and the crown's title on the Baretto as the user asked, may be
-  GameFontNormalLarge; la linguaccia's big letters, 40 and 24 points, as the user asked)
+  GameFontNormalLarge, and so may er paparazzo's line with the name, like the crown's; la linguaccia's big letters,
+  40 and 24 points, and er cartellone's, 26 down to 15 to fit, as the user asked)
 - card grids with big empty boxes, modern scroll bars, emblems or logos
 - explanatory text: no "passa er mouse", "clicca qui", descriptions of what a page is; put details in tooltips.
   A dialog says what happens and, in one line, what is at stake (e.g. the punishment), never a tutorial
@@ -57,7 +58,7 @@ The Diario page (Progress.lua) is the reference: boxes with a GameFontNormal tit
   pegno. Its list lives in Progresso, Cimitero ("A la gogna"); its rules in the "i" of Progresso. The one exception,
   as the user asked: the crown (Er Re de la gogna, a week, shown on the Baretto) pays 100 piotte for a defence.
 - Er Botteghino is everything with piotte: tombola, schedina, sfide (weekly, piotte only, no pegno), taje, gufate,
-  bets on duels.
+  bets on duels, li sfizi (er jukebox, er cartellone and er paparazzo, shown at the top of the Baretto).
 
 ## Text
 Addon text in Romanesco; game names (zones, items, professions) in English as the client writes them.

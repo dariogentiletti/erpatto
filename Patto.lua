@@ -347,6 +347,18 @@ function P.CleanMember(r)
     if not (Str(x.id, 40) and Str(x.to, 60) and n and Num(x.at, 0, 4e9)) then return nil end
     return { id = Str(x.id, 40), to = Str(x.to, 60), n = math.floor(n), at = Num(x.at, 0, 4e9) }
   end)
+  -- li sfizi bought (Sfizi.lua): a song on the jukebox, er cartellone, er paparazzo on a member with a number
+  local SZK = { jb = true, cb = true, pz = true }
+  c.sz = List(r.sz, 8, function(x)
+    if not (SZK[x.k] and Num(x.at, 0, 4e9)) then return nil end
+    local o = { k = x.k, at = math.floor(Num(x.at, 0, 4e9)) }
+    if x.k == "jb" then o.s = Str(x.s, 16) if not o.s then return nil end end
+    if x.k == "cb" then o.t = Plain(x.t, 140) if not o.t then return nil end end
+    if x.k == "pz" then o.g, o.m = Str(x.g, 60), Str(x.m, 8) if not (o.g and o.m) then return nil end end
+    return o
+  end)
+  -- (none: no field, so a record that never bought one is the same as before)
+  if #c.sz == 0 then c.sz = nil end
   -- the gufate on him he lived through, said at the end of the five minutes
   c.gz = List(r.gz, 4, function(x)
     if not (Str(x.id, 40) and Num(x.at, 0, 4e9)) then return nil end
@@ -997,7 +1009,7 @@ P.PIECES = {
   { "e", { "ev" } },                                           -- the caciare put up
   { "y", { "eb", "er" } },                                     -- bets on them, how they went
   { "g", { "gd", "gp" } },                                     -- er duello a la gogna, the pegni
-  { "s", { "sf", "sk", "tg", "gf", "pp", "gz" } },             -- sfide, answers, taje, gufate (and lived through), piotte passate
+  { "s", { "sf", "sk", "tg", "gf", "pp", "gz", "sz" } },       -- sfide, answers, taje, gufate (and lived through), piotte passate, sfizi
   { "w", { "stats.w" } },                                      -- the counters of the weeks
   { "v", { "vt", "vp", "pts" } },                              -- la schedina
   { "c", { "rip" } },                                          -- er cimitero
