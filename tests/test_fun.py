@@ -1746,7 +1746,7 @@ bv.sfizi.song.GetScript(bv.sfizi.song, 'OnClick')(bv.sfizi.song)
 ch = A.g.ErPattoChoose
 check(ch.shown and int(ch.w) > 202, 'the songs (more than twenty): the list in two columns')
 ch.Hide(ch)
-# er padrone: 150 piotte; for a day whoever of the patto is near him shouts in /6, in capitals, once a minute
+# er padrone: 150 piotte; for a day whoever of the patto is near him says it in /say, in capitals, once a minute
 rich(B, 400)
 okD, whyD = R(B.ns.Sfizi.Padrone())
 secs(3)
@@ -1765,15 +1765,22 @@ SZ.Serve()
 kf = A.g.ErPattoSchiavo
 check(kf is not None and kf._prop is True and kf._kb is True and not sent, 'Pietro near: the line waits for my next key (the frame passes keys on)')
 kf.scripts.OnKeyDown(kf, 'W')
-check(sent == [("SO' LO SCHIAVO DE PIETRO!", 'CHANNEL', 6)] and kf._kb is False, 'a key: in /6, all in capitals; the frame lets the keys go (%s)' % sent)
+check(sent == [("SO' LO SCHIAVO DE PIETRO!", 'SAY', None)] and kf._kb is False, 'a key: in /say, all in capitals; the frame lets the keys go (%s)' % sent)
 SZ.Serve()
 check(kf._kb is False, 'not again before a minute')
 secs(61); SZ.Serve(); kf.scripts.OnKeyDown(kf, 'W')
 check(len(sent) == 2, 'a minute later, again')
+# the /say refused: an emote
+def refuse_say(text, kind, lang=None, target=None):
+    if str(kind) == 'SAY': raise Exception('blocked')
+    sent.append((str(text), str(kind), target))
+A.g.C_ChatInfo.SendChatMessage = refuse_say
+secs(61); SZ.Serve(); kf.scripts.OnKeyDown(kf, 'W')
+check(sent[-1][1] == 'EMOTE' and 'SO\' LO SCHIAVO DE PIETRO!' in sent[-1][0], 'no /say: the emote (%s)' % (sent[-1],))
 A.g.CheckInteractDistance = lambda u, n: False
 A.g.UNITS['target'] = None
 secs(61); SZ.Serve()
-check(kf._kb is False and len(sent) == 2, 'Pietro far away: nothing')
+check(kf._kb is False and len(sent) == 3, 'Pietro far away: nothing')
 okSelf = B.ns.Sfizi.Serve()
 check(B.g.ErPattoSchiavo is None, 'er padrone himself shouts nothing')
 check(any(str(x.k) == 'pd' and 'padrone' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), 'in his scontrini: Er padrone')

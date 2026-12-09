@@ -4,8 +4,8 @@
 --     but not in its first hour
 --   Er paparazzo (100): a member and one of his numbers (Classifiche, Chicche) in a section of the Baretto for a day;
 --     one at a time
---   Er padrone (150): for a day, every friend near him shouts in /6, in capitals, that he's his slave, once a
---     minute; one at a time
+--   Er padrone (150): for a day, every friend near him says out loud (/say), in capitals, that he's his slave, once
+--     a minute; one at a time
 -- A purchase goes in the buyer's record (sz, with the urgent pieces); everybody puts all of them in the same order,
 -- by time: one that came while the place was taken (two bought at the same moment) doesn't count, and its buyer
 -- gets the piotte back. Cost: a walk over everybody's last purchases (8 each at most) when the Baretto or the page
@@ -276,12 +276,12 @@ function SZ.Paparazzo(guid, key)
 end
 
 ----------------------------------------------------------------------
--- er padrone: for a day, whoever of the patto is near him (on screen, 30 yards) shouts once a minute in /6, all in
--- capitals, "SO' LO SCHIAVO DER CANARO!". The game lets an addon write in a channel only on a key the player
--- presses, so the line waits for his next key (he's playing: a moment); a frame takes the keys only while a line
--- waits, and lets every one go on to the game. Cost: a look once a minute at where he is
+-- er padrone: for a day, whoever of the patto is near him (on screen, 30 yards) says once a minute in /say (as the
+-- user asked: never a channel), all in capitals, "SO' LO SCHIAVO DER CANARO!"; if the game won't take the /say, an
+-- /emote. The game lets an addon say or emote only on a key the player presses, so the line waits for his next key
+-- (he's playing: a moment); a frame takes the keys only while a line waits, and lets every one go on to the game.
+-- Cost: a look once a minute at where he is
 ----------------------------------------------------------------------
-SZ.SLAVE_CHANNEL = 6
 SZ.SLAVE_YARDS = 30
 SZ.SLAVE_EVERY = 60
 function SZ.Padrone()
@@ -313,13 +313,10 @@ end
 local pending, keys, saidAt = nil, nil, 0
 local function SendNow(text)
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  local id = GetChannelName and GetChannelName(SZ.SLAVE_CHANNEL)
-  if send and tonumber(id) and tonumber(id) > 0 then
-    if pcall(send, text, "CHANNEL", nil, SZ.SLAVE_CHANNEL) then return true end
-  end
-  -- no /6 here: the line in the emote, for who's around
-  if send then return pcall(send, "strilla: \"" .. text .. "\"", "EMOTE") end
-  return false
+  if not send then return false end
+  if pcall(send, text, "SAY") then return true end
+  -- the /say refused: the line as an emote, for who's around
+  return pcall(send, "strilla: \"" .. text .. "\"", "EMOTE")
 end
 SZ.SendNow = SendNow
 local function OnKey()
@@ -514,7 +511,7 @@ function SZ.BuildPage(v)
   if p.pdNow.SetWordWrap then p.pdNow:SetWordWrap(false) end
   p.pdGo = H.Btn(d, "Fatte servì", 110, function()
     local ok, msg = SZ.Padrone()
-    PageSay(ok, msg, "Mo' sei er padrone: chi te sta vicino strilla in /6.")
+    PageSay(ok, msg, "Mo' sei er padrone: chi te sta vicino lo strilla.")
   end, 22)
   p.pdGo:SetPoint("BOTTOMRIGHT", -12, 9)
 end
