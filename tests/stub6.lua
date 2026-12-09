@@ -32,3 +32,10 @@ do
   WMx.SetAlpha = function(self, a) self._alpha = a end
   WMx.EnableMouse = function(self, e) self._mouse = e end
 end
+-- the keys (er padrone's slaves): passing keys on, taking them
+do
+  local WMx = getmetatable(UIParent)
+  WMx.SetPropagateKeyboardInput = function(self, v) self._prop = v end
+  WMx.GetPropagateKeyboardInput = function(self) return self._prop end
+  WMx.EnableKeyboard = function(self, v) self._kb = v end
+end

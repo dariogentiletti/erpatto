@@ -1223,6 +1223,13 @@ local function SayWhere()
   if anyone then pcall(ns.C.Send, "X", { t = "pos", i = p.i, x = math.floor(p.x + 0.5), y = math.floor(p.y + 0.5) }) end
 end
 T.SayWhere = SayWhere
+-- how many yards from me a friend is, by what he last said of where he was (nil: not known, or too old)
+function T.Distance(guid)
+  local p, h = posOf[guid], Here()
+  if not (p and h and p.i == h.i and GetTime() - p.at <= T.POS_FOR) then return nil end
+  local dx, dy = p.x - h.x, p.y - h.y
+  return math.sqrt(dx * dx + dy * dy)
+end
 local function GroupedWithPatto()
   if not (IsInGroup and UnitName) then return false, 0, 0 end
   local ok, grouped = pcall(IsInGroup)

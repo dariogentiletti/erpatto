@@ -561,10 +561,11 @@ function TB.LedgerText(x)
   if k == "pa" then return "Passate a " .. Who(x.o) end
   if k == "cd" then return "Corona difesa da " .. Who(x.o) end
   if k == "li" then return "Linguaccia der Giampaolo levata" .. (x.w and (" (cap " .. tostring(x.w) .. ")") or "") end
-  if k == "jb" or k == "cb" or k == "pz" then
+  if k == "jb" or k == "cb" or k == "pz" or k == "pd" then
     local back = (x.g or 0) > 0 and (x.g or 0) >= (x.s or 0) and ", ridate: er posto era già preso" or ""
     if k == "jb" then return "Er jukebox: " .. (ns.Sfizi and ns.Sfizi.SongName(x.o) or "'na canzone") .. back end
     if k == "cb" then return "Er cartellone" .. back end
+    if k == "pd" then return "Er padrone" .. back end
     return "Er paparazzo su " .. Who(x.o) .. back
   end
   if k == "pr" then return x.o and ("Passate da " .. Who(x.o)) or "Passate da l'amici (le più vecchie)" end

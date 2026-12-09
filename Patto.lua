@@ -348,7 +348,7 @@ function P.CleanMember(r)
     return { id = Str(x.id, 40), to = Str(x.to, 60), n = math.floor(n), at = Num(x.at, 0, 4e9) }
   end)
   -- li sfizi bought (Sfizi.lua): a song on the jukebox, er cartellone, er paparazzo on a member with a number
-  local SZK = { jb = true, cb = true, pz = true }
+  local SZK = { jb = true, cb = true, pz = true, pd = true }
   c.sz = List(r.sz, 8, function(x)
     if not (SZK[x.k] and Num(x.at, 0, 4e9)) then return nil end
     local o = { k = x.k, at = math.floor(Num(x.at, 0, 4e9)) }

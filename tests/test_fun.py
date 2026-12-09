@@ -840,6 +840,27 @@ check('Gina' in str(hv.crownName.text) and 'Scade tra' in str(hv.crownLine.text)
       and 'Pollo:|r |cffff40401' in str(hv.crownStats.text) and str(hv.crownTitle.text) == 'Re de la gogna',
       'the Baretto: Re de la gogna, the king, his challengers beaten, the piotte, his pollo (%s / %s / %s)' % (hv.crownName.text, hv.crownLine.text, hv.crownStats.text))
 check(hv.crownOn.shown and (hv.crownModel.shown or hv.crownIcon.shown), "the king's face in the slot (his model, or his class), the little crown on his head")
+# the crown on the king's nameplate: small, above his name; nobody else's
+plates = {}
+def mkplate(unit):
+    pl = A.lua.eval('function() local p = CreateFrame("Frame") p.UnitFrame = CreateFrame("Frame", nil, p) p.UnitFrame.name = p.UnitFrame:CreateFontString() p.UnitFrame.name:Show() return p end')()
+    pl.namePlateUnitToken = unit
+    plates[unit] = pl
+    return pl
+A.g.UNITS['nameplate1'] = A.lua.table_from({'guid': 'Player-1-CCC', 'name': 'Gina'})
+A.g.UNITS['nameplate2'] = A.lua.table_from({'guid': 'Player-1-BBB', 'name': 'Pietro'})
+mkplate('nameplate1'); mkplate('nameplate2')
+A.g.C_NamePlate = A.lua.table_from({
+    'GetNamePlateForUnit': lambda u: plates.get(u),
+    'GetNamePlates': lambda *a: A.lua.table_from(list(plates.values())),
+})
+A.g.FIRE('NAME_PLATE_UNIT_ADDED', 'nameplate1'); A.g.FIRE('NAME_PLATE_UNIT_ADDED', 'nameplate2')
+c1, c2 = S.PlateCrownOf(plates['nameplate1']), S.PlateCrownOf(plates['nameplate2'])
+check(c1 is not None and c1.shown and 'LeaderIcon' in str(c1.t.tex) and int(c1.w) == 16 and (c2 is None or not c2.shown),
+      "Gina's nameplate: the little crown, 16, above her name; Pietro's none")
+A.g.FIRE('NAME_PLATE_UNIT_REMOVED', 'nameplate1')
+check(not c1.shown, 'her plate goes: the crown with it')
+A.g.C_NamePlate = None
 # a week later the crown is gone; the next one to win a gogna takes it, whoever beats him takes it from him
 for k, x in list(A.ns.db.crowns[code].items()): x.at = x.at - 8 * 86400
 S.Update()
@@ -1720,11 +1741,42 @@ check(okP3 is False, 'a number that isn\'t there: no')
 # the page
 A.ns.Botteghino.Show('sfizi'); A.ns.UI.Refresh()
 bv = A.ns.UI._views.botteghino
-check(bv.sfizi.shown and 'Pietro' in str(bv.sfizi.cbNow.text) and 'Gina' in str(bv.sfizi.pzNow.text) and 'Pietro' in str(bv.sfizi.pzNow.text), 'the Sfizi page: what\'s up now (%s)' % bv.sfizi.pzNow.text)
+check(bv.sfizi.shown and 'Pietro' in str(bv.sfizi.cbNow.text) and 'Gina' in str(bv.sfizi.pzNow.text) and 'Pietro' in str(bv.sfizi.pzNow.text) and 'Nessun padrone' in str(bv.sfizi.pdNow.text), 'the Sfizi page: what\'s up now (%s)' % bv.sfizi.pzNow.text)
 bv.sfizi.song.GetScript(bv.sfizi.song, 'OnClick')(bv.sfizi.song)
 ch = A.g.ErPattoChoose
 check(ch.shown and int(ch.w) > 202, 'the songs (more than twenty): the list in two columns')
 ch.Hide(ch)
+# er padrone: 150 piotte; for a day whoever of the patto is near him shouts in /6, in capitals, once a minute
+rich(B, 400)
+okD, whyD = R(B.ns.Sfizi.Padrone())
+secs(3)
+check(okD is True and str(SZ.Active('pd').g) == 'Player-1-BBB', 'Pietro se fa padrone (%s)' % whyD)
+okD2, whyD2 = R(SZ.Padrone())
+check(okD2 is False and 'già padrone' in str(whyD2), 'one at a time (%s)' % whyD2)
+check(str(SZ.SlaveLine(A.ns.state.members['Player-1-BBB'])) == "SO' LO SCHIAVO DE PIETRO!" and str(SZ.SlaveLine(A.lua.table_from({'name': 'Er Canaro'}))) == "SO' LO SCHIAVO DER CANARO!",
+      'the line: SO\' LO SCHIAVO DER CANARO! (Er + de = der)')
+sent = []
+A.g.C_ChatInfo.SendChatMessage = lambda text, kind, lang=None, target=None: sent.append((str(text), str(kind), target))
+A.g.GetChannelName = lambda x=None: 6 if x == 6 else 0
+A.g.UNITS['target'] = A.lua.table_from({'guid': 'Player-1-BBB', 'name': 'Pietro'})
+A.g.UnitIsVisible = lambda u: True
+A.g.CheckInteractDistance = lambda u, n: True
+SZ.Serve()
+kf = A.g.ErPattoSchiavo
+check(kf is not None and kf._prop is True and kf._kb is True and not sent, 'Pietro near: the line waits for my next key (the frame passes keys on)')
+kf.scripts.OnKeyDown(kf, 'W')
+check(sent == [("SO' LO SCHIAVO DE PIETRO!", 'CHANNEL', 6)] and kf._kb is False, 'a key: in /6, all in capitals; the frame lets the keys go (%s)' % sent)
+SZ.Serve()
+check(kf._kb is False, 'not again before a minute')
+secs(61); SZ.Serve(); kf.scripts.OnKeyDown(kf, 'W')
+check(len(sent) == 2, 'a minute later, again')
+A.g.CheckInteractDistance = lambda u, n: False
+A.g.UNITS['target'] = None
+secs(61); SZ.Serve()
+check(kf._kb is False and len(sent) == 2, 'Pietro far away: nothing')
+okSelf = B.ns.Sfizi.Serve()
+check(B.g.ErPattoSchiavo is None, 'er padrone himself shouts nothing')
+check(any(str(x.k) == 'pd' and 'padrone' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), 'in his scontrini: Er padrone')
 # a day later: all gone, the Baretto as before
 secs(86400 + 60)
 A.ns.UI.Show('casa'); A.ns.UI.Refresh()

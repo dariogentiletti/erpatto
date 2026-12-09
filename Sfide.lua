@@ -699,6 +699,7 @@ local function FoldCrown(log, all)
   if r and Now() >= r.til then r = nil end
   crown = r
   champion = r and r.g or nil
+  if S.RefreshPlateCrowns then S.RefreshPlateCrowns() end
 end
 
 local function Rebuild()
@@ -768,6 +769,8 @@ local function UnitFor(name)
     if ok and n and not U.IsSecret(n) and (n == name or (not whole and n == short)) then return u end
   end
 end
+
+S.UnitFor = UnitFor
 
 local sendingGogna = false -- (set while StartTheDuel sends the request of a round a la gogna)
 -- send the game's duel request to a member (from a click: the game wants a hardware event); hint: a unit token
@@ -3639,4 +3642,75 @@ function S.RefreshPage(v)
   for i = #lines + 1, #p.lines do p.lines[i]:SetText("") p.lines[i].right:SetText("") end
   p.tajeBody:SetHeight(math.max(10, #lines * 15))
   if UI.FitScroll then UI.FitScroll(p.tajeScroll, #lines * 15, 114 - 36) end
+end
+
+----------------------------------------------------------------------
+-- the crown on the king's nameplate: whoever has Er Re de la gogna's nameplate on screen sees the group leader's
+-- little crown just above his name, small (16), never over the name or the bar. The game shows a friend's nameplate
+-- only with friendly nameplates on (Shift+V) and keeps addons off them in dungeons and raids. Cost: one guid
+-- looked at for each nameplate that comes, and the ones on screen when the crown changes hands
+----------------------------------------------------------------------
+S.PLATE_CROWN = 16
+local plateCrowns = {} -- the nameplate -> our crown on it
+local function PlateOf(unit)
+  if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit and unit) then return nil end
+  local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+  if not ok or not plate then return nil end
+  if plate.IsForbidden and plate:IsForbidden() then return nil end
+  return plate
+end
+local function GuidOf(unit)
+  local ok, g = pcall(UnitGUID, unit)
+  if not ok or g == nil or U.IsSecret(g) then return nil end
+  return g
+end
+local function PlateCrown(plate, on)
+  local c = plateCrowns[plate]
+  if not on then if c then c:Hide() end return end
+  if not c then
+    c = CreateFrame("Frame", nil, plate)
+    c:SetSize(S.PLATE_CROWN, S.PLATE_CROWN)
+    c.t = c:CreateTexture(nil, "OVERLAY")
+    c.t:SetAllPoints()
+    c.t:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
+    plateCrowns[plate] = c
+  end
+  -- just above his name when the plate shows it, otherwise above the plate
+  local uf = plate.UnitFrame
+  local name = uf and not (uf.IsForbidden and uf:IsForbidden()) and uf.name
+  local shown = name and select(2, pcall(name.IsShown, name)) == true
+  c:ClearAllPoints()
+  c:SetPoint("BOTTOM", shown and name or plate, "TOP", 0, shown and 1 or 2)
+  c:SetFrameLevel((tonumber((plate:GetFrameLevel())) or 0) + 10)
+  c:Show()
+end
+local function PlateUnit(unit)
+  local plate = PlateOf(unit)
+  if not plate then return end
+  -- (the king himself needs none on his own)
+  local king = crown and crown.g
+  PlateCrown(plate, king ~= nil and king ~= ns.recordGuid and GuidOf(unit) == king)
+end
+function S.PlateCrownOf(plate) return plateCrowns[plate] end
+function S.RefreshPlateCrowns()
+  for plate, c in pairs(plateCrowns) do c:Hide() end
+  if not (crown and C_NamePlate and C_NamePlate.GetNamePlates) then return end
+  local ok, plates = pcall(C_NamePlate.GetNamePlates)
+  if not ok or type(plates) ~= "table" then return end
+  for _, plate in ipairs(plates) do
+    local unit = plate and not (plate.IsForbidden and plate:IsForbidden()) and (plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit))
+    if unit then PlateUnit(unit) end
+  end
+end
+local plateEvents = CreateFrame and CreateFrame("Frame")
+if plateEvents then
+  pcall(plateEvents.RegisterEvent, plateEvents, "NAME_PLATE_UNIT_ADDED")
+  pcall(plateEvents.RegisterEvent, plateEvents, "NAME_PLATE_UNIT_REMOVED")
+  plateEvents:SetScript("OnEvent", function(_, event, unit)
+    if event == "NAME_PLATE_UNIT_ADDED" then pcall(PlateUnit, unit)
+    else
+      local plate = PlateOf(unit)
+      if plate then PlateCrown(plate, false) end
+    end
+  end)
 end

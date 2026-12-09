@@ -242,6 +242,7 @@ X.INFO = {
     "Er jukebox: pe' 50 piotte 'na canzone la senteno tutti quelli der patto che stanno a giocà. Una ogni 10 minuti in tutto er patto. \"Senti\" la fa sentì solo a te, gratis.",
     "Er cartellone: pe' 50 piotte 'na frase tua (60 lettere) in cima ar Baretto, grossa, pe' 'n giorno. Uno novo copre quello de prima, ma no prima de 'n'ora.",
     "Er paparazzo: pe' 100 piotte scegli uno der patto (pure te) e uno de li numeri sua de le Classifiche o de le Chicche: morti ridicole, pesci, duelli... Sta ner Baretto co' la faccia sua pe' 'n giorno, uno a la vorta.",
+    "Er padrone: pe' 150 piotte, pe' 'n giorno chi der patto te sta vicino strilla in /6, tutto maiuscolo, \"SO' LO SCHIAVO DER ...!\", una vorta ar minuto (er gioco je fa scrive ar primo tasto che preme). Uno a la vorta.",
     "Si due comprano ner stesso momento, er secondo se ripija le piotte." },
   ["botteghino:ricchi"] = { "Li compari", "Tutti, dar più ricco. Scegli uno e a destra c'hai tutto quello che je pòi fà co' le piotte tue, e quello che c'ha in ballo.",
     "Sfotti: pe' 3 piotte 'na frase su li numeri sua, scritta grossa sur su' schermo.",

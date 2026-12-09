@@ -4,6 +4,8 @@
 --     but not in its first hour
 --   Er paparazzo (100): a member and one of his numbers (Classifiche, Chicche) in a section of the Baretto for a day;
 --     one at a time
+--   Er padrone (150): for a day, every friend near him shouts in /6, in capitals, that he's his slave, once a
+--     minute; one at a time
 -- A purchase goes in the buyer's record (sz, with the urgent pieces); everybody puts all of them in the same order,
 -- by time: one that came while the place was taken (two bought at the same moment) doesn't count, and its buyer
 -- gets the piotte back. Cost: a walk over everybody's last purchases (8 each at most) when the Baretto or the page
@@ -15,10 +17,11 @@ local SZ = {}
 ns.Sfizi = SZ
 
 local GREY, GOLD = "|cff9d9d9d", "|cffffd100"
-SZ.PRICE = { jb = 50, cb = 50, pz = 100 }
+SZ.PRICE = { jb = 50, cb = 50, pz = 100, pd = 150 }
 -- how long the place stays taken (the next one waits), and how long it shows
-SZ.HOLD = { jb = 600, cb = 3600, pz = 86400 }
-SZ.LASTS = { cb = 86400, pz = 86400 }
+SZ.HOLD = { jb = 600, cb = 3600, pz = 86400, pd = 86400 }
+SZ.LASTS = { cb = 86400, pz = 86400, pd = 86400 }
+SZ.KINDS = { "jb", "cb", "pz", "pd" }
 SZ.CB_LETTERS = 60
 -- a song older than this when it gets here isn't played (who comes in later doesn't hear it)
 SZ.FRESH = 90
@@ -155,6 +158,7 @@ local function CanBuy(kind)
     local by = Members()[cur.g]
     if kind == "jb" then return false, "Er jukebox se pò rimette tra " .. Left(free - Now()) .. "." end
     if kind == "cb" then return false, "Er cartellone de " .. Short(by) .. " nun se pò coprì prima de " .. Left(free - Now()) .. "." end
+    if kind == "pd" then return false, Short(by) .. " è già padrone: tocca aspettà " .. Left(free - Now()) .. "." end
     return false, "Er paparazzo sta già su " .. Short(Members()[cur.x.g]) .. ": è libero tra " .. Left(free - Now()) .. "."
   end
   if not tb.Testing() and tb.Balance() < SZ.PRICE[kind] then
@@ -191,6 +195,7 @@ local function NewsOf(kind, e)
   local by = Members()[e.g]
   local who = by and Colored(by) or "Quarcuno"
   if kind == "cb" then return who .. " ha attaccato er cartellone." end
+  if kind == "pd" then return who .. " s'è fatto padrone: chi je sta vicino strilla che è lo schiavo sua." end
   local m = Members()[e.x.g]
   local mt
   for _, x in ipairs(ns.Progress and ns.Progress.PhotoMetrics() or {}) do if x.key == e.x.m then mt = x.title end end
@@ -199,7 +204,7 @@ end
 function SZ.Check()
   if not ns.state then return end
   local now = Now()
-  for _, kind in ipairs({ "jb", "cb", "pz" }) do
+  for _, kind in ipairs(SZ.KINDS) do
     for _, e in ipairs((SZ.Chain(kind))) do
       if not played[Key(e)] and now - e.at <= SZ.FRESH and now - e.at >= -30 then
         if kind == "jb" then Play(e)
@@ -218,7 +223,7 @@ end
 SZ.CheckJukebox = SZ.Check
 -- at login, what's in the records was already heard and told (or came too late)
 local function MarkHeard()
-  for _, kind in ipairs({ "jb", "cb", "pz" }) do
+  for _, kind in ipairs(SZ.KINDS) do
     for _, e in ipairs((SZ.Chain(kind))) do played[Key(e)] = true end
   end
 end
@@ -271,6 +276,89 @@ function SZ.Paparazzo(guid, key)
 end
 
 ----------------------------------------------------------------------
+-- er padrone: for a day, whoever of the patto is near him (on screen, 30 yards) shouts once a minute in /6, all in
+-- capitals, "SO' LO SCHIAVO DER CANARO!". The game lets an addon write in a channel only on a key the player
+-- presses, so the line waits for his next key (he's playing: a moment); a frame takes the keys only while a line
+-- waits, and lets every one go on to the game. Cost: a look once a minute at where he is
+----------------------------------------------------------------------
+SZ.SLAVE_CHANNEL = 6
+SZ.SLAVE_YARDS = 30
+SZ.SLAVE_EVERY = 60
+function SZ.Padrone()
+  local ok, why = CanBuy("pd")
+  if not ok then return false, why end
+  Pay("pd", { k = "pd", at = Now() })
+  SZ.Check()
+  return true
+end
+-- "SO' LO SCHIAVO DER CANARO!" (Er + de = der)
+function SZ.SlaveLine(m)
+  local n = Short(m)
+  local rest = n:match("^[Ee]r (.+)$")
+  return "SO' LO SCHIAVO " .. (rest and ("DER " .. rest:upper()) or ("DE " .. n:upper())) .. "!"
+end
+local function Plain(x) return x ~= nil and not U.IsSecret(x) and x end
+-- near enough to be on my screen: his unit if the game gives one (group, target, nameplate), otherwise where he
+-- said he was
+function SZ.NearMaster(m)
+  local u = ns.Sfide and ns.Sfide.UnitFor and ns.Sfide.UnitFor(m.name)
+  if u then
+    local okv, vis = pcall(UnitIsVisible, u)
+    local okd, close = pcall(CheckInteractDistance, u, 4)
+    if okv and Plain(vis) == true and okd and Plain(close) == true then return true end
+  end
+  local yd = ns.T and ns.T.Distance and ns.T.Distance(m.guid)
+  return yd ~= nil and yd <= SZ.SLAVE_YARDS
+end
+local pending, keys, saidAt = nil, nil, 0
+local function SendNow(text)
+  local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+  local id = GetChannelName and GetChannelName(SZ.SLAVE_CHANNEL)
+  if send and tonumber(id) and tonumber(id) > 0 then
+    if pcall(send, text, "CHANNEL", nil, SZ.SLAVE_CHANNEL) then return true end
+  end
+  -- no /6 here: the line in the emote, for who's around
+  if send then return pcall(send, "strilla: \"" .. text .. "\"", "EMOTE") end
+  return false
+end
+SZ.SendNow = SendNow
+local function OnKey()
+  local text = pending
+  pending = nil
+  if keys then pcall(keys.EnableKeyboard, keys, false) end
+  if text then SendNow(text) end
+end
+-- the frame that takes the next key (and passes it on): made out of a fight (the game won't set it in one)
+local function Keys()
+  if keys then return keys end
+  if not CreateFrame or (InCombatLockdown and InCombatLockdown()) then return nil end
+  local f = CreateFrame("Frame", "ErPattoSchiavo", UIParent)
+  if not (f.SetPropagateKeyboardInput and pcall(f.SetPropagateKeyboardInput, f, true)) then return nil end
+  if f.GetPropagateKeyboardInput and not f:GetPropagateKeyboardInput() then return nil end
+  pcall(f.EnableKeyboard, f, false)
+  f:SetScript("OnKeyDown", OnKey)
+  keys = f
+  return f
+end
+-- once a minute: is there a padrone, not me, and is he near?
+function SZ.Serve()
+  if not ns.state or ns.alt then return end
+  local e = SZ.Active("pd")
+  if not e or e.g == ns.recordGuid or (TB().Mine and TB().Mine(e.g)) then return end
+  local now = GetTime and GetTime() or 0
+  if now - saidAt < SZ.SLAVE_EVERY - 1 or pending then return end
+  local m = Members()[e.g]
+  if not (m and SZ.NearMaster(m)) then return end
+  local k = Keys()
+  if not k then return end
+  saidAt = now
+  pending = SZ.SlaveLine(m)
+  pcall(k.EnableKeyboard, k, true)
+end
+SZ.OnKey = OnKey
+if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(SZ.SLAVE_EVERY, function() pcall(SZ.Serve) end) end
+
+----------------------------------------------------------------------
 -- two at the same moment: the one after gets his piotte back (and it leaves his record)
 ----------------------------------------------------------------------
 function SZ.Settle()
@@ -279,7 +367,7 @@ function SZ.Settle()
   local me = ns.recordGuid
   local b = tb.Book()
   local lost = {}
-  for _, kind in ipairs({ "jb", "cb", "pz" }) do
+  for _, kind in ipairs(SZ.KINDS) do
     local _, bad = SZ.Chain(kind)
     for _, e in ipairs(bad) do if e.g == me then lost[kind .. ":" .. e.at] = true end end
   end
@@ -375,7 +463,7 @@ function SZ.BuildPage(v)
   p.jbGo:SetPoint("BOTTOMRIGHT", -12, 12)
 
   -- er cartellone
-  local b = H.Box(p, 744, 110)
+  local b = H.Box(p, 744, 100)
   b:SetPoint("TOPLEFT", 0, -130)
   Title(b, "Er cartellone", SZ.PRICE.cb)
   p.cbNow = H.Text(b, "GameFontHighlightSmall", "", 700)
@@ -394,8 +482,8 @@ function SZ.BuildPage(v)
   p.cbGo:SetPoint("BOTTOMRIGHT", -12, 12)
 
   -- er paparazzo: who, which number, and the photo as it comes out
-  local c = H.Box(p, 744, 206)
-  c:SetPoint("TOPLEFT", 0, -246)
+  local c = H.Box(p, 744, 150)
+  c:SetPoint("TOPLEFT", 0, -236)
   Title(c, "Er paparazzo", SZ.PRICE.pz)
   p.pzNow = H.Text(c, "GameFontHighlightSmall", "", 700)
   p.pzNow:SetPoint("TOPLEFT", 14, -32)
@@ -408,14 +496,27 @@ function SZ.BuildPage(v)
   p.pzWhat:SetPoint("TOPLEFT", 316, -57)
   -- the photo as it will be in the Baretto
   local shot = CreateFrame("Frame", nil, c)
-  shot:SetSize(600, 72)
-  shot:SetPoint("TOPLEFT", 0, -92)
+  shot:SetSize(600, 66)
+  shot:SetPoint("TOPLEFT", 0, -82)
   p.photo = ns.Home.BuildPhoto(shot)
   p.pzGo = H.Btn(c, "Scatta", 110, function()
     local ok, msg = SZ.Paparazzo(form.who, form.what)
     PageSay(ok, msg, "Scattata: sta ner Baretto pe' 'n giorno.")
   end, 22)
   p.pzGo:SetPoint("BOTTOMRIGHT", -12, 12)
+
+  -- er padrone
+  local d = H.Box(p, 744, 60)
+  d:SetPoint("TOPLEFT", 0, -392)
+  Title(d, "Er padrone", SZ.PRICE.pd)
+  p.pdNow = H.Text(d, "GameFontHighlightSmall", "", 580)
+  p.pdNow:SetPoint("TOPLEFT", 14, -32)
+  if p.pdNow.SetWordWrap then p.pdNow:SetWordWrap(false) end
+  p.pdGo = H.Btn(d, "Fatte servì", 110, function()
+    local ok, msg = SZ.Padrone()
+    PageSay(ok, msg, "Mo' sei er padrone: chi te sta vicino strilla in /6.")
+  end, 22)
+  p.pdGo:SetPoint("BOTTOMRIGHT", -12, 9)
 end
 
 function SZ.RefreshPage(v)
@@ -446,6 +547,13 @@ function SZ.RefreshPage(v)
       .. (all[pz.g] and Colored(all[pz.g]) or "?") .. ": libero tra " .. Left(pz.at + SZ.HOLD.pz - now) .. ".")
   else
     p.pzNow:SetText(GREY .. "Er paparazzo è libero.|r")
+  end
+  -- er padrone
+  local pd = SZ.Active("pd")
+  if pd then
+    p.pdNow:SetText("Mo' er padrone è " .. (all[pd.g] and Colored(all[pd.g]) or "?") .. ": ancora " .. Left(pd.at + SZ.LASTS.pd - now) .. ".")
+  else
+    p.pdNow:SetText(GREY .. "Nessun padrone.|r")
   end
   local who = form.who and all[form.who]
   p.pzWho:SetText(who and Short(who) or "Scegli")
