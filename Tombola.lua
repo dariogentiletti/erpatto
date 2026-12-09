@@ -1419,10 +1419,19 @@ function TB.LinguacciaPaid(cap)
   return false
 end
 -- the cap I'm over and haven't paid for, and my level (nil: no linguaccia)
+-- er capo's try (/patto linguaccia): on his screen only, as if he were two levels over his cap; "paying" just ends it
+TB.linguaTry = false
+function TB.TryLinguaccia()
+  if not (ns.IsCapo and ns.IsCapo()) then return false, "la linguaccia de prova la pò vedé solo er capo." end
+  TB.linguaTry = not TB.linguaTry
+  TB.RefreshLinguaccia()
+  return true, TB.linguaTry
+end
 function TB.Linguaccia()
   if not ns.state or ns.alt or not P.HasSettings(ns.state) then return nil end
   local rec = ns.MyRecord and ns.MyRecord()
   local st = ns.MyStatus and ns.MyStatus()
+  if TB.linguaTry and st then return st.cap, st.cap + 2, true end
   if not (rec and st) or st.lifted or not st.started then return nil end
   local lv = tonumber(rec.lv)
   if not lv or M.PlayerState(lv, st.cap) ~= "over" then return nil end
@@ -1430,8 +1439,13 @@ function TB.Linguaccia()
   return st.cap, lv
 end
 function TB.PayLinguaccia()
-  local cap = TB.Linguaccia()
+  local cap, _, try = TB.Linguaccia()
   if not cap then return false, "La linguaccia nun ce l'hai." end
+  if try then
+    TB.linguaTry = false
+    TB.RefreshLinguaccia()
+    return true, 0
+  end
   local have = TB.Balance()
   if have < TB.LINGUACCIA then return false, "C'hai " .. TB.Piotte(have) .. ": te ne mancano " .. (TB.LINGUACCIA - have) .. "." end
   local b = Book()
@@ -1506,7 +1520,7 @@ local function LinguaCover(f)
   f.big:SetWidth(tw) f.sub:SetWidth(tw) f.small:SetWidth(tw)
 end
 function TB.RefreshLinguaccia()
-  local cap, lv = TB.Linguaccia()
+  local cap, lv, try = TB.Linguaccia()
   if not cap then
     if lingua then lingua:Hide() end
     return
@@ -1520,7 +1534,7 @@ function TB.RefreshLinguaccia()
   LinguaCover(f)
   f.big:SetText("AH FURBETTO, HAI SCAVARCATO ER CAP!")
   f.sub:SetText("E mo' er Giampaolo te fa la linguaccia finché er cap nun t'aripija.")
-  f.small:SetText("Livello " .. lv .. ", er cap è " .. cap .. ". Pe' levattela prima: " .. TB.Piotte(TB.LINGUACCIA) .. ".")
+  f.small:SetText(try and "De prova: la vedi solo te. /patto linguaccia la leva." or ("Livello " .. lv .. ", er cap è " .. cap .. ". Pe' levattela prima: " .. TB.Piotte(TB.LINGUACCIA) .. "."))
   if not f:IsShown() then
     f:Show()
     if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. "giampy\\basta.ogg", "Master") end

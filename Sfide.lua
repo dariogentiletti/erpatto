@@ -2386,7 +2386,7 @@ function S.OpenLinguaccia()
       local ok, x = TB.PayLinguaccia()
       if Report(levaLingua, ok, x) then
         if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.LOOT_WINDOW_COIN_SOUND) or 120) end
-        Done(levaLingua, "Linguaccia levata: er Giampaolo s'è rimesso la lingua in bocca.", 3)
+        Done(levaLingua, x == 0 and "Era de prova: levata senza pagà." or "Linguaccia levata: er Giampaolo s'è rimesso la lingua in bocca.", 3)
       end
     end)
     levaLingua.no = H.Btn(levaLingua, "Me la tengo", 120, function() levaLingua:Hide() end)
@@ -2399,9 +2399,10 @@ function S.OpenLinguaccia()
   levaLingua.text:SetText("Te levi la linguaccia der Giampaolo pe' " .. TB.Piotte(TB.LINGUACCIA) .. ".\nSi er cap sale e tu stai ancora sopra, torna.")
   levaLingua:Show()
   -- (after it shows: showing clears the red line)
-  local can, why = TB.Linguaccia() ~= nil, "La linguaccia nun ce l'hai."
+  local cap, _, try = TB.Linguaccia()
+  local can, why = cap ~= nil, "La linguaccia nun ce l'hai."
   local have = TB.Balance()
-  if can and have < TB.LINGUACCIA then can, why = false, "C'hai " .. TB.Piotte(have) .. ": te ne mancano " .. (TB.LINGUACCIA - have) .. "." end
+  if can and not try and have < TB.LINGUACCIA then can, why = false, "C'hai " .. TB.Piotte(have) .. ": te ne mancano " .. (TB.LINGUACCIA - have) .. "." end
   Report(levaLingua, can, why)
   levaLingua.yes:SetEnabled(can)
 end

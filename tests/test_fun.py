@@ -1597,6 +1597,19 @@ li_keep = book.li
 book.li = None
 check(TBl.LinguacciaPaid(capl), 'a new book: paid, from the shared lines (%s)' % [str(x.k) for x in (A.rec().lg or {}).values()])
 book.li = li_keep
+# er capo's try: /patto linguaccia shows it on his screen at his cap, "paying" ends it for free
+A.rec().lv = capl
+A.ns.UI.Refresh()
+balT = TBl.Balance()
+A.g.SlashCmdList.ERPATTO('linguaccia')
+check((not A.ns.IsCapo()) or (lw.shown and 'De prova' in str(lw.small.text)), 'er capo, at his cap: /patto linguaccia shows the try (%s)' % lw.small.text)
+if A.ns.IsCapo():
+    lw.pay.GetScript(lw.pay, 'OnClick')(lw.pay)
+    check(dl.yes.enabled is not False, 'the try: the button works without piotte')
+    dl.yes.GetScript(dl.yes, 'OnClick')(dl.yes)
+    check(not lw.shown and TBl.Balance() == balT and 'prova' in str(dl.msg.text), 'and "paying" ends it for nothing (%s)' % dl.msg.text)
+A.rec().lv = capl + 2
+A.ns.UI.Refresh()
 # paid for this cap only: a higher cap he's still over brings it back
 check(not TBl.LinguacciaPaid(capl + 2), 'another cap: not paid')
 A.rec().lv = lv_was

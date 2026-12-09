@@ -328,6 +328,7 @@ local function Help()
   U.Say("  /patto condividi - la settimana in testo, da incollà su Discord")
   U.Say("  /patto bug - rapporto pe' segnalà 'n problema")
   U.Say("  /patto prova - modalità de prova, solo pe' er capo (membri finti, li vedi solo te)")
+  U.Say("  /patto linguaccia - la linguaccia der Giampaolo de prova, solo pe' er capo")
   U.Say("  /patto diag - diagnosi (pe' segnalà problemi)")
 end
 
@@ -378,6 +379,11 @@ SlashCmdList.ERPATTO = function(raw)
     ns.db.opts.testMode = not ns.db.opts.testMode
     U.Say("modalità de prova " .. (ns.db.opts.testMode and "accesa: vedi membri finti (solo te)." or "spenta."))
     ns.Fire("Refresh")
+  elseif msg == "linguaccia" then
+    -- er capo sees it on his screen, as if he were over his cap (again to take it away)
+    local ok, on = ns.Tombola.TryLinguaccia()
+    if not ok then U.Say(on) return end
+    U.Say(on and "linguaccia de prova: la vedi solo te. Riscrivi /patto linguaccia (o \"Paga\", gratis) pe' levalla." or "linguaccia de prova levata.")
   elseif msg == "annuncio" then
     if ns.UI then ns.UI.ShowAnnouncement() end
   elseif msg == "stato" or msg == "cap" then
