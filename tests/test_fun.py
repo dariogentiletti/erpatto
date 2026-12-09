@@ -1593,7 +1593,7 @@ A.ns.UI.Refresh()
 lw = A.g.ErPattoLinguaccia
 check(lw is not None and lw.shown and 'FURBETTO' in str(lw.big.text) and 'linguaccia' in str(lw.sub.text) and str(capl) in str(lw.small.text) and lw._mouse is not True,
       'two levels over the cap: the Giampaolo on the whole screen, clicks go through (%s / %s)' % (lw and lw.big.text, lw and lw.small.text))
-check(abs(float(lw.l._alpha) - 0.5) < 0.01 and abs(float(lw.r._alpha) - 0.5) < 0.01, 'half see-through')
+check(abs(float(lw.l._alpha) - 0.3) < 0.01 and abs(float(lw.r._alpha) - 0.3) < 0.01, 'the photo at 30%')
 # not enough piotte: the dialog says how many are missing, the button is off
 book = TBl.Book()
 carry0 = book.carry or 0

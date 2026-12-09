@@ -1404,13 +1404,14 @@ function TB.Furbetto(name, img)
 end
 
 ----------------------------------------------------------------------
--- la linguaccia der Giampaolo: who goes over his cap gets the Giampaolo's tongue on the whole screen (half
+-- la linguaccia der Giampaolo: who goes over his cap gets the Giampaolo's tongue on the whole screen (70%
 -- see-through, over the world and under the windows, clicks go through it, it stays with the interface hidden),
 -- until the cap comes up to him. Or he pays 500 piotte and it goes for that cap (a higher cap he's still over
 -- brings it back). Cost: a look at my level and my cap on every refresh of the window (every 20 seconds, and on a
 -- change); the two halves of the photo are read only the first time it shows.
 ----------------------------------------------------------------------
 TB.LINGUACCIA = 500
+TB.LINGUA_ALPHA = 0.3
 -- paid for this cap: in my book, or (a new computer, a new book) in the lines I shared
 function TB.LinguacciaPaid(cap)
   local b = Book()
@@ -1480,8 +1481,9 @@ local function LinguaFrame()
   f.r:SetTexture(media .. "giampaolo2.tga")
   f.r:SetPoint("TOPLEFT", f, "TOP")
   f.r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
-  f.l:SetAlpha(0.5)
-  f.r:SetAlpha(0.5)
+  -- (30%, as the user asked)
+  f.l:SetAlpha(TB.LINGUA_ALPHA)
+  f.r:SetAlpha(TB.LINGUA_ALPHA)
   f.big = f:CreateFontString(nil, "OVERLAY")
   f.big:SetFont("Fonts\\FRIZQT__.TTF", 40, "THICKOUTLINE")
   f.big:SetTextColor(1, 0.25, 0.2)
