@@ -58,7 +58,8 @@ The Diario page (Progress.lua) is the reference: boxes with a GameFontNormal tit
   pegno. Its list lives in Progresso, Cimitero ("A la gogna"); its rules in the "i" of Progresso. The one exception,
   as the user asked: the crown (Er Re de la gogna, a week, shown on the Baretto) pays 100 piotte for a defence.
 - Er Botteghino is everything with piotte: tombola, schedina, sfide (weekly, piotte only, no pegno), taje, gufate,
-  bets on duels, li sfizi (er jukebox, er cartellone and er paparazzo, shown at the top of the Baretto).
+  bets on duels, li sfizi (er jukebox, er cartellone and er paparazzo, shown at the top of the Baretto; er cartellone
+  also at the top of everybody's screen for as long as it's up).
 
 ## Text
 Addon text in Romanesco; game names (zones, items, professions) in English as the client writes them.

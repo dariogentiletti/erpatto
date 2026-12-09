@@ -1,7 +1,8 @@
 -- Er Patto: li sfizi, what the rich spend their piotte on (Botteghino, the "Sfizi" page):
 --   Er jukebox (50): a song for everybody in the patto who's playing; one every ten minutes in the whole patto
---   Er cartellone (50): a line of yours in big letters at the top of the Baretto for a day; a newer one covers it,
---     but not in its first hour
+--   Er cartellone (100): a line of yours in big letters at the top of the Baretto and of everybody's screen, for a
+--     day; a newer one covers it, but not in its first hour, and costs 10 more than the one it covers (100 again
+--     when none is up)
 --   Er paparazzo (100): a member and one of his numbers (Classifiche, Chicche) in a section of the Baretto for a day;
 --     one at a time
 --   Er padrone (150): for a day, every friend near him says out loud (/say), in capitals, that he's his slave, once
@@ -17,7 +18,9 @@ local SZ = {}
 ns.Sfizi = SZ
 
 local GREY, GOLD = "|cff9d9d9d", "|cffffd100"
-SZ.PRICE = { jb = 50, cb = 50, pz = 100, pd = 150 }
+SZ.PRICE = { jb = 50, cb = 100, pz = 100, pd = 150 }
+-- er cartellone: 100 when none is up; covering one costs 10 more than it did
+SZ.CB_BASE, SZ.CB_STEP = 100, 10
 -- how long the place stays taken (the next one waits), and how long it shows
 SZ.HOLD = { jb = 600, cb = 3600, pz = 86400, pd = 86400 }
 SZ.LASTS = { cb = 86400, pz = 86400, pd = 86400 }
@@ -25,7 +28,6 @@ SZ.KINDS = { "jb", "cb", "pz", "pd" }
 SZ.CB_LETTERS = 60
 -- a song older than this when it gets here isn't played (who comes in later doesn't hear it)
 SZ.FRESH = 90
-SZ.CB_SECONDS = 12 -- er cartellone on the screen, when it goes up
 
 local function TB() return ns.Tombola end
 local function Now() return U.Now() end
@@ -105,11 +107,19 @@ local function Entries(kind)
   table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return tostring(a.g) < tostring(b.g) end)
   return out
 end
--- the ones that took the place, in order, and the ones that came while it was taken
+-- er cartellone's price after the one up at that moment (nil: none up)
+local function CbPrice(cur, at)
+  if not cur or at >= cur.at + SZ.LASTS.cb then return SZ.CB_BASE end
+  return math.max(SZ.CB_BASE, tonumber(cur.x.p) or SZ.CB_BASE) + SZ.CB_STEP
+end
+-- the ones that took the place, in order, and the ones that came while it was taken (or, a cartellone, paid less
+-- than it cost then: bought at the same moment as another)
 function SZ.Chain(kind)
   local ok, bad, cur = {}, {}, nil
   for _, e in ipairs(Entries(kind)) do
-    if not cur or e.at >= cur.at + SZ.HOLD[kind] then cur = e ok[#ok + 1] = e else bad[#bad + 1] = e end
+    local free = not cur or e.at >= cur.at + SZ.HOLD[kind]
+    if free and kind == "cb" and e.x.p and (tonumber(e.x.p) or 0) < CbPrice(cur, e.at) then free = false end
+    if free then cur = e ok[#ok + 1] = e else bad[#bad + 1] = e end
   end
   return ok, bad
 end
@@ -130,11 +140,18 @@ function SZ.FreeAt(kind)
   return nil
 end
 
+-- what it costs now
+function SZ.Price(kind)
+  if kind == "cb" then return CbPrice(SZ.Active("cb"), Now()) end
+  return SZ.PRICE[kind]
+end
+
 -- paid: in my book (the scontrini) and in my record for everybody
 local function Pay(kind, x, o)
   local tb = TB()
+  local p = SZ.Price(kind)
+  if kind == "cb" then x.p = p end
   if tb.Testing() then testSz[#testSz + 1] = x return x end
-  local p = SZ.PRICE[kind]
   local b = tb.Book()
   b.spent = b.spent + p
   b.sz = type(b.sz) == "table" and b.sz or {}
@@ -162,8 +179,8 @@ local function CanBuy(kind)
     if kind == "pd" then return false, Short(by) .. " è già padrone: tocca aspettà " .. Left(free - Now()) .. "." end
     return false, "Er paparazzo sta già su " .. Short(Members()[cur.x.g]) .. ": è libero tra " .. Left(free - Now()) .. "."
   end
-  if not tb.Testing() and tb.Balance() < SZ.PRICE[kind] then
-    return false, "Te servono " .. tb.Piotte(SZ.PRICE[kind]) .. ": ce n'hai " .. tb.Balance() .. "."
+  if not tb.Testing() and tb.Balance() < SZ.Price(kind) then
+    return false, "Te servono " .. tb.Piotte(SZ.Price(kind)) .. ": ce n'hai " .. tb.Balance() .. "."
   end
   return true
 end
@@ -215,12 +232,9 @@ function SZ.Check()
             ns.News.Add(NewsOf(kind, e), e.at)
             -- one line in the chat for the others, as the patto's announcements
             if e.g ~= ns.recordGuid and ns.News.Banner then ns.News.Banner(NewsOf(kind, e), nil, { 1, 1, 1 }) end
-            -- er cartellone also on the screen, to everyone (who put it too: it's what he paid for), the sentence big
-            if kind == "cb" and ns.News.Annuncio and type(e.x) == "table" and e.x.t then
-              ns.News.Annuncio({ head = "Er cartellone", title = NewsOf(kind, e), poster = e.x.t,
-                icon = "Interface\\Icons\\INV_Misc_Note_02", secs = SZ.CB_SECONDS })
-            end
           end
+          -- er cartellone goes up on everybody's screen (who put it too: it's what he paid for)
+          if kind == "cb" then SZ.RefreshBoard(true) end
         end
       end
     end
@@ -266,6 +280,93 @@ function SZ.Cartellone(text)
   SZ.Check()
   return true
 end
+
+----------------------------------------------------------------------
+-- er cartellone on the screen: at the top in the middle, for as long as it's up (a day, or till another covers
+-- it), the sentence big in gold on the dialog box, who put it under it. Over the world, under every window, never
+-- in the way of a click. Under the cap bar when the bar sits up there; the overlays that come at the top go under
+-- it. Cost: one frame, built the first time; a look at the cartellone when a record comes and once a minute
+----------------------------------------------------------------------
+SZ.BOARD_W = 640
+SZ.BOARD_SIZES = { 22, 20, 18, 16, 14 }
+local board
+local function BuildBoard()
+  local f = CreateFrame("Frame", "ErPattoCartellone", UIParent, "BackdropTemplate")
+  f:SetFrameStrata("LOW")
+  f:EnableMouse(false)
+  H.Chrome(f)
+  f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.text:SetJustifyH("CENTER")
+  if f.text.SetWordWrap then f.text:SetWordWrap(true) end
+  f.text:SetPoint("TOP", f, "TOP", 0, -16)
+  f.by = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.by:SetJustifyH("CENTER")
+  f.by:SetPoint("TOP", f.text, "BOTTOM", 0, -5)
+  f:SetScript("OnUpdate", function(self, el)
+    if not self.fade then return end
+    self.fade = math.min(1, self.fade + (el or 0) / 0.6)
+    self:SetAlpha(self.fade)
+    if self.fade >= 1 then self.fade = nil end
+  end)
+  f:Hide()
+  board = f
+  return f
+end
+local function Num(x) return type(x) == "number" and x or nil end
+local function PlaceBoard(f)
+  f:ClearAllPoints()
+  local y = -8
+  local hud = _G.ErPattoHUD
+  local h = UIParent.GetHeight and Num(UIParent:GetHeight()) or 0
+  local top = hud and hud.IsShown and hud:IsShown() and hud.GetTop and Num(hud:GetTop())
+  local bottom = hud and hud.GetBottom and Num(hud:GetBottom())
+  if h > 0 and top and bottom then
+    local hs = hud.GetEffectiveScale and Num(hud:GetEffectiveScale()) or 1
+    local us = UIParent.GetEffectiveScale and Num(UIParent:GetEffectiveScale()) or 1
+    local r = (hs > 0 and us > 0) and hs / us or 1
+    if top * r > h - 130 then y = bottom * r - h - 40 end
+  end
+  f:SetPoint("TOP", UIParent, "TOP", 0, y)
+end
+-- fresh: just put up (it comes in slowly, with the sound of the announcements)
+function SZ.RefreshBoard(fresh)
+  local cur = ns.state and SZ.Active("cb")
+  if not cur or type(cur.x) ~= "table" or not cur.x.t then
+    if board then board:Hide() end
+    return
+  end
+  if not UIParent then return end
+  local f = board or BuildBoard()
+  local by = Members()[cur.g]
+  local font = (GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()) or "Fonts\\FRIZQT__.TTF"
+  f.text:SetWidth(SZ.BOARD_W - 40)
+  for _, size in ipairs(SZ.BOARD_SIZES) do
+    f.text:SetFont(font, size, "")
+    f.text:SetText(tostring(cur.x.t))
+    local th = f.text.GetStringHeight and tonumber(f.text:GetStringHeight()) or 0
+    if th <= size * 2.6 then break end
+  end
+  f.text:SetTextColor(1, 0.82, 0)
+  if f.text.SetShadowOffset then f.text:SetShadowOffset(1, -1) f.text:SetShadowColor(0, 0, 0, 1) end
+  f.by:SetText("Er cartellone de " .. (by and Colored(by) or "quarcuno"))
+  -- as wide as the sentence (one line) or the whole width (two), as tall as its lines
+  local sw = f.text.GetStringWidth and tonumber(f.text:GetStringWidth()) or 0
+  local w = math.max(300, math.min(SZ.BOARD_W, sw + 50))
+  f.text:SetWidth(w - 40)
+  local th = f.text.GetStringHeight and tonumber(f.text:GetStringHeight()) or 0
+  f:SetSize(w, 16 + math.max(th, 20) + 5 + 12 + 16)
+  f.key = tostring(cur.g) .. ":" .. tostring(cur.at)
+  PlaceBoard(f)
+  if fresh then
+    f.fade = 0
+    f:SetAlpha(0)
+    if PlaySound then pcall(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
+  elseif not f.fade then
+    f:SetAlpha(1)
+  end
+  f:Show()
+end
+function SZ.Board() return board end
 
 ----------------------------------------------------------------------
 -- er paparazzo
@@ -394,8 +495,11 @@ ns.On("MemberUpdated", function()
   if not ns.state then return end
   SZ.Check()
   SZ.Settle()
+  SZ.RefreshBoard()
 end)
-ns.On("Login", function() if ns.state then MarkHeard() end end)
+ns.On("Login", function() if ns.state then MarkHeard() end SZ.RefreshBoard() end)
+-- (a day later it comes down by itself)
+if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(60, function() pcall(SZ.RefreshBoard) end) end
 
 ----------------------------------------------------------------------
 -- the page (Botteghino, "Sfizi")
@@ -409,6 +513,7 @@ local function Title(box, text, price)
   t:SetPoint("TOPLEFT", 12, -10)
   local p = H.Text(box, "GameFontHighlight", TB().Piotte(price) .. " " .. TB().Coin(14), 200, "RIGHT")
   p:SetPoint("TOPRIGHT", -14, -10)
+  box.price = p
   return t
 end
 local function Label(box, text, x, y)
@@ -469,6 +574,7 @@ function SZ.BuildPage(v)
   local b = H.Box(p, 744, 100)
   b:SetPoint("TOPLEFT", 0, -130)
   Title(b, "Er cartellone", SZ.PRICE.cb)
+  p.cbBox = b
   p.cbNow = H.Text(b, "GameFontHighlightSmall", "", 700)
   p.cbNow:SetPoint("TOPLEFT", 14, -32)
   if p.cbNow.SetWordWrap then p.cbNow:SetWordWrap(false) end
@@ -480,7 +586,7 @@ function SZ.BuildPage(v)
   p.cbGo = H.Btn(b, "Attaccalo", 110, function()
     local ok, msg = SZ.Cartellone(p.cbText:GetText())
     if ok then p.cbText:SetText("") p.cbText:ClearFocus() end
-    PageSay(ok, msg, "Attaccato: sta in cima ar Baretto.")
+    PageSay(ok, msg, "Attaccato: sta in cima ar Baretto e su lo schermo de tutti.")
   end, 22)
   p.cbGo:SetPoint("BOTTOMRIGHT", -12, 12)
 
@@ -541,6 +647,8 @@ function SZ.RefreshPage(v)
   else
     p.cbNow:SetText(GREY .. "Er cartellone è vòto.|r")
   end
+  -- what it costs now: 10 more than the one up
+  if p.cbBox and p.cbBox.price then p.cbBox.price:SetText(TB().Piotte(SZ.Price("cb")) .. " " .. TB().Coin(14)) end
   local cbFree = SZ.FreeAt("cb")
   p.cbFree:SetText(cbFree and ("Se pò coprì tra " .. Left(cbFree - now) .. ".") or "")
   -- er paparazzo

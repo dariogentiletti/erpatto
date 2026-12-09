@@ -1704,37 +1704,43 @@ check(A.ns.Tombola.Balance() == balA - 50 and B.ns.Tombola.Balance() == balB, 't
 check(any(str(x.k) == 'jb' and 'ridate' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), "his line says so: ridate, er posto era già preso")
 check(not any(str(x.k) == 'jb' and str(x.s) == 'k2' for x in (B.rec().sz or {}).values()), 'and it leaves his record')
 
-# er cartellone: 50 piotte, big at the top of the Baretto for a day; the boxes under it move down
+# er cartellone: 100 piotte, big at the top of the Baretto and of everybody's screen for as long as it's up; covering
+# it costs 10 more than it did; the boxes under it move down
 okC, whyC = R(SZ.Cartellone('x' * 61))
 check(okC is False and '60' in str(whyC), 'more than 60 letters: no (%s)' % whyC)
 check(R(SZ.Cartellone('   '))[0] is False, 'nothing written: no')
+check(int(SZ.Price('cb')) == 100, 'none up: 100 piotte (%s)' % SZ.Price('cb'))
+balA = A.ns.Tombola.Balance()
 ok = R(SZ.Cartellone("Er Pietro è 'n pollo!"))[0]
+check(ok is True and A.ns.Tombola.Balance() == balA - 100, 'Dario puts it up: 100 piotte (%s)' % (balA - A.ns.Tombola.Balance()))
 secs(3)
 B.ns.UI.Show('casa'); B.ns.UI.Refresh()
 hv = B.ns.UI._views.casa
 check(ok is True and hv.cbBox.shown and "Er Pietro è 'n pollo!" in str(hv.cbText.text) and 'Dario' in str(hv.cbBy.text) and 'ancora 24 h' in str(hv.cbBy.text),
       "Pietro's Baretto: Dario's line on top (%s / %s)" % (hv.cbText.text, hv.cbBy.text))
-pts = hv.capBox.points if hasattr(hv.capBox, 'points') else None
 check(int(hv.newsFit) == 2 and int(hv.weekFit) == 5, 'the boxes under it: fewer lines (%s news, %s week)' % (hv.newsFit, hv.weekFit))
 check(any('attaccato er cartellone' in n for n in B.news()), 'and the news says so')
-def poster(c):
-    seen = [x for x in c.ns.News.Seen.values() if str(x.head) == 'Er cartellone']
-    return seen[0] if seen else None
-pB, pA = poster(B), poster(A)
-check(pB is not None and str(pB.poster) == "Er Pietro è 'n pollo!" and 'Dario' in str(pB.title),
-      "on Pietro's screen too: the box with the sentence (%s / %s)" % (pB and pB.title, pB and pB.poster))
-an = B.g.ErPattoAnnuncio
-check(an is not None and str(an.poster.text) == "Er Pietro è 'n pollo!" and an.poster.shown and float(an.w) >= 600,
-      'the sentence big, in the wide box (%s)' % (an and an.w))
-check(pA is not None and str(pA.poster) == "Er Pietro è 'n pollo!", "and on Dario's, who put it up")
+def board(c):
+    b = c.g.ErPattoCartellone
+    return (str(b.text.text), str(b.by.text)) if b is not None and b.shown else None
+check(board(B) is not None and board(B)[0] == "Er Pietro è 'n pollo!" and 'Dario' in board(B)[1],
+      "on Pietro's screen: the sentence at the top, Dario's under it (%s)" % (board(B),))
+check(board(A) is not None and board(A)[0] == "Er Pietro è 'n pollo!", "and on Dario's, who put it up")
+bB = B.g.ErPattoCartellone
+check(not bB._mouse, 'never in the way of a click')
+check(int(SZ.Price('cb')) == 110 and int(B.ns.Sfizi.Price('cb')) == 110, 'with it up, covering it costs 110 (%s)' % SZ.Price('cb'))
 okB, whyB = R(B.ns.Sfizi.Cartellone('Mo tocca a me'))
 check(okB is False and 'nun se pò coprì' in str(whyB), 'Pietro covers it within the hour: no (%s)' % whyB)
-secs(3601)
+secs(7200)
+check(board(B) is not None and board(A) is not None, 'two hours later still on the screens (it stays as long as it is up)')
+balB = B.ns.Tombola.Balance()
 okB, whyB = R(B.ns.Sfizi.Cartellone('Mo tocca a me'))
+check(okB is True and B.ns.Tombola.Balance() == balB - 110, 'Pietro covers it: 110 piotte (%s)' % (balB - B.ns.Tombola.Balance()))
 secs(3); A.ns.UI.Show('casa'); A.ns.UI.Refresh()
 hA = A.ns.UI._views.casa
-check(okB is True and 'Mo tocca a me' in str(hA.cbText.text) and 'Pietro' in str(hA.cbBy.text), 'an hour later Pietro covers it: on Dario\'s Baretto too')
-
+check(okB is True and 'Mo tocca a me' in str(hA.cbText.text) and 'Pietro' in str(hA.cbBy.text), 'Pietro covers it: on Dario\'s Baretto too')
+check(board(A) is not None and board(A)[0] == 'Mo tocca a me' and 'Pietro' in board(A)[1], "and on Dario's screen, Pietro's now")
+check(int(SZ.Price('cb')) == 120, 'the next one: 120 (%s)' % SZ.Price('cb'))
 # er paparazzo: 100 piotte, a member and one of his numbers in the Baretto for a day; one at a time
 balB = B.ns.Tombola.Balance()
 okP, whyP = R(B.ns.Sfizi.Paparazzo('Player-1-CCC', 'em'))
@@ -1794,10 +1800,20 @@ check(kf._kb is False and len(sent) == 3, 'Pietro far away: nothing')
 okSelf = B.ns.Sfizi.Serve()
 check(B.g.ErPattoSchiavo is None, 'er padrone himself shouts nothing')
 check(any(str(x.k) == 'pd' and 'padrone' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), 'in his scontrini: Er padrone')
-# a day later: all gone, the Baretto as before
+# er cartellone, two at the same moment, both at 120 (Pietro's up, his first hour gone): the second gets his back
+secs(3700)
+balA, balB = A.ns.Tombola.Balance(), B.ns.Tombola.Balance()
+okA = R(SZ.Cartellone('Primo'))[0]; okB = R(B.ns.Sfizi.Cartellone('Secondo'))[0]
+secs(5)
+check(okA is True and okB is True and A.ns.Tombola.Balance() == balA - 120 and B.ns.Tombola.Balance() == balB,
+      'two cartelloni at once at 120: Dario keeps it, Pietro gets his 120 back (%d / %d)' % (balA - A.ns.Tombola.Balance(), balB - B.ns.Tombola.Balance()))
+check(board(B) is not None and board(B)[0] == 'Primo', "Pietro's screen: Dario's (%s)" % (board(B),))
+# a day later: all gone, the Baretto as before, er cartellone off the screens and back to 100
 secs(86400 + 60)
 A.ns.UI.Show('casa'); A.ns.UI.Refresh()
 check(not hA.cbBox.shown and not hA.pzBox.shown and int(hA.newsFit) == 7 and int(hA.weekFit) == 9, 'a day later: the top is free, the boxes as before')
+check(board(A) is None and board(B) is None, 'and er cartellone off the screens')
+check(int(SZ.Price('cb')) == 100, 'none up: back to 100 (%s)' % SZ.Price('cb'))
 
 bad = [e for c in clients for e in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:4]))

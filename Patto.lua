@@ -353,7 +353,12 @@ function P.CleanMember(r)
     if not (SZK[x.k] and Num(x.at, 0, 4e9)) then return nil end
     local o = { k = x.k, at = math.floor(Num(x.at, 0, 4e9)) }
     if x.k == "jb" then o.s = Str(x.s, 16) if not o.s then return nil end end
-    if x.k == "cb" then o.t = Plain(x.t, 140) if not o.t then return nil end end
+    if x.k == "cb" then
+      o.t = Plain(x.t, 140)
+      if not o.t then return nil end
+      -- what it cost (10 more than the one it covered)
+      o.p = Num(x.p, 1, 1e6) and math.floor(Num(x.p, 1, 1e6)) or nil
+    end
     if x.k == "pz" then o.g, o.m = Str(x.g, 60), Str(x.m, 8) if not (o.g and o.m) then return nil end end
     return o
   end)

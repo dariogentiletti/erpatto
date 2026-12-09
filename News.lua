@@ -54,8 +54,7 @@ end
 -- the announcements on screen: never letters across the screen (the raid warning, the red error line), always
 -- a box like the duel's and the death's: the dialog border, the plate with what it is, an icon, the title and a
 -- line or two. In the middle, under the HUD; it goes by itself; one after the other, never on top of each other.
--- o = { head, title, sub, icon, color = { r, g, b }, secs, force (shown even with the announcements off),
---   poster (er cartellone's sentence: the box wider, the sentence big under the title, as on the Baretto) }
+-- o = { head, title, sub, icon, color = { r, g, b }, secs, force (shown even with the announcements off) }
 -- Cost: one frame, built the first time; a timer while one is up.
 ----------------------------------------------------------------------
 N.ANN_SECONDS = 7
@@ -84,26 +83,8 @@ local function BuildAnn()
   f.sub = H.Text(f, "GameFontHighlightSmall", "", 260, "LEFT")
   f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
   if f.sub.SetWordWrap then f.sub:SetWordWrap(true) end
-  f.poster = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  f.poster:SetJustifyH("CENTER")
-  if f.poster.SetWordWrap then f.poster:SetWordWrap(true) end
   annBox = f
   return f
-end
-N.POSTER_W = 600
-N.POSTER_SIZES = { 26, 22, 18, 15 }
--- er cartellone's sentence: the biggest letters that keep it in two lines
-local function Poster(f, text)
-  local font = (GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()) or "Fonts\\FRIZQT__.TTF"
-  f.poster:SetWidth(N.POSTER_W - 40)
-  for _, size in ipairs(N.POSTER_SIZES) do
-    f.poster:SetFont(font, size, "")
-    f.poster:SetText(text)
-    local h = f.poster.GetStringHeight and tonumber(f.poster:GetStringHeight()) or 0
-    if h <= size * 2.6 then break end
-  end
-  f.poster:SetTextColor(1, 0.82, 0)
-  if f.poster.SetShadowOffset then f.poster:SetShadowOffset(1, -1) f.poster:SetShadowColor(0, 0, 0, 1) end
 end
 ShowAnn = function(o)
   local f = annBox or BuildAnn()
@@ -112,25 +93,6 @@ ShowAnn = function(o)
   f.icon:SetTexture(o.icon or "Interface\\Icons\\INV_Misc_Note_01")
   f.title:SetText(string.format("|cff%02x%02x%02x", math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255)) .. tostring(o.title or "") .. "|r")
   f.sub:SetText(o.sub or "")
-  if o.poster then
-    f:SetWidth(N.POSTER_W)
-    f.title:SetWidth(N.POSTER_W - 90)
-    Poster(f, o.poster)
-    f.poster:ClearAllPoints()
-    f.poster:SetPoint("TOP", f, "TOP", 0, -66)
-    f.poster:Show()
-    local ph = f.poster.GetStringHeight and tonumber(f.poster:GetStringHeight()) or 0
-    f:SetHeight(66 + math.max(ph, 26) + 22)
-    N.PlaceTop(f, 90)
-    f:Show()
-    local token = {}
-    f.token = token
-    if C_Timer then C_Timer.After(o.secs or N.ANN_SECONDS, function() if f.token == token then NextAnn() end end) end
-    return
-  end
-  f:SetWidth(340)
-  f.title:SetWidth(260)
-  f.poster:Hide()
   -- as tall as its lines (the small font wraps at ~48 letters in 260 px)
   local lines = 0
   for part in tostring(o.sub or ""):gmatch("[^\n]+") do lines = lines + math.max(1, math.ceil(#part / 48)) end
@@ -146,11 +108,11 @@ end
 function N.Annuncio(o)
   if type(o) ~= "table" or ns.alt then return end
   if not o.force and not (ns.db and ns.db.opts.toasts) then return end
-  table.insert(N.Seen, 1, { title = tostring(o.title or ""), sub = tostring(o.sub or o.poster or ""), head = o.head, poster = o.poster })
+  table.insert(N.Seen, 1, { title = tostring(o.title or ""), sub = tostring(o.sub or ""), head = o.head })
   while #N.Seen > 20 do table.remove(N.Seen) end
   -- the same one twice in a row (two records saying it) once
   local last = annQueue[#annQueue]
-  if last and last.title == o.title and last.sub == o.sub and last.poster == o.poster then return end
+  if last and last.title == o.title and last.sub == o.sub then return end
   if #annQueue >= 4 then table.remove(annQueue, 2) end
   annQueue[#annQueue + 1] = o
   if #annQueue == 1 then ShowAnn(o) end
@@ -264,6 +226,15 @@ function N.PlaceTop(f, fallback)
     -- (lower when the bar has the caciara line under it)
     local line = hud.cac and hud.cac.IsShown and hud.cac:IsShown()
     if top * r > h * 0.6 then y = bottom * r - h - 56 - (line and 14 or 0) end
+  end
+  -- under er cartellone, when it's up at the top
+  local board = _G.ErPattoCartellone
+  local bb = board and board.IsShown and board:IsShown() and board.GetBottom and Num(board:GetBottom())
+  if bb then
+    local bs = board.GetEffectiveScale and Num(board:GetEffectiveScale()) or 1
+    local us = UIParent.GetEffectiveScale and Num(UIParent:GetEffectiveScale()) or 1
+    local under = bb * ((bs > 0 and us > 0) and bs / us or 1) - h - 8
+    if under < y and under > -h * 0.4 then y = under end
   end
   local s = f.GetScale and Num(f:GetScale()) or 1
   f:SetPoint("TOP", UIParent, "TOP", 0, y / ((s and s > 0) and s or 1))
