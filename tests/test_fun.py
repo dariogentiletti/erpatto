@@ -1727,7 +1727,13 @@ check(board(B) is not None and board(B)[0] == "Er Pietro è 'n pollo!" and 'Dari
       "on Pietro's screen: the sentence at the top, Dario's under it (%s)" % (board(B),))
 check(board(A) is not None and board(A)[0] == "Er Pietro è 'n pollo!", "and on Dario's, who put it up")
 bB = B.g.ErPattoCartellone
-check(not bB._mouse, 'never in the way of a click')
+check(bB._mouse and bB.scripts.OnDragStart is not None, 'it can be dragged')
+bB.scripts.OnDragStart(bB); bB.ClearAllPoints(bB); bB.SetPoint(bB, 'TOPLEFT', B.g.UIParent, 'TOPLEFT', 40, -300); bB.scripts.OnDragStop(bB)
+saved = B.ns.db.ui.board
+check(saved is not None and str(saved[1]) == 'TOPLEFT', 'Pietro drags it: the place kept (%s)' % (saved and list(saved.values()),))
+B.ns.Sfizi.RefreshBoard()
+pt = bB.points[1] if bB.points else None
+check(pt is not None and str(pt[1]) == 'TOPLEFT' and len(bB.points) == 1, 'and it stays there when it comes back')
 check(int(SZ.Price('cb')) == 110 and int(B.ns.Sfizi.Price('cb')) == 110, 'with it up, covering it costs 110 (%s)' % SZ.Price('cb'))
 okB, whyB = R(B.ns.Sfizi.Cartellone('Mo tocca a me'))
 check(okB is False and 'nun se pò coprì' in str(whyB), 'Pietro covers it within the hour: no (%s)' % whyB)

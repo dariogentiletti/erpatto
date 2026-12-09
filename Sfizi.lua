@@ -283,9 +283,10 @@ end
 
 ----------------------------------------------------------------------
 -- er cartellone on the screen: at the top in the middle, for as long as it's up (a day, or till another covers
--- it), the sentence big in gold on the dialog box, who put it under it. Over the world, under every window, never
--- in the way of a click. Under the cap bar when the bar sits up there; the overlays that come at the top go under
--- it. Cost: one frame, built the first time; a look at the cartellone when a record comes and once a minute
+-- it), the sentence big in gold on the dialog box, who put it under it. Over the world, under every window; it can
+-- be dragged where one wants it, and stays there (ns.db.ui.board). Under the cap bar when the bar sits up there;
+-- the overlays that come at the top go under it. Cost: one frame, built the first time; a look at the cartellone
+-- when a record comes and once a minute
 ----------------------------------------------------------------------
 SZ.BOARD_W = 640
 SZ.BOARD_SIZES = { 22, 20, 18, 16, 14 }
@@ -293,7 +294,16 @@ local board
 local function BuildBoard()
   local f = CreateFrame("Frame", "ErPattoCartellone", UIParent, "BackdropTemplate")
   f:SetFrameStrata("LOW")
-  f:EnableMouse(false)
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint()
+    if ns.db and ns.db.ui then ns.db.ui.board = { p, rp, x, y } end
+  end)
   H.Chrome(f)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   f.text:SetJustifyH("CENTER")
@@ -315,6 +325,12 @@ end
 local function Num(x) return type(x) == "number" and x or nil end
 local function PlaceBoard(f)
   f:ClearAllPoints()
+  -- where he dragged it
+  local at = ns.db and ns.db.ui and ns.db.ui.board
+  if type(at) == "table" and at[1] and Num(at[3]) and Num(at[4]) then
+    f:SetPoint(at[1], UIParent, at[2] or at[1], at[3], at[4])
+    return
+  end
   local y = -8
   local hud = _G.ErPattoHUD
   local h = UIParent.GetHeight and Num(UIParent:GetHeight()) or 0
