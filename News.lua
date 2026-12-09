@@ -239,7 +239,10 @@ N.DING_CLIPS = {
   -- (he wants no video at all: his ding is the line in the chat, nothing on the screen)
   ["Er Canaro"] = false,
   ["Er Cortello"] = { file = "cortello", sheets = 3, frames = 72, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },
-  ["Er Giapponese"] = { file = "giapponese", sheets = 6, frames = 164, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },
+  ["Er Giapponese"] = {
+    { file = "giapponese", sheets = 6, frames = 164, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },
+    { file = "giapponesebis", sheets = 5, frames = 120, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },
+  },
   ["Er Gnomo"] = { file = "gnomo", sheets = 3, frames = 84, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },
   ["Er Martellone"] = { file = "martellone", sheets = 3, frames = 72, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },
   ["Er Matto"] = { file = "matto", sheets = 3, frames = 72, fps = 12, fw = 144, fh = 256, cols = 7, rows = 4, dw = 180, dh = 320 },

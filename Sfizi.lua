@@ -53,7 +53,7 @@ SZ.BASE_SONGS = {
   { id = "cerbero", n = "Er Giampy", f = "giampy\\cerbero.ogg", s = 4 },
 }
 -- seconds of each ding clip's sound
-SZ.DING_SECONDS = { becchino = 6, cortello = 6, ghiacciolino = 6, giapponese = 14, gnomo = 7, martellone = 6, matto = 6,
+SZ.DING_SECONDS = { becchino = 6, cortello = 6, ghiacciolino = 6, giapponese = 14, giapponesebis = 10, gnomo = 7, martellone = 6, matto = 6,
   mutanda = 8, nia = 6, piromane = 6, puma = 15, pumaprimo = 6 }
 local songs
 function SZ.Songs()
