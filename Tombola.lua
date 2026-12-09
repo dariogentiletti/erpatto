@@ -1411,7 +1411,7 @@ end
 -- change); the two halves of the photo are read only the first time it shows.
 ----------------------------------------------------------------------
 TB.LINGUACCIA = 500
-TB.LINGUA_ALPHA = 0.3
+TB.LINGUA_ALPHA = 0.15
 -- paid for this cap: in my book, or (a new computer, a new book) in the lines I shared
 function TB.LinguacciaPaid(cap)
   local b = Book()
@@ -1481,7 +1481,7 @@ local function LinguaFrame()
   f.r:SetTexture(media .. "giampaolo2.tga")
   f.r:SetPoint("TOPLEFT", f, "TOP")
   f.r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
-  -- (30%, as the user asked)
+  -- (15%, as the user asked)
   f.l:SetAlpha(TB.LINGUA_ALPHA)
   f.r:SetAlpha(TB.LINGUA_ALPHA)
   f.big = f:CreateFontString(nil, "OVERLAY")
