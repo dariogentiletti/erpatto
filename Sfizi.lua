@@ -641,8 +641,9 @@ if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(SZ.SLAVE_EVERY, function
 -- (his record says: ph, how many notes his phone knows, plus one; 0 off); never to yourself. The capo's test rings
 -- on his own phone
 ----------------------------------------------------------------------
--- may he get this note (idx: its place in the list)? and why not
-function SZ.CanRing(m, idx)
+-- may he get this note (idx: its place in the list)? and why not. listing: for the list of whom (a busy phone stays in
+-- it: the button says it's busy)
+function SZ.CanRing(m, idx, listing)
   if not m then return false, "Scegli a chi." end
   if TB().Mine(m.guid) then return false, "A te stesso no." end
   if not (C and C.IsOnline and C.IsOnline(m.guid)) then return false, Short(m) .. " nun è collegato." end
@@ -650,7 +651,22 @@ function SZ.CanRing(m, idx)
   if not ph then return false, Short(m) .. " c'ha l'addon vecchio: er cellulare nun ce l'ha." end
   if ph < 1 then return false, Short(m) .. " c'ha er cellulare spento." end
   if idx and ph < idx + 1 then return false, Short(m) .. " c'ha l'addon vecchio: 'sta nota nun ce l'ha." end
+  -- already on the phone (Er Paolo talking to him, or a squillo just sent to him that hasn't finished)
+  local busy = not listing and SZ.BusyTill(m)
+  if busy then return false, "Er cellulare de " .. Short(m) .. " è impegnato: riprova tra " .. math.max(1, math.ceil(busy - Now())) .. " s." end
   return true
+end
+-- till when his phone is busy (nil: free): what his record says, and the squilli sent to him (ring, note, a pause)
+function SZ.BusyTill(m)
+  local till = tonumber(m.pb) or 0
+  local CE = ns.Cellulare
+  for _, e in ipairs(Entries("sq")) do
+    if e.x.o == m.guid then
+      local note = CE and CE.Squillo(e.x.n)
+      till = math.max(till, e.at + (CE and CE.RING or 2) + (note and note.s or 25) + (CE and CE.SQ_GAP or 30))
+    end
+  end
+  return till > Now() and till or nil
 end
 function SZ.Squillo(guid, id)
   local CE = ns.Cellulare
@@ -764,7 +780,7 @@ local MetricTitle = MetricTitleOf
 -- who Er Paolo can call now: on, the phone on, not me
 local function RingItems()
   local list = {}
-  for _, m in pairs(Members()) do if SZ.CanRing(m) then list[#list + 1] = m end end
+  for _, m in pairs(Members()) do if SZ.CanRing(m, nil, true) then list[#list + 1] = m end end
   table.sort(list, function(a, b) return tostring(a.name) < tostring(b.name) end)
   local items = {}
   for _, m in ipairs(list) do items[#items + 1] = { m.guid, Colored(m) } end

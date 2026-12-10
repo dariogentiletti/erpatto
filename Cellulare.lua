@@ -10,7 +10,8 @@
 -- duel, the karaoke, the jukebox, a faccione, Giampy: U.MediaBusy). A call with no audio yet never rings.
 -- Li squilli (Sfizi.lua): a friend pays and Er Paolo calls you with one of his voice notes, "da" the friend: none of
 -- the limits above (he paid), only the good moment, CE.SQ_GAP after the last call, one at a time; it waits up to a
--- day (taken into my book as soon as a record brings it, so it rings even after his record lets it go).
+-- day (taken into my book as soon as a record brings it, so it rings even after his record lets it go). While a call
+-- is on, my record says the phone is busy (pb): a friend is told so, and pays nothing.
 -- Cost: one frame, built the first time, moving only while a call is on; a look once a minute (alone while the patto
 -- plays, three in the morning, the auction house, the hour in a dungeon) and the events below; a walk over the
 -- friends' last sfizi when a record comes.
@@ -100,6 +101,12 @@ CE.BG_MIN_SECONDS = 180
 -- li squilli: Er Paolo's notes a friend can send (Sfizi.lua, 25 piotte), in Media/paolo/squilli (id.ogg); n: the
 -- name in the list, s: its seconds. Only add at the end: a friend's addon knows the first ones of the list (ph)
 CE.SQUILLI = {
+  { id = "buonnatale", n = "Buon Natale", s = 17 },
+  { id = "gpm", n = "GPM", s = 25 },
+  { id = "meccaniche", n = "Meccaniche", s = 17 },
+  { id = "paprika", n = "Paprika", s = 21 },
+  { id = "pensieri", n = "Pensieri", s = 11 },
+  { id = "ret", n = "Ret", s = 11 },
 }
 CE.SQ_DIR = CE.DIR .. "squilli\\"
 CE.SQ_FOR = 86400       -- a squillo rings within a day, or never
@@ -340,10 +347,19 @@ function CE.Answer()
   if not call.file then call.secs = CE.TALK_NONE end
   if U.Busy then U.Busy((call.secs or 12) + 1) call.busy = U.mediaUntil end
 end
+-- the phone busy till then, in my record (pb); 0: free again
+function CE.SetBusy(at)
+  if not ns.state or ns.alt or not ns.recordGuid or not ns.P then return end
+  local rec = ns.MyRecord and ns.MyRecord()
+  if rec and rec.pb ~= at then ns.P.UpdateSelf(ns.state, ns.recordGuid, { pb = at }, "sfide") end
+end
 local lastEnd = -1000
 function CE.Finish()
   if not call or call.phase ~= "talk" then return end
   lastEnd = Now()
+  -- hung up before its end: free at once
+  local rec = not call.test and ns.MyRecord and ns.MyRecord()
+  if rec and (tonumber(rec.pb) or 0) > U.Now() + 2 then CE.SetBusy(0) end
   -- his voice is over: the addon's other sounds may play (unless one started meanwhile)
   if call.busy and U.mediaUntil == call.busy then U.mediaUntil = Now() end
   call.phase = "end"
@@ -395,6 +411,8 @@ local function Ring(id, test, sq)
     b.ev[id] = U.Now()
     if c.once then b.once[tostring(ns.me) .. ":" .. id] = U.Now() end
   end
+  -- my record says the phone is busy till he's done (a friend can't send a squillo on top of it); not a test
+  if not test then CE.SetBusy(U.Now() + CE.RING + (secs or CE.TALK_MAX) + 1) end
   f.top:SetText("Chiamata in arrivo")
   Wave(0, false)
   Place(f, SLIDE)

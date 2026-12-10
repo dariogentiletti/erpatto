@@ -60,6 +60,7 @@ B.ns.JoinPatto(code); C.ns.JoinPatto(code)
 secs(30)
 CE = A.ns.Cellulare
 SHIPPED = {str(k): (int(v.n), [int(x) for x in v.s.values()]) for k, v in CE.CALLS.items()}
+SHIPPED_SQ = [(str(x.id), str(x.n), int(x.s)) for x in CE.SQUILLI.values()]
 for _k, _v in CE.CALLS.items():
     _v.n = 0
 CE.SOLO_FOR = 10 ** 9   # alone while the patto plays: tried on its own, at the end
@@ -655,6 +656,11 @@ def rich(c, n):
         if c.ns.Tombola.Balance() == n: break
         b.carry = (b.carry or 0) + n - c.ns.Tombola.Balance() + (1000 if c.ns.Tombola.Balance() == 0 else 0)
 SZB = B.ns.Sfizi
+def wait_free(limit=120):
+    for _ in range(limit * 4):
+        if SZB.BusyTill(B.ns.state.members['Player-1-AAA']) is None and not up(): return True
+        secs(0.25)
+    return False
 for _k, _v in CE.CALLS.items(): _v.n = 0   # (Er Paolo's own calls quiet: three in the morning is still on)
 fresh()
 notes(A, 'n1', 'n2'); notes(B, 'n1', 'n2', 'n3')
@@ -679,15 +685,23 @@ r = R(SZB.Squillo('Player-1-BBB', 'n1'))
 check(r[0] is False and 'te stesso' in str(r[1]), 'to himself: no (%s)' % r[1])
 r = R(SZB.Squillo('Player-1-AAA', 'n3'))
 check(r[0] is False and 'nota' in str(r[1]), "a note Dario's addon doesn't know: no (%s)" % r[1])
-# a Paolo call right before: his own one first, the squillo waits the gap after it
+# his phone busy: a squillo just sent to him, or Er Paolo talking to him: the sender is told, nothing paid
+bal = B.ns.Tombola.Balance()
+r = R(SZB.Squillo('Player-1-AAA', 'n1'))
+check(r[0] is False and 'impegnato' in str(r[1]) and B.ns.Tombola.Balance() == bal, 'right after Pietro\'s squillo: "Er cellulare de Dario è impegnato" (%s)' % r[1])
+check(wait_free(), 'free again once it has rung')
 give('pesca', s=4)
 A.ns.db.paolo = None
 CE.Event('pesca')
-secs(0.5)
+secs(1.5)
+r = R(SZB.Squillo('Player-1-AAA', 'n1'))
+check(up() and r[0] is False and 'impegnato' in str(r[1]), 'Er Paolo talking to Dario: impegnato too (%s)' % r[1])
+check(till_down(), 'Er Paolo\'s own call goes on and ends')
+secs(2)
+# right after a call: the squillo is sent, and waits the pause on his side
 r = R(SZB.Squillo('Player-1-AAA', 'n1'))
 r2 = R(SZB.Squillo('Player-1-AAA', 'n1'))
-check(r[0] is True and r2[0] is False and 'vorta' in str(r2[1]), 'two clicks: one squillo (%s)' % r2[1])
-check(till_down(), 'Er Paolo\'s own call goes on and ends')
+check(r[0] is True and r2[0] is False, 'two clicks: one squillo (%s / %s)' % (r[1], r2[1]))
 secs(10)
 check(not up() and len(list(A.ns.Cellulare.SqBook().q.values())) == 1, 'the squillo waits: not right after a call')
 for _ in range(120):
@@ -699,8 +713,11 @@ secs(2.5)
 bal = int(A.ns.Tombola.Balance())
 phone().hang.Click(phone().hang)
 check(int(A.ns.Tombola.Balance()) == bal - 20 and top() == 'Chiamata finita', 'hanging up on a squillo: 20 piotte (%s, %s, %s)' % (bal - int(A.ns.Tombola.Balance()), top(), phone().why.text))
+secs(2)
+check(int(B.ns.state.members['Player-1-AAA'].pb or 0) == 0, 'hung up: his record says the phone is free again')
 till_down()
 # in combat: it waits; out of it, it rings
+wait_free()
 A.g.COMBAT = True
 secs(31)
 r = R(SZB.Squillo('Player-1-AAA', 'n1'))
@@ -731,10 +748,11 @@ A.ns.state.members['Player-1-BBB'].sz = A.lua.table_from([old])
 A.ns.Cellulare.TakeSquilli(); secs(3)
 check(not up(), 'a squillo a day old: never rings')
 # in my record: the squilli after the other sfizi, four at most (an old addon keeps the first eight)
-jb = [B.lua.table_from({'k': 'jb', 'at': int(T[0]) - 1000 - i, 's': 'k1'}) for i in range(8)]
+jb = [B.lua.table_from({'k': 'jb', 'at': int(T[0]) - 1000 - 20 * i, 's': 'k1'}) for i in range(8)]   # (each after the one before ended)
 B.ns.P.UpdateSelf(B.ns.state, B.ns.recordGuid, B.lua.table_from({'sz': B.lua.table_from(jb)}), 'sfide')
 done0 = set(str(k) for k in A.ns.Cellulare.SqBook().done.keys())
 for i in range(5):
+    wait_free()
     secs(6)
     SZB.Squillo('Player-1-AAA', 'n1')
 ks = [str(x.k) for x in B.rec().sz.values()] if hasattr(B, 'rec') else [str(x.k) for x in B.ns.MyRecord().sz.values()]
@@ -749,6 +767,7 @@ for _ in range(400):
 rang = set(str(k) for k in A.ns.Cellulare.SqBook().done.keys()) - done0
 check(len(rang) == 5 and len(list(A.ns.Cellulare.SqBook().q.values())) == 0, 'the five ring, one after another (%d)' % len(rang))
 # the page: "Lo squillo", a chi (who's on with the phone on: not Gina, not me), che, and the button
+wait_free()
 secs(40)
 B.ns.UI.Show('botteghino'); B.ns.Botteghino.Show('sfizi'); B.ns.UI.Refresh()
 pg = B.ns.UI._views.botteghino.sfizi
@@ -773,6 +792,16 @@ for _ in range(120):
     secs(0.25)
 check(up() and voices()[-1].endswith('squilli\\n1.ogg'), "and Dario's phone rings")
 till_down()
+# only the capo tries them, free: /patto paolo <nota> rings his own phone; not for the others
+nB = len([x for x in B.g.SOUNDS.values() if 'squilli' in str(x)])
+B.g.SlashCmdList.ERPATTO('paolo n1')
+secs(3)
+check(len([x for x in B.g.SOUNDS.values() if 'squilli' in str(x)]) == nB and not (B.g.ErPattoCellulare and B.g.ErPattoCellulare.shown), 'Pietro (not the capo) can\'t try them')
+bal = A.ns.Tombola.Balance()
+A.g.SlashCmdList.ERPATTO('paolo n2')
+secs(2.5)
+check(up() and voices()[-1].endswith('squilli\\n2.ogg') and A.ns.Tombola.Balance() == bal, 'the capo tries one: his phone, free')
+till_down()
 check(not A.errors(), 'no errors with li squilli: ' + str(A.errors()[:3]))
 
 media = os.path.join(ADDON, 'Media', 'paolo')
@@ -785,6 +814,15 @@ for k, (n, ss) in SHIPPED.items():
         d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
         if not (len(ss) >= i and ss[i - 1] >= d and ss[i - 1] - d < 1.5): wrong.append((k, ss, round(d, 1)))
 check(not missing and not wrong, 'every voice of the table is there, with its seconds (%s %s)' % (missing, wrong))
+# li squilli: each note there, as loud as the calls, with its seconds
+sqm = os.path.join(media, 'squilli')
+bad = []
+for i, n, sec in SHIPPED_SQ:
+    f = os.path.join(sqm, i + '.ogg')
+    if not os.path.exists(f): bad.append((i, 'missing')); continue
+    d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
+    if not (sec >= d and sec - d < 1.5): bad.append((i, sec, round(d, 1)))
+check(len(SHIPPED_SQ) == 6 and not bad, 'six squilli, each with its file and its seconds (%s)' % (bad or [n for _, n, _ in SHIPPED_SQ]))
 on = sorted(k for k, (n, _) in SHIPPED.items() if n > 0)
 check(len(on) == 29, 'twenty-nine calls with a voice: ' + ', '.join(on))
 check(all(v in SHIPPED and SHIPPED[v][0] == 1 for v in A.lua.eval('function(t) local o = {} for _, v in pairs(t) do o[#o + 1] = v end return o end')(CE.DINGS).values()), 'each ding of the table has its voice')

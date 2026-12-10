@@ -1802,7 +1802,7 @@ check(okP3 is False, 'a number that isn\'t there: no')
 # the page
 A.ns.Botteghino.Show('sfizi'); A.ns.UI.Refresh()
 bv = A.ns.UI._views.botteghino
-check(bv.sfizi.shown and 'Pietro' in str(bv.sfizi.cbNow.text) and not bv.sfizi.sqBox.shown and 'Gina' in str(bv.sfizi.pzNow.text) and 'Pietro' in str(bv.sfizi.pzNow.text) and 'Nessun padrone' in str(bv.sfizi.pdNow.text), 'the Sfizi page: what\'s up now (%s)' % bv.sfizi.pzNow.text)
+check(bv.sfizi.shown and 'Pietro' in str(bv.sfizi.cbNow.text) and bv.sfizi.sqBox.shown and 'Gina' in str(bv.sfizi.pzNow.text) and 'Pietro' in str(bv.sfizi.pzNow.text) and 'Nessun padrone' in str(bv.sfizi.pdNow.text), 'the Sfizi page: what\'s up now (%s)' % bv.sfizi.pzNow.text)
 bv.sfizi.song.GetScript(bv.sfizi.song, 'OnClick')(bv.sfizi.song)
 ch = A.g.ErPattoChoose
 check(ch.shown and int(ch.w) > 202, 'the songs (more than twenty): the list in two columns')
