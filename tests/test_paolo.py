@@ -808,6 +808,50 @@ A.g.SlashCmdList.ERPATTO('paolo n2')
 secs(2.5)
 check(up() and voices()[-1].endswith('squilli\\n2.ogg') and A.ns.Tombola.Balance() == bal, 'the capo tries one: his phone, free')
 till_down()
+# the capo sends one for free, to test it on the others: /patto squillo <nome> [nota], and in test mode
+def bphone():
+    f = B.g.ErPattoCellulare
+    return f if f is not None and f.shown else None
+def b_down():
+    for _ in range(300):
+        if not bphone(): return True
+        secs(0.25)
+    return False
+b_down()
+balA = A.ns.Tombola.Balance()
+A.g.SlashCmdList.ERPATTO('squillo pietro n1')
+for _ in range(40):
+    if bphone(): break
+    secs(0.25)
+check(bphone() is not None and 'Dario' in str(getattr(bphone(), 'from').text) and A.ns.Tombola.Balance() == balA,
+      "/patto squillo pietro n1: Pietro's phone rings, da Dario, and the capo pays nothing (%s)" % (A.ns.Tombola.Balance() - balA))
+b_down(); secs(40)
+A.g.SlashCmdList.ERPATTO('squillo er pietro')
+for _ in range(40):
+    if bphone(): break
+    secs(0.25)
+check(bphone() is not None, '/patto squillo er pietro, no note: one at random')
+b_down(); secs(40)
+balB = B.ns.Tombola.Balance()
+B.g.SlashCmdList.ERPATTO('squillo dario n1')
+secs(3)
+check(not up() and B.ns.Tombola.Balance() == balB, "Pietro (not the capo): no free squillo")
+b_down(); secs(40)
+spentA = int(A.ns.Tombola.Book().spent or 0)
+A.ns.db.opts.testMode = True
+r = R(A.ns.Sfizi.Squillo('Player-1-BBB', 'n2'))
+for _ in range(40):
+    if bphone(): break
+    secs(0.25)
+rang = bphone() is not None
+A.ns.db.opts.testMode = False
+check(r[0] is True and rang and int(A.ns.Tombola.Book().spent or 0) == spentA, 'test mode, a friend chosen: his phone rings for real, free (%s %s)' % (r, int(A.ns.Tombola.Book().spent or 0) - spentA))
+A.ns.db.opts.testMode = True
+b_down()
+r = R(A.ns.Sfizi.Squillo(None, 'n2'))
+check(r[0] is True and up(), 'test mode, nobody chosen: the capo\'s own phone')
+till_down()
+A.ns.db.opts.testMode = False
 check(not A.errors(), 'no errors with li squilli: ' + str(A.errors()[:3]))
 
 media = os.path.join(ADDON, 'Media', 'paolo')

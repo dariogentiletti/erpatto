@@ -165,16 +165,19 @@ function SZ.Price(kind)
 end
 
 -- paid: in my book (the scontrini) and in my record for everybody
-local function Pay(kind, x, o)
+-- free: the capo's squillo for a test, for real but paid by nobody (not in the book)
+local function Pay(kind, x, o, free)
   local tb = TB()
   local p = SZ.Price(kind)
   if kind == "cb" then x.p = p end
-  if tb.Testing() then testSz[#testSz + 1] = x return x end
-  local b = tb.Book()
-  b.spent = b.spent + p
-  b.sz = type(b.sz) == "table" and b.sz or {}
-  table.insert(b.sz, 1, { at = x.at, k = kind, p = p, o = o })
-  while #b.sz > 40 do table.remove(b.sz) end
+  if tb.Testing() and not free then testSz[#testSz + 1] = x return x end
+  if not free then
+    local b = tb.Book()
+    b.spent = b.spent + p
+    b.sz = type(b.sz) == "table" and b.sz or {}
+    table.insert(b.sz, 1, { at = x.at, k = kind, p = p, o = o })
+    while #b.sz > 40 do table.remove(b.sz) end
+  end
   -- my last ones: the jukebox's for an hour, the squilli a day, the others two days; the squilli after the others
   -- (an old addon keeps only the first 8: so they never push out a cartellone)
   local rec = ns.MyRecord and ns.MyRecord()
@@ -668,18 +671,21 @@ function SZ.BusyTill(m)
   end
   return till > Now() and till or nil
 end
-function SZ.Squillo(guid, id)
+-- free: the capo's test (also in test mode), to a friend for real, paid by nobody; in test mode with nobody chosen
+-- (or one of the fake members) it rings on his own phone
+function SZ.Squillo(guid, id, free)
   local CE = ns.Cellulare
   local note, idx
   if CE and CE.Squillo then note, idx = CE.Squillo(id) end
   if not note then return false, "Scegli che je fai sentì." end
-  if TB().Testing() then
+  free = (free or TB().Testing()) and ns.IsCapo and ns.IsCapo() or false
+  local m = guid and Members()[guid]
+  if TB().Testing() and not (m and not m.fake) then
     if not (ns.state and not ns.alt) then return false, "Co' 'st'antro personaggio no: dar principale." end
     if CE.Call() then return false, CE.NAME .. " sta già a parlà." end
     CE.RingSquillo({ key = "prova:" .. Now(), g = ns.recordGuid, at = Now(), n = id }, true)
     return true
   end
-  local m = guid and Members()[guid]
   local ok, why = SZ.CanRing(m, idx)
   if not ok then return false, why end
   -- (two clicks are one squillo)
@@ -687,11 +693,53 @@ function SZ.Squillo(guid, id)
   for _, y in ipairs(rec and type(rec.sz) == "table" and rec.sz or {}) do
     if y.k == "sq" and math.abs(Now() - (tonumber(y.at) or 0)) < SZ.SQ_EVERY then return false, "Piano: uno a la vorta." end
   end
-  ok, why = CanBuy("sq")
-  if not ok then return false, why end
-  Pay("sq", { k = "sq", at = Now(), o = guid, n = id }, guid)
+  if free then
+    if not ns.state or ns.alt then return false, "Co' 'st'antro personaggio no: dar principale." end
+  else
+    ok, why = CanBuy("sq")
+    if not ok then return false, why end
+  end
+  Pay("sq", { k = "sq", at = Now(), o = guid, n = id }, guid, free)
   SZ.Check()
   return true
+end
+-- /patto squillo <nome> [nota]: the capo's free squillo to a friend (no note: one at random)
+function SZ.Command(arg)
+  if not (ns.IsCapo and ns.IsCapo()) then U.Say("Lo squillo gratis è solo pe' er capo: l'antri lo pagheno ar Botteghino.") return end
+  local CE = ns.Cellulare
+  local notes = CE and CE.SQUILLI or {}
+  arg = U.Trim and U.Trim(arg or "") or (arg or ""):match("^%s*(.-)%s*$")
+  if arg == "" or #notes == 0 then
+    local ids = {}
+    for _, x in ipairs(notes) do ids[#ids + 1] = x.id end
+    U.Say("/patto squillo <nome> [nota]. Le note: " .. table.concat(ids, ", ") .. ".")
+    return
+  end
+  -- the note: the last word, when it's one; else one at random
+  local id
+  local head, last = arg:match("^(.-)%s+(%S+)$")
+  if last and CE.Squillo(last) then id, arg = last, head end
+  id = id or notes[math.random(#notes)].id
+  -- the friend: his name, whole or without "er"/"re", or its start
+  local want = arg:lower()
+  local wantBare = want:gsub("^%a%a%s+", "")
+  local found
+  for g, m in pairs(Members()) do
+    local n = tostring(m.name or ""):lower()
+    local short = tostring(U.Short(m.name) or ""):lower()
+    local bare = short:gsub("^%a%a%s+", "")
+    if n == want or short == want or bare == want or bare == wantBare or short == wantBare then found = g break end
+  end
+  if not found then
+    for g, m in pairs(Members()) do
+      local short = tostring(U.Short(m.name) or ""):lower()
+      if want ~= "" and (short:find(want, 1, true) == 1 or short:gsub("^%a%a%s+", ""):find(want, 1, true) == 1) then found = g break end
+    end
+  end
+  if not found then U.Say("Nun trovo \"" .. arg .. "\" ner patto.") return end
+  local ok, why = SZ.Squillo(found, id, true)
+  if ok then U.Say("Squillo gratis a " .. Short(Members()[found]) .. ": «" .. CE.Squillo(id).n .. "».")
+  else U.Say(why or "Nun è annato.") end
 end
 
 ----------------------------------------------------------------------
@@ -892,7 +940,10 @@ function SZ.BuildPage(v)
   p.sqGo = Btn(e, "Fallo squillà", 120, function()
     local ok, msg = SZ.Squillo(form.ring, form.note)
     local to = form.ring and Members()[form.ring]
-    PageSay(ok, msg, TB().Testing() and "Prova: squilla er cellulare tuo." or ("Er cellulare de " .. Short(to) .. " sta a squillà."))
+    local real = to and not to.fake
+    PageSay(ok, msg, (TB().Testing() and not real) and "Prova: squilla er cellulare tuo."
+      or (TB().Testing() and ("Prova, gratis: er cellulare de " .. Short(to) .. " sta a squillà."))
+      or ("Er cellulare de " .. Short(to) .. " sta a squillà."))
   end)
 end
 
