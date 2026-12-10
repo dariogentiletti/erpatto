@@ -512,7 +512,13 @@ function TB.Ledger()
     out[#out + 1] = { at = x.at, k = x.k, o = x.o, s = x.p or 0, g = x.back and (x.p or 0) or 0 }
     if not x.back then szPaid = szPaid + (x.p or 0) end
   end
-  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid - liPaid - szPaid
+  -- Er Paolo hung up on (Cellulare.lua)
+  local phPaid = 0
+  for _, x in ipairs(type(b.ph) == "table" and b.ph or {}) do
+    out[#out + 1] = { at = x.at, k = "ph", s = x.p or 0, g = 0 }
+    phPaid = phPaid + (x.p or 0)
+  end
+  local rest = (b.spent or 0) - stakesClosed - TB.SFOTTO * #sfo - fcPaid - ppPaid - liPaid - szPaid - phPaid
   if rest > 0 then out[#out + 1] = { at = start, k = "fo", s = rest, g = 0 } end
   if ns.Sfide then for _, x in ipairs(ns.Sfide.Ledger()) do out[#out + 1] = x end end
   if TB.Testing() then
@@ -562,6 +568,7 @@ function TB.LedgerText(x)
   if k == "pa" then return "Passate a " .. Who(x.o) end
   if k == "cd" then return "Corona difesa da " .. Who(x.o) end
   if k == "li" then return "Linguaccia der Giampaolo levata" .. (x.w and (" (cap " .. tostring(x.w) .. ")") or "") end
+  if k == "ph" then return "Attaccato in faccia a Er Paolo" end
   if k == "jb" or k == "cb" or k == "pz" or k == "pd" then
     local back = (x.g or 0) > 0 and (x.g or 0) >= (x.s or 0) and ", ridate: er posto era già preso" or ""
     if k == "jb" then return "Er jukebox: " .. (ns.Sfizi and ns.Sfizi.SongName(x.o) or "'na canzone") .. back end
@@ -1486,6 +1493,23 @@ function TB.PayLinguaccia()
   TB.RefreshLinguaccia()
   ns.Fire("Refresh")
   return true, TB.LINGUACCIA
+end
+
+-- hanging up on Er Paolo (Cellulare.lua): TB.PAOLO piotte, or not enough
+TB.PAOLO = 20
+function TB.PayPaolo()
+  if not ns.state or ns.alt then return false, "Dar principale." end
+  if TB.Testing() then return true, 0 end
+  local have = TB.Balance()
+  if have < TB.PAOLO then return false, "Te servono " .. TB.PAOLO .. " piotte." end
+  local b = Book()
+  b.ph = type(b.ph) == "table" and b.ph or {}
+  table.insert(b.ph, 1, { at = U.Now(), p = TB.PAOLO })
+  while #b.ph > 30 do table.remove(b.ph) end
+  b.spent = b.spent + TB.PAOLO
+  TB.Update()
+  ns.Fire("Refresh")
+  return true, TB.PAOLO
 end
 
 local lingua

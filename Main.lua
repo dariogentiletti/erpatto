@@ -329,7 +329,8 @@ local function Help()
   U.Say("  /patto bug - rapporto pe' segnalà 'n problema")
   U.Say("  /patto prova - modalità de prova, solo pe' er capo (membri finti, li vedi solo te)")
   U.Say("  /patto linguaccia - la linguaccia der Giampaolo de prova, solo pe' er capo")
-  U.Say("  /patto paolo - 'na chiamata de Er Paolo, pe' sentilla (/patto paolo no: nun te chiama più)")
+  U.Say("  /patto paolo no - Er Paolo nun te chiama più (/patto paolo sì pe' riaccenne)")
+  if ns.IsCapo and ns.IsCapo() then U.Say("  /patto paolo [chiamata] - 'na chiamata de prova, solo pe' er capo") end
   U.Say("  /patto diag - diagnosi (pe' segnalà problemi)")
 end
 

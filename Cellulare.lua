@@ -1,7 +1,8 @@
 -- Er Patto: er cellulare. When something rare happens to you (the most damage of a battleground, ten minutes of
--- fishing, a whole group dead, a ding...), Er Paolo calls: a phone comes up from the bottom right with
--- his face, rings, and while his voice plays a little wave moves; then it goes down by itself ("Attacca" hangs up
--- before). Only you hear it.
+-- fishing, a whole group dead, a ding...), Er Paolo calls: a phone comes up from the bottom right with his face
+-- (the ring is in his audio), and while his voice plays a little wave moves; then it goes down by itself. Hanging up
+-- before ("Attacca") costs TB.PAOLO piotte. Only you hear it; with the game in the background too (alt-tab): while
+-- he talks the game's "sound in background" is on, then back as it was.
 -- Rare on purpose, so it's funny when it comes: one call at a time (one that comes while another is on is lost), at
 -- most one every CE.GAP and CE.DAY_MAX a day, each kind at most once a day (or once in a life). A call waits for a good
 -- moment, up to its wait: out of combat, not in a battleground (the battleground's ones ring when you're out of it),
@@ -207,8 +208,17 @@ local function Build()
     b:SetPoint("CENTER", f, "TOP", left + (i - 1) * (BAR_W + BAR_GAP), -182)
     f.bars[i] = b
   end
-  f.hang = H.Btn(f, "Attacca", 96, function() CE.HangUp() end)
+  f.hang = H.Btn(f, "Attacca", 110, function() CE.PayHangUp() end)
   f.hang:SetPoint("BOTTOM", 0, 16)
+  f.hang:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Attaccà in faccia a " .. CE.NAME .. " costa " .. ((ns.Tombola and ns.Tombola.PAOLO) or 20) .. " piotte.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  f.hang:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f.why = f:CreateFontString(nil, "OVERLAY", "GameFontRedSmall")
+  f.why:SetPoint("BOTTOM", f.hang, "TOP", 0, 4)
+  f.why:SetWidth(W - 24)
   f:SetScript("OnUpdate", function(self, el) CE.Tick(el) end)
   f:Hide()
   phone = f
@@ -269,6 +279,24 @@ function CE.Tick(el)
   end
 end
 
+-- the game's "sound in background": on while he talks (alt-tab doesn't cut him), then as it was
+local BG_CVAR = "Sound_EnableSoundWhenGameIsInBG"
+local function GetCV(k) local ok, v = pcall(C_CVar and C_CVar.GetCVar or GetCVar, k) return ok and v or nil end
+local function SetCV(k, v) pcall(C_CVar and C_CVar.SetCVar or SetCVar, k, v) end
+function CE.BackgroundOn()
+  if not (GetCVar or C_CVar) then return end
+  local was = GetCV(BG_CVAR)
+  if was == nil or tostring(was) == "1" then return end
+  if ns.db then ns.db.paoloBG = tostring(was) end
+  SetCV(BG_CVAR, "1")
+end
+function CE.BackgroundBack()
+  local was = ns.db and ns.db.paoloBG
+  if was == nil then return end
+  SetCV(BG_CVAR, was)
+  ns.db.paoloBG = nil
+end
+
 -- he picks up: his voice, and the wave while it plays
 function CE.Answer()
   if not call or call.phase ~= "in" then return end
@@ -281,6 +309,7 @@ function CE.Answer()
     local ok, will, handle = pcall(PlaySoundFile, call.file, "Master")
     if ok and will then
       call.handle = handle
+      CE.BackgroundOn()
     elseif call.test then
       call.file = nil
     else
@@ -300,8 +329,21 @@ function CE.Finish()
   if call.busy and U.mediaUntil == call.busy then U.mediaUntil = Now() end
   call.phase = "end"
   call.endAt = Now()
+  CE.BackgroundBack()
+  phone.why:SetText("")
   phone.top:SetText("Chiamata finita")
   Wave(0, false)
+end
+-- "Attacca": the piotte first (a test of the capo's is free); not enough, a red line on the phone and he goes on
+function CE.PayHangUp()
+  if not call or call.phase == "end" or call.phase == "out" then return false end
+  if not call.test then
+    local ok, why = false, "Er Botteghino nun c'è."
+    if ns.Tombola and ns.Tombola.PayPaolo then ok, why = ns.Tombola.PayPaolo() end
+    if not ok then phone.why:SetText(why or "") return false end
+  end
+  CE.HangUp()
+  return true
 end
 function CE.HangUp()
   if not call then return end
@@ -332,13 +374,9 @@ local function Ring(id, test)
   f.top:SetText("Chiamata in arrivo")
   Wave(0, false)
   Place(f, SLIDE)
+  f.why:SetText("")
   f:SetAlpha(0)
   f:Show()
-  -- the ring: the game's whisper sound, twice
-  if PlaySound then
-    pcall(PlaySound, SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081, "Master")
-    if C_Timer then C_Timer.After(0.8, function() if call and call.phase == "in" then pcall(PlaySound, SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081, "Master") end end) end
-  end
   return true
 end
 
@@ -390,6 +428,10 @@ function CE.Command(arg)
   if arg == "sì" or arg == "si" or arg == "on" then
     ns.db.opts.paolo = nil
     U.Say(CE.NAME .. " te pò richiamà.")
+    return
+  end
+  if not (ns.IsCapo and ns.IsCapo()) then
+    U.Say(CE.NAME .. " nun se chiama: è lui che chiama te. /patto paolo no pe' nun sentillo più.")
     return
   end
   if call then U.Say(CE.NAME .. " sta già a parlà.") return end
@@ -694,6 +736,8 @@ end
 ev:SetScript("OnEvent", function(_, e, a, b)
   if e == "PLAYER_ENTERING_WORLD" then
     enteredAt = Now()
+    -- the game closed while he talked: the sound in background back as it was
+    if not call then pcall(CE.BackgroundBack) end
     pcall(CE.EnteredWorld)
     if pending then Watch() end
   elseif e == "PLAYER_REGEN_ENABLED" then

@@ -75,6 +75,9 @@ PlaySoundFile = function(f) table.insert(SOUNDS, f) if f:find("paolo") then if n
 StopSound = function(h) table.insert(STOPPED, h) end
 COMBAT = false
 UnitAffectingCombat = function() return COMBAT end
+CVARS = { Sound_EnableSoundWhenGameIsInBG = "0" }
+GetCVar = function(k) return CVARS[k] end
+SetCVar = function(k, v) CVARS[k] = tostring(v) end
 AFK = false
 UnitIsAFK = function() return AFK end
 ''')
@@ -108,7 +111,7 @@ check(r[0] is False and str(r[1]) == 'senza audio' and not up(), 'a call with no
 A.g.SlashCmdList.ERPATTO('paolo scemo')
 check(up() and top() == 'Chiamata in arrivo' and str(phone().name.text) == 'Er Paolo', 'the test: the phone up, "Chiamata in arrivo", Er Paolo')
 check('paolo.tga' in str(phone().face.tex), 'his face (%s)' % phone().face.tex)
-check(3081 in list(A.g.SOUNDS.values()) or any(x == 3081 for x in A.g.SOUNDS.values()), 'the ring: the game\'s whisper sound')
+check(not any(x == 3081 for x in A.g.SOUNDS.values()), 'no ring of ours: the ring is in his audio')
 secs(2)
 check(call() is not None and str(call().phase) == 'talk' and top().startswith('0:0'), 'then he talks: the clock (%s)' % top())
 hs = [float(b.h) for b in phone().bars.values()]
@@ -215,15 +218,59 @@ secs(4)
 check(up(), 'then it rings')
 till_down()
 
-# ---- hang up: the voice stops, the phone goes
+# ---- while he talks the game's sound plays in the background too (alt-tab), then as it was
 fresh()
 CE.Event('rotto')
 secs(2.5)
+check(str(A.g.CVARS.Sound_EnableSoundWhenGameIsInBG) == '1' and str(A.ns.db.paoloBG) == '0', 'he talks: the sound in background on (it was off)')
+till_down()
+check(str(A.g.CVARS.Sound_EnableSoundWhenGameIsInBG) == '0' and A.ns.db.paoloBG is None, 'he\'s done: off again, as it was')
+fresh()
+A.g.CVARS.Sound_EnableSoundWhenGameIsInBG = '1'
+CE.Event('wipe')
+secs(2.5)
+check(A.ns.db.paoloBG is None, 'already on: left alone')
+till_down()
+check(str(A.g.CVARS.Sound_EnableSoundWhenGameIsInBG) == '1', 'and still on after')
+A.g.CVARS.Sound_EnableSoundWhenGameIsInBG = '0'
+# the game closed in the middle of a call: back as it was at the next login
+A.ns.db.paoloBG = '0'
+A.g.CVARS.Sound_EnableSoundWhenGameIsInBG = '1'
+A.g.FIRE('PLAYER_ENTERING_WORLD')
+check(str(A.g.CVARS.Sound_EnableSoundWhenGameIsInBG) == '0' and A.ns.db.paoloBG is None, 'the game closed while he talked: back off at the next login')
+secs(6)
+
+# ---- hang up: 20 piotte; the voice stops, the phone goes; not enough piotte: a red line, he goes on
+fresh()
+CE.Event('asta_vendi')
+secs(2.5)
 h = call().handle
 btn = phone().hang
+bal = int(A.ns.Tombola.Balance())
+_bal = A.ns.Tombola.Balance
+A.ns.Tombola.Balance = A.lua.eval('function() return 5 end')
 btn.Click(btn)
-check(top() == 'Chiamata finita' and h in list(A.g.STOPPED.values()), '"Attacca": his voice stops')
-check(till_down(5), 'and the phone goes down')
+A.ns.Tombola.Balance = _bal
+check(str(call().phase) == 'talk' and 'piotte' in str(phone().why.text) and h not in list(A.g.STOPPED.values()),
+      'five piotte: he goes on, a red line on the phone (%s)' % phone().why.text)
+btn.Click(btn)
+check(top() == 'Chiamata finita' and h in list(A.g.STOPPED.values()), '"Attacca" with the piotte: his voice stops')
+check(int(A.ns.Tombola.Balance()) == bal - 20, 'twenty piotte (%d)' % (bal - int(A.ns.Tombola.Balance())))
+lines = [str(A.ns.Tombola.LedgerText(x)) for x in A.ns.Tombola.Ledger().values()]
+check('Attaccato in faccia a Er Paolo' in lines, 'in the scontrini: "Attaccato in faccia a Er Paolo"')
+check(till_down(5) and str(A.g.CVARS.Sound_EnableSoundWhenGameIsInBG) == '0', 'the phone goes down, the background sound as it was')
+# the capo's test: free
+A.g.SlashCmdList.ERPATTO('paolo pesca')
+secs(2.5)
+bal = int(A.ns.Tombola.Balance())
+btn.Click(btn)
+check(int(A.ns.Tombola.Balance()) == bal and top() == 'Chiamata finita', 'hanging up on the capo\'s test: free')
+till_down(5)
+
+# ---- only the capo tries the calls
+B.g.SlashCmdList.ERPATTO('paolo')
+B.g.SlashCmdList.ERPATTO('paolo bg_danno')
+check(B.g.ErPattoCellulare is None or not B.g.ErPattoCellulare.shown, 'Pietro (not the capo): /patto paolo rings nothing')
 
 # ---- a voice file missing: the phone goes, it doesn't count
 fresh()
