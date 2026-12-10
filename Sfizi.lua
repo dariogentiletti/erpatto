@@ -736,7 +736,14 @@ function SZ.Command(arg)
       if want ~= "" and (short:find(want, 1, true) == 1 or short:gsub("^%a%a%s+", ""):find(want, 1, true) == 1) then found = g break end
     end
   end
+  if want == "io" or want == "me" then found = ns.recordGuid end
   if not found then U.Say("Nun trovo \"" .. arg .. "\" ner patto.") return end
+  -- himself (or one of his characters): on his own phone, to hear it
+  if TB().Mine(found) then
+    if CE.Call() then U.Say(CE.NAME .. " sta già a parlà.") return end
+    CE.RingSquillo({ key = "prova:" .. Now(), g = ns.recordGuid, at = Now(), n = id }, true)
+    return
+  end
   local ok, why = SZ.Squillo(found, id, true)
   if ok then U.Say("Squillo gratis a " .. Short(Members()[found]) .. ": «" .. CE.Squillo(id).n .. "».")
   else U.Say(why or "Nun è annato.") end

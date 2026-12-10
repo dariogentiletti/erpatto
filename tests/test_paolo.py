@@ -852,6 +852,15 @@ r = R(A.ns.Sfizi.Squillo(None, 'n2'))
 check(r[0] is True and up(), 'test mode, nobody chosen: the capo\'s own phone')
 till_down()
 A.ns.db.opts.testMode = False
+# to himself: his own phone
+A.g.SlashCmdList.ERPATTO('squillo dario n2')
+secs(2.5)
+check(up() and voices()[-1].endswith('squilli\\n2.ogg') and 'Dario' in str(getattr(phone(), 'from').text), '/patto squillo dario (himself): his own phone')
+till_down()
+A.g.SlashCmdList.ERPATTO('squillo io')
+secs(2.5)
+check(up(), '/patto squillo io: the same, a note at random')
+till_down()
 check(not A.errors(), 'no errors with li squilli: ' + str(A.errors()[:3]))
 
 media = os.path.join(ADDON, 'Media', 'paolo')
