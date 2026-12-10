@@ -11,7 +11,8 @@
 -- who fishes most, who dies most...). Until the week closes you
 -- pick a member and stake as many piotte as you like, at the odds ("quota") shown at that moment, which stay yours:
 -- if your pick wins you get stake x quota. The odds come from how the patto is betting (the more piotte on someone,
--- the less they pay) mixed with the form (what each did this week so far and last week), with a small house edge.
+-- the less they pay) mixed with the form: at the reset what each one usually does (last week and his weekly average),
+-- then more and more what he did this week so far and last week; with a small house edge.
 -- Ties all win. If nobody did anything (all zero), stakes go back.
 -- The closed week is shown in its own window (Botteghino.lua), not in the chat.
 --
@@ -942,16 +943,37 @@ function TB.Winners(wk, list)
   return out
 end
 
+-- what a member usually does on a question, before the week shows anything: his last week and his weekly average
+-- since the start (the records keep two weeks; the totals the whole road), half and half
+function TB.Usual(m, wk, q)
+  if not (m and q and q.stat and wk) then return 0 end
+  local last = wk > 1 and Value(Weekly(m, wk - 1), q.stat) or 0
+  local total
+  if q.stat == "ding" then total = math.max(0, (tonumber(m.lv) or 1) - 1)
+  else total = Value(type(m.stats) == "table" and type(m.stats.t) == "table" and m.stats.t or {}, q.stat) end
+  local weeks = math.max(1, wk - 1)
+  if wk <= 1 then return total > 0 and total or 0 end
+  return 0.5 * last + 0.5 * total / weeks
+end
+
 -- the odds of a question: for every member, what a piotta on them pays (x10, an integer), with the piotte already
--- on them and how many played them. The patto's bets weigh as much as the form once there are HOUSE piotte down.
-local HOUSE, EDGE, MINQ, MAXQ = 30, 0.85, 11, 100
+-- on them and how many played them. The patto's bets weigh as much as the house once there are HOUSE piotte down.
+-- The house's part: at the reset what each one usually does (TB.Usual: who makes the most gold every week opens as
+-- the favourite), and as the week goes, more and more what each did this week and last; by the close of the bets
+-- only that. Who never does it opens at the top odds. The numbers count squared: the odds are of being the first,
+-- and who does twice as much as the others is first far more than twice as often.
+local HOUSE, EDGE, MINQ, MAXQ, SHARP = 30, 0.85, 11, 100, 2
+TB.ODDS = { HOUSE = HOUSE, EDGE = EDGE, MINQ = MINQ, MAXQ = MAXQ, SHARP = SHARP }
 function TB.Odds(wk, list, qkey, without)
   local q = QuestionOf(wk, qkey) or { stat = "" } -- a slot the week hasn't got: even odds
   local form, sumForm, staked, count, total = {}, 0, {}, {}, 0
+  local usual, sumUsual = {}, 0
   for _, m in ipairs(list) do
-    local f = 1 + TB.QValue(m, wk, q) + (wk and wk > 1 and Value(Weekly(m, wk - 1), q.stat) or 0)
+    local f = (1 + TB.QValue(m, wk, q) + (wk and wk > 1 and Value(Weekly(m, wk - 1), q.stat) or 0)) ^ SHARP
     form[m.guid] = f
     sumForm = sumForm + f
+    usual[m.guid] = q.stat ~= "" and TB.Usual(m, wk, q) ^ SHARP or 0
+    sumUsual = sumUsual + usual[m.guid]
     local v = m.guid ~= without and TB.VotesOf(m, wk)
     local g = v and v[qkey]
     if g then
@@ -961,8 +983,11 @@ function TB.Odds(wk, list, qkey, without)
       total = total + st
     end
   end
-  -- the form counts as the week goes: at the reset nobody has done anything yet, so everyone starts even, and by the
-  -- close of the bets the form is the whole of the house's part (a few herbs in the first hour mean nothing)
+  -- everyone keeps a little chance: a tenth of the average (even odds when nobody has done it yet)
+  local n = math.max(1, #list)
+  local floorU = sumUsual > 0 and 0.1 * sumUsual / n or 1
+  local sumPrior = sumUsual + floorU * n
+  -- how far the week is to the close of the bets
   local wkStart = wk and TB.WeekStart(wk)
   local weight = 1
   if wkStart then
@@ -971,7 +996,8 @@ function TB.Odds(wk, list, qkey, without)
   end
   local out = {}
   for _, m in ipairs(list) do
-    local share = weight * form[m.guid] / sumForm + (1 - weight) / math.max(1, #list)
+    local prior = (usual[m.guid] + floorU) / sumPrior
+    local share = weight * form[m.guid] / sumForm + (1 - weight) * prior
     local p = ((staked[m.guid] or 0) + HOUSE * share) / (total + HOUSE)
     local x10 = math.floor(10 * EDGE / p + 0.5)
     out[m.guid] = { q = math.max(MINQ, math.min(MAXQ, x10)), staked = staked[m.guid] or 0, n = count[m.guid] or 0 }

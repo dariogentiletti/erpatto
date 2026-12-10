@@ -281,13 +281,30 @@ _mine = A.lua.eval("""function(ns, other)
 end""")(A.ns, 'Player-1-BBB')
 check(_mine[0] is False and _mine[1] is True, 'another "Er" is not mine; my alt with the same whole name is: ' + str(_mine))
 
-# ---- odds: at the reset everyone is even (nothing done yet); the form counts as the week goes
+# ---- odds: at the reset they come from what each one usually does (last week, his weekly average); the form of
+# the week counts more and more as it goes
 _wk = A.ns.Tombola.Week(); _save = A.g.NOWV
 A.g.NOWV = A.ns.Tombola.WeekStart(_wk) + 60
-_o = A.ns.Tombola.Odds(_wk, A.ns.UI.Members(), 'a')[0]
-_qs = set(int(x.q) for x in _o.values())
+_q = [q for q in A.ns.Tombola.Questions(_wk).values() if str(q.key) == 'a'][0]
+_list = A.ns.UI.Members()
+_us = {str(m.guid): float(A.ns.Tombola.Usual(m, _wk, _q)) for m in _list.values()}
+_o = A.ns.Tombola.Odds(_wk, _list, 'a')[0]
+_qs = {str(g): int(x.q) for g, x in _o.items()}
+_ok = all((_us[x] > _us[y]) <= (_qs[x] <= _qs[y]) and (_us[x] != _us[y] or _qs[x] == _qs[y]) for x in _us for y in _us)
+check(_ok, 'odds at the reset: who usually does more opens lower, the same the same (%s / %s)' % (_us, _qs))
+# Pietro the gold maker of the patto: at the reset the favourite, well under 10
+_old = {str(m.guid): m.stats.t.g for m in _list.values()}
+_gq = A.lua.table_from({'key': 'a', 'stat': 'g', 'text': 'Chi fa più sordi?'})
+for _m in _list.values():
+    _m.stats.t.g = 30_000_000 if str(_m.guid) == 'Player-1-BBB' else 3_000_000
+_qf = A.ns.Tombola.Questions
+A.ns.Tombola.Questions = A.lua.eval('function(q) return function() return { q } end end')(_gq)
+_o2 = A.ns.Tombola.Odds(_wk, _list, 'a')[0]
+A.ns.Tombola.Questions = _qf
+for _m in _list.values(): _m.stats.t.g = _old[str(_m.guid)]
 A.g.NOWV = _save
-check(len(_qs) == 1, 'odds at the reset: all the same, whatever was done before: ' + str(_qs))
+check(int(_o2['Player-1-BBB'].q) < 30 and int(_o2['Player-1-AAA'].q) > int(_o2['Player-1-BBB'].q) * 2,
+      'who makes ten times the gold opens as the favourite: %s, the others %s' % (_o2['Player-1-BBB'].q, _o2['Player-1-AAA'].q))
 
 # ---- la Schedina: Dario bets 10 on Pietro levelling most; Pietro bets 5 on himself, Gina nobody
 TB = A.ns.Tombola
