@@ -1263,6 +1263,12 @@ GA.OnPlayed(50000 + 60 + 3600)
 secs(5)
 na = A.rec().na
 check(na and 3500 <= na[1].s <= 3700, 'Dario\'s own /played tells an hour without the addon: ' + str(na and na[1].s))
+# a quarter of an hour (a crash loses what the addon counted): not enough
+GA.OnPlayed(50000 + 60 + 3600 + 5)
+secs(60)
+GA.OnPlayed(50000 + 60 + 3600 + 5 + 60 + 900)
+secs(5)
+check(len(list(A.rec().na.values())) == 1, 'a quarter of an hour without the addon: not written (half an hour counts)')
 # Gina's addon goes quiet, but she writes in the guild chat: Pietro sees it after ten minutes
 C.ns.C.Stop()
 T[0] += 700; secs(5)
@@ -1271,11 +1277,25 @@ T[0] += 700; secs(65)
 nv = B.rec().nv
 check(nv and str(nv[1].g) == 'Player-1-CCC' and str(nv[1].k) == 'chat', 'Pietro saw Gina writing with the addon off: ' + str(nv and nv[1].k))
 secs(40)
+check(A.ns.Guardia.Report()['Player-1-CCC'] is None, 'one friend alone: not believed')
+# Dario sees her too, within the hour: now it counts
+A.ns.Guardia.OnChat('Gina-Realm')
+T[0] += 700; secs(65)
+secs(40)
 rep = A.ns.Guardia.Report()
 check(rep['Player-1-AAA'] is not None and rep['Player-1-CCC'] is not None and any('Pietro' in str(l) for l in rep['Player-1-CCC'].lines.values()), 'the capo\'s report has both')
 A.ns.UI.Show('capo')
 check(A.has('spento'), 'Capo, Membri: "addon spento" by their names')
 check(any('addon spento' in n for n in A.news()), 'and the capo reads it in the news')
+check(rep['Player-1-CCC'].recent and len(list(rep['Player-1-CCC'].lines.values())) == 2, 'two sightings, both listed, recent')
+# three days later: still in the week's tooltip, no more red
+for g, m in A.ns.state.members.items():
+    for x in (m.na or {}).values(): x.at = x.at - 3 * 86400
+    for x in (m.nv or {}).values(): x.at = x.at - 3 * 86400
+rep = A.ns.Guardia.Report()
+check(rep['Player-1-CCC'] is not None and not rep['Player-1-CCC'].recent, 'three days later: in the tooltip, no more red')
+A.ns.UI.Show('capo'); A.ns.UI.Refresh()
+check(not A.has('cffff4040spento'), 'Capo, Membri: no red "spento" (%s)' % [l for l in A.texts() if 'spento' in l][:3])
 # on Forever everyone is "Er Something" and the game often gives just "Er": that must never point at someone
 B.lua.eval('''function(st)
   st.members["G-CANARO"] = { guid = "G-CANARO", name = "Er Canaro", up = 1, lv = 20, stats = { t = {}, w = {} } }

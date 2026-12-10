@@ -254,7 +254,7 @@ X.INFO = {
   imp = { "Impostazioni", "Er codice pe' fa' entrà l'amichi, l'inviti e l'opzioni.",
     "Dai er codice all'amichi: chi lo mette entra, e l'addon trova er patto da solo fra l'amichi Battle.net, la lista amici, er gruppo e la gilda. Co' \"Invita\" (o tasto destro sur ritratto) nun serve manco er codice." },
   capo = { "Capo", "Solo pe' er capo: squadre, ore, partenza, annunci e vice.",
-    "\"Addon spento\" vicino a 'n nome: ha giocato senza addon (lo dice er /played suo quanno lo riaccenne) o l'hanno visto online in gilda, in gruppo o in chat co' l'addon zitto. Er mouse sopra pe' li dettagli." },
+    "\"Spento\" vicino a 'n nome, pe' l'urtimi du' giorni: ha giocato più de mezz'ora senza addon (lo dice er /played suo quanno lo riaccenne), o armeno du' amici l'hanno visto online in gilda, in gruppo o in chat co' l'addon zitto ne la stessa ora. Er mouse sopra pe' la settimana." },
 }
 
 ----------------------------------------------------------------------

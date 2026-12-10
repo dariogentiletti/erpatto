@@ -1931,7 +1931,7 @@ local function RefreshCapo(v)
       row:SetScript("OnEnter", function(self)
         local lines = { self.title or "?" , self.sub }
         if self.off then
-          lines[#lines + 1] = "|cffff4040Addon spento:|r"
+          lines[#lines + 1] = self.off.recent and "|cffff4040Addon spento:|r" or "|cff9d9d9dAddon spento, 'sta settimana:|r"
           for k = 1, math.min(6, #self.off.lines) do lines[#lines + 1] = self.off.lines[k] end
         end
         Tip(self, lines)
@@ -1965,7 +1965,7 @@ local function RefreshCapo(v)
     row:SetPoint("TOPLEFT", 0, -(i - 1) * 22)
     local role = (m.guid == state.admins.capo) and " |cffffd100(capo)|r" or (((state.admins.vice or {})[m.guid]) and " |cffffd100(vice)|r" or "")
     local off = guard and guard[m.guid]
-    row.name:SetText(Colored(m) .. role .. (off and " |cffff4040spento|r" or ""))
+    row.name:SetText(Colored(m) .. role .. (off and off.recent and " |cffff4040spento|r" or ""))
     row.off = off
     row.title, row.sub = tostring(m.name), P.TeamName(state, m.team) .. ", livello " .. tostring(m.lv or "?")
     row:EnableMouse(true)

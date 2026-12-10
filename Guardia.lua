@@ -2,10 +2,13 @@
 -- and the capo (and the vice) sees it in Capo, Membri, and gets a line in the news:
 --   1. by himself: the game's /played total (asked once at every login) against the time the addon was actually
 --      running on that character. When the addon comes back, the difference is the time played without it
---      (more than ten minutes counts), written in his record (na).
+--      (more than half an hour counts: a crash loses what the addon counted of that session), written in his
+--      record (na).
 --   2. by the others: someone of the patto online in the guild, in my group, or writing in a chat I can read,
 --      while his addon has said nothing for more than ten minutes. Written in my record (nv), once every six
---      hours for the same one.
+--      hours for the same one. One friend alone isn't believed (his own messages may have been the ones lost):
+--      two different friends within the same hour.
+-- The capo's list says "spento" for what happened in the last two days; the week is in the tooltip.
 -- Cost: an addition every 30 seconds; a look at the group every minute and at the guild roster every five
 -- minutes (a few dozen names); one table lookup per chat line from someone.
 local ADDON, ns = ...
@@ -13,7 +16,9 @@ local U, P, UI = ns.U, ns.P, ns.UI
 local G = {}
 ns.Guardia = G
 
-G.GAP = 600          -- ten minutes played without the addon count
+G.GAP = 1800         -- half an hour played without the addon counts
+G.TOGETHER = 3600    -- two friends' sightings of the same one within an hour: believed
+G.RECENT = 2 * 86400 -- "spento" in red for the last two days
 G.SILENT = 600       -- seen online, addon silent for ten minutes
 G.AGAIN = 6 * 3600   -- the same sighting at most once every six hours
 G.KIND = { gilda = "online in gilda", gruppo = "in gruppo", chat = "scriveva in chat" }
@@ -166,28 +171,53 @@ end
 ----------------------------------------------------------------------
 -- what the capo sees: per member, the time played without the addon and the sightings
 ----------------------------------------------------------------------
--- { [guid] = { gap = seconds (last 7 days), lines = { "..." }, at = last } }
+-- { [guid] = { gap = seconds (last 7 days), lines = { "...", newest first }, at = last, recent = in the last two
+-- days } }
 function G.Report()
   local out = {}
   local all = ns.state and ns.state.members or {}
-  local week = Now() - 7 * 86400
-  local function get(g) out[g] = out[g] or { gap = 0, lines = {}, at = 0 } return out[g] end
+  local now = Now()
+  local week = now - 7 * 86400
+  local items = {}
+  local function get(g)
+    if not out[g] then out[g] = { gap = 0, lines = {}, at = 0 } items[g] = {} end
+    return out[g]
+  end
+  local seen = {} -- target -> { { at, by, k } }
   for g, m in pairs(all) do
     for _, x in ipairs(m.na or {}) do
-      if (x.at or 0) >= week then
+      if (x.at or 0) >= week and (x.s or 0) >= G.GAP then
         local r = get(g)
         r.gap = r.gap + (x.s or 0)
         r.at = math.max(r.at, x.at or 0)
-        r.lines[#r.lines + 1] = U.Day(x.at) .. ": " .. U.Until(x.s or 0) .. " de gioco senza addon (/played)"
+        table.insert(items[g], { at = x.at, t = U.Day(x.at) .. ": " .. U.Until(x.s or 0) .. " de gioco senza addon (/played)" })
       end
     end
     for _, x in ipairs(m.nv or {}) do
       if all[x.g] and (x.at or 0) >= week and x.v == 2 then
-        local r = get(x.g)
-        r.at = math.max(r.at, x.at or 0)
-        r.lines[#r.lines + 1] = U.Day(x.at) .. ": " .. (G.KIND[x.k] or "online") .. " co' l'addon spento (l'ha visto " .. Short(m) .. ")"
+        seen[x.g] = seen[x.g] or {}
+        table.insert(seen[x.g], { at = x.at, by = g, k = x.k })
       end
     end
+  end
+  -- a sighting counts when another friend saw the same one within the hour
+  for target, list in pairs(seen) do
+    for _, x in ipairs(list) do
+      local twice = false
+      for _, y in ipairs(list) do
+        if y.by ~= x.by and math.abs(y.at - x.at) <= G.TOGETHER then twice = true break end
+      end
+      if twice then
+        local r = get(target)
+        r.at = math.max(r.at, x.at)
+        table.insert(items[target], { at = x.at, t = U.Day(x.at) .. ": " .. (G.KIND[x.k] or "online") .. " co' l'addon spento (l'ha visto " .. Short(all[x.by]) .. ")" })
+      end
+    end
+  end
+  for g, r in pairs(out) do
+    table.sort(items[g], function(a, b) return a.at > b.at end)
+    for _, it in ipairs(items[g]) do r.lines[#r.lines + 1] = it.t end
+    r.recent = now - r.at < G.RECENT
   end
   return out
 end
@@ -198,7 +228,7 @@ local function Tell()
   ns.db.guardia = type(ns.db.guardia) == "table" and ns.db.guardia or {}
   local told = ns.db.guardia
   for g, r in pairs(G.Report()) do
-    if r.at > (told[g] or 0) then
+    if r.recent and r.at > (told[g] or 0) then
       told[g] = r.at
       local m = ns.state.members[g]
       if m then ns.News.Add("|cffff4040" .. Short(m) .. " ha giocato co' l'addon spento|r: " .. (r.lines[1] or "") .. ".") end
