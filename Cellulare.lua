@@ -1,5 +1,5 @@
 -- Er Patto: er cellulare. When something rare happens to you (the most damage of a battleground, ten minutes of
--- fishing, a death by falling, three in the morning...), Er Paolo calls: a phone comes up from the bottom right with
+-- fishing, a whole group dead, a ding...), Er Paolo calls: a phone comes up from the bottom right with
 -- his face, rings, and while his voice plays a little wave moves; then it goes down by itself ("Attacca" hangs up
 -- before). Only you hear it.
 -- Rare on purpose, so it's funny when it comes: one call at a time (one that comes while another is on is lost), at
@@ -8,7 +8,7 @@
 -- not in a loading screen, not AFK, not during a cinematic, nor while the addon's own sounds play (a ding video, a
 -- duel, the karaoke, the jukebox, a faccione, Giampy: U.MediaBusy). A call with no audio yet never rings.
 -- Cost: one frame, built the first time, moving only while a call is on; a look once a minute (alone while the patto
--- plays, three in the morning, the auction house) and the events below.
+-- plays, three in the morning, the auction house, the hour in a dungeon) and the events below.
 local ADDON, ns = ...
 local U, UI = ns.U, ns.UI
 local H = UI.H
@@ -29,26 +29,51 @@ CE.TALK_NONE = 6        -- a test with no audio: the wave for this long
 -- the calls. n: audio files in Media/paolo (id.ogg, then id2.ogg, id3.ogg...: one at random); s: their seconds;
 -- every: at most once in so many seconds (a day if not said); once: once per character; wait: how long it waits
 CE.CALLS = {
-  bg_danno = { n = 0, s = {}, wait = 900 },   -- the most damage of a whole battleground
-  bg_cure = { n = 0, s = {}, wait = 900 },    -- the most healing of a whole battleground
-  pesca = { n = 0, s = {} },                  -- ten minutes of fishing without a stop
-  solo = { n = 0, s = {} },                   -- half an hour alone while at least two of the patto are on
-  scemo = { n = 0, s = {} },                  -- dead by a fall, or drowned
-  wipe = { n = 0, s = {}, wait = 300 },       -- the whole group dead in a dungeon
-  asta = { n = 0, s = {}, wait = 1800 },      -- twenty minutes at the auction house in an hour
-  notte = { n = 0, s = {}, every = 20 * 3600 }, -- still playing between three and five in the morning
-  viola = { n = 0, s = {}, once = true },     -- the first epic of your life
-  campato = { n = 0, s = {} },                -- killed by enemy players three times in ten minutes, out of battlegrounds
-  zaino = { n = 0, s = {} },                  -- "Inventory is full" three times in a minute
-  rotto = { n = 0, s = {} },                  -- most of what you wear broken
+  bg_danno = { n = 1, s = { 19 }, wait = 900 },     -- the most damage of a whole battleground
+  bg_cure = { n = 1, s = { 24 }, wait = 900 },      -- the most healing of a whole battleground
+  bg_wsg = { n = 1, s = { 30 }, wait = 900 },       -- Warsong Gulch lost
+  bg_ab = { n = 1, s = { 23 }, wait = 900 },        -- Arathi Basin lost
+  pesca = { n = 1, s = { 15 } },                    -- ten minutes of fishing without a stop
+  solo = { n = 1, s = { 18 } },                     -- half an hour alone while at least two of the patto are on
+  wipe = { n = 1, s = { 23 }, wait = 300 },         -- the whole group dead in a dungeon
+  dungeon_ora = { n = 1, s = { 17 }, wait = 600 },  -- more than an hour in the same dungeon
+  alleanza = { n = 1, s = { 22 } },                 -- killed by an enemy player, out of battlegrounds
+  pvp_tre = { n = 1, s = { 18 } },                  -- three enemy players killed out of battlegrounds, in a quarter of an hour
+  boe = { n = 1, s = { 22 }, wait = 300 },          -- an epic that binds when equipped, looted
+  asta_vendi = { n = 1, s = { 39 }, wait = 600 },   -- something sold at the auction house for more than 20 gold
+  drink = { n = 1, s = { 27 } },                    -- tipsy, drunk or smashed
+  -- the dings: a minute after the ding, to who dinged (CE.DINGS: whose is which)
+  ding_nia = { n = 1, s = { 39 }, wait = 300 },
+  ding_puma = { n = 1, s = { 38 }, wait = 300 },
+  ding_barajin = { n = 1, s = { 25 }, wait = 300 },
+  ding_giapponese = { n = 1, s = { 24 }, wait = 300 },
+  ding_krokodyle = { n = 1, s = { 21 }, wait = 300 },
+  ding_cortello = { n = 1, s = { 18 }, wait = 300 },
+  ding_brillante = { n = 1, s = { 22 }, wait = 300 },
+  -- ready, with no voice yet: they ring once their ogg is here and n is 1
+  scemo = { n = 0, s = {} },                        -- dead by a fall, or drowned
+  asta = { n = 0, s = {}, wait = 1800 },            -- twenty minutes at the auction house in an hour
+  notte = { n = 0, s = {}, every = 20 * 3600 },     -- still playing between three and five in the morning
+  viola = { n = 0, s = {}, once = true },           -- the first epic of your life
+  zaino = { n = 0, s = {} },                        -- "Inventory is full" three times in a minute
+  rotto = { n = 0, s = {} },                        -- most of what you wear broken
 }
+-- the character who dinged (lower case) and his call
+CE.DINGS = { ["er nia"] = "ding_nia", ["re puma"] = "ding_puma", ["er barajin"] = "ding_barajin",
+  ["er giapponese"] = "ding_giapponese", ["er krokodyle"] = "ding_krokodyle", ["er cortello"] = "ding_cortello",
+  ["er brillante"] = "ding_brillante" }
+CE.DING_AFTER = 60      -- a minute after the ding
+CE.LOST = { ["Warsong Gulch"] = "bg_wsg", ["Arathi Basin"] = "bg_ab" }
+CE.DUNGEON_FOR = 3600   -- an hour in the same dungeon
+CE.PVP_KILLS, CE.PVP_KILLS_IN = 3, 900
+CE.AH_SOLD = 20 * 10000 -- one sale's price (the mail brings it less the house's 5%)
+CE.AH_CUT = 0.95
 CE.FISH_FOR = 600       -- fishing this long
 CE.FISH_GAP = 150       -- a pause longer than this: fishing starts again
 CE.SOLO_FOR = 1800      -- alone this long
 CE.SOLO_FRIENDS = 2     -- with at least so many of the patto on
 CE.AH_FOR = 1200        -- at the auction house this long
 CE.AH_IN = 3600         -- in the last hour
-CE.PVP_DEATHS, CE.PVP_IN = 3, 600
 CE.BAG_ERRORS, CE.BAG_IN = 3, 60
 CE.BROKEN = 3           -- at least so many pieces broken, and at least half of what has a durability
 CE.BG_MIN_PLAYERS = 10
@@ -243,7 +268,9 @@ function CE.Answer()
     local ok, will, handle = pcall(PlaySoundFile, call.file, "Master")
     if ok and will then
       call.handle = handle
-    elseif not call.test then
+    elseif call.test then
+      call.file = nil
+    else
       -- the file isn't there: the call never happened, it doesn't count
       local b = Book()
       if b and call.counted then b.n = math.max(0, b.n - 1) b.ev[call.id] = call.prevEv b.last = call.prevLast end
@@ -422,18 +449,40 @@ function CE.TopOf(rows, key, myName)
   end
   return mine ~= nil and mine > 0 and mine > best
 end
-local function ReadBattleground()
+-- one call for a battleground: the most damage, else the most healing, else the one lost (the first he may make)
+local function ReadBattleground(lost, again)
   local me = U.Short(ns.myName or "")
   local rows = CE.Scores()
+  if #rows == 0 and not again and C_Timer then
+    if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
+    C_Timer.After(3, function() pcall(ReadBattleground, lost, true) end)
+    return
+  end
+  if not CE.meLogged and #rows > 0 and U.Log then
+    CE.meLogged = true
+    local found = false
+    for _, r in ipairs(rows) do if r.n == me then found = true end end
+    U.Log("Paolo", "classifica bg: io (" .. me .. ")", found and "ce sto" or "nun ce sto", "prima riga", rows[1].n)
+  end
   local dmg, heal = CE.TopOf(rows, "d", me), CE.TopOf(rows, "h", me)
-  -- one of the two: the one he has a voice for (damage first)
   if dmg and CE.Event("bg_danno") then return end
-  if heal then CE.Event("bg_cure") end
+  if heal and CE.Event("bg_cure") then return end
+  if lost then CE.Event(lost) end
+end
+-- which battleground: its name as the client writes it
+local function BattlegroundName()
+  if GetInstanceInfo then
+    local ok, name = pcall(GetInstanceInfo)
+    name = ok and U.Plain(name, "string")
+    if name and name ~= "" then return name end
+  end
+  return GetRealZoneText and U.Plain(GetRealZoneText(), "string") or nil
 end
 ns.On("J_BG", function(won, secs)
   if (tonumber(secs) or 0) < CE.BG_MIN_SECONDS then return end
+  local lost = not won and CE.LOST[BattlegroundName() or ""] or nil
   if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
-  if C_Timer then C_Timer.After(1.5, function() pcall(ReadBattleground) end) else pcall(ReadBattleground) end
+  if C_Timer then C_Timer.After(1.5, function() pcall(ReadBattleground, lost) end) else pcall(ReadBattleground, lost) end
 end)
 
 -- fishing: catches less than FISH_GAP apart are the same fishing
@@ -448,19 +497,70 @@ ns.On("J_Fish", function()
   end
 end)
 
--- deaths: a stupid one, and killed by players again and again out of the battlegrounds
-local pvpDeaths = {}
+-- deaths: a stupid one; killed by an enemy player out of the battlegrounds (in them the deaths aren't told)
 ns.On("MyDeath", function(kind)
   if kind == "cascato" or kind == "affogato" then CE.Event("scemo") return end
-  if kind == "pvp" then
-    local now = U.Now()
-    local keep = {}
-    for _, t in ipairs(pvpDeaths) do if now - t < CE.PVP_IN then keep[#keep + 1] = t end end
-    keep[#keep + 1] = now
-    pvpDeaths = keep
-    if #keep >= CE.PVP_DEATHS then pvpDeaths = {} CE.Event("campato") end
-  end
+  if kind == "pvp" and not U.InBattleground() then CE.Event("alleanza") end
 end)
+-- enemy players killed out of the battlegrounds: three in a quarter of an hour
+local worldKills = {}
+ns.On("MyWorldKills", function(n)
+  local now = U.Now()
+  local keep = {}
+  for _, t in ipairs(worldKills) do if now - t < CE.PVP_KILLS_IN then keep[#keep + 1] = t end end
+  for _ = 1, math.min(10, math.max(1, tonumber(n) or 1)) do keep[#keep + 1] = now end
+  worldKills = keep
+  if #keep >= CE.PVP_KILLS then worldKills = {} CE.Event("pvp_tre") end
+end)
+-- an epic that binds when equipped: what the game knows of it may come a moment later
+local function BoE(link, tries)
+  if not (GetItemInfo and link) then return end
+  local ok, name, _, q, _, _, _, _, _, slot, _, _, _, _, bind = pcall(GetItemInfo, link)
+  if not ok or not name then
+    if (tries or 0) < 3 and C_Timer then C_Timer.After(1, function() BoE(link, (tries or 0) + 1) end) end
+    return
+  end
+  q, bind, slot = U.Plain(q, "number"), U.Plain(bind, "number"), U.Plain(slot, "string")
+  if q and q >= 4 and bind == 2 and slot and slot ~= "" then CE.Event("boe") end
+end
+ns.On("J_Item", function(id, q, count, kind, link)
+  if kind == "loot" and q and q >= 4 then BoE(link or id, 0) end
+end)
+-- an auction sold for more than 20 gold (the money of the mail, when taken)
+ns.On("AuctionSold", function(gross)
+  if (tonumber(gross) or 0) / CE.AH_CUT > CE.AH_SOLD then CE.Event("asta_vendi") end
+end)
+-- the ding: a minute later, if he has a call
+ns.On("MyDing", function()
+  local id = CE.DINGS[string.lower(U.Short(ns.myName or "") or "")]
+  if not id then return end
+  if C_Timer then C_Timer.After(CE.DING_AFTER, function() CE.Event(id) end) else CE.Event(id) end
+end)
+-- more than an hour in the same dungeon (once a run). Out and back in the same one within CE.DUNGEON_BACK (a wipe,
+-- the run back as a ghost) is still the same run
+CE.DUNGEON_BACK = 900
+local dungeon
+function CE.Dungeon() return dungeon end
+function CE.EnteredWorld()
+  local kind = InInstance()
+  local now = U.Now()
+  if kind == "party" then
+    local name = GetInstanceInfo and U.Plain((GetInstanceInfo()), "string") or "?"
+    if not (dungeon and dungeon.name == name and (not dungeon.left or now - dungeon.left <= CE.DUNGEON_BACK)) then
+      dungeon = { name = name, at = now }
+    end
+    dungeon.left = nil
+  elseif dungeon and not dungeon.left then
+    dungeon.left = now
+  end
+end
+function CE.CheckDungeon()
+  if not dungeon or dungeon.left or dungeon.called or InInstance() ~= "party" then return end
+  if U.Now() - dungeon.at >= CE.DUNGEON_FOR then
+    dungeon.called = true
+    CE.Event("dungeon_ora")
+  end
+end
 
 ns.On("MyWipe", function()
   local kind = InInstance()
@@ -491,7 +591,8 @@ local soloFrom
 function CE.CheckAlone()
   local st = ns.state
   if not st or not ns.C or InInstance() == "pvp" or (UnitIsAFK and U.Plain(UnitIsAFK("player"), "boolean")) then soloFrom = nil return end
-  local grouped = ns.T and ns.T.GroupedWithPatto and ns.T.GroupedWithPatto()
+  local grouped = (ns.T and ns.T.GroupedWithPatto and ns.T.GroupedWithPatto())
+    or (IsInGroup and U.Plain(IsInGroup(), "boolean"))
   local on = 0
   local mine = st.members[ns.recordGuid]
   for g, r in pairs(st.members) do
@@ -537,14 +638,26 @@ function CE.CheckBroken()
   if broken >= CE.BROKEN and broken * 2 >= with then CE.Event("rotto") end
 end
 
+-- drunk: the game's own lines ("You feel tipsy", "drunk", "completely smashed")
+function CE.Drunk(msg)
+  if type(msg) ~= "string" then return false end
+  for _, k in ipairs({ "DRUNK_MESSAGE_SELF2", "DRUNK_MESSAGE_SELF3", "DRUNK_MESSAGE_SELF4" }) do
+    local g = _G[k]
+    if type(g) == "string" and g ~= "" and msg == g then return true end
+  end
+  local m = msg:lower()
+  return m:find("^you feel tipsy") ~= nil or m:find("^you feel drunk") ~= nil or m:find("^you feel completely smashed") ~= nil
+end
+
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "UI_ERROR_MESSAGE", "UPDATE_INVENTORY_DURABILITY",
-  "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do
+  "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "CHAT_MSG_SYSTEM" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, e, a, b)
   if e == "PLAYER_ENTERING_WORLD" then
     enteredAt = Now()
+    pcall(CE.EnteredWorld)
     if pending then Watch() end
   elseif e == "PLAYER_REGEN_ENABLED" then
     if pending then Watch() end
@@ -557,6 +670,8 @@ ev:SetScript("OnEvent", function(_, e, a, b)
     ahOpen = ahOpen or U.Now()
   elseif e == "AUCTION_HOUSE_CLOSED" then
     if ahOpen then ahPast[#ahPast + 1] = { ahOpen, U.Now() } ahOpen = nil end
+  elseif e == "CHAT_MSG_SYSTEM" then
+    if CE.Drunk(U.Plain(a, "string")) then CE.Event("drink") end
   end
 end)
 if C_Timer and C_Timer.NewTicker then
@@ -565,5 +680,6 @@ if C_Timer and C_Timer.NewTicker then
     pcall(CE.CheckAlone)
     pcall(CE.CheckNight)
     pcall(CE.CheckAuction)
+    pcall(CE.CheckDungeon)
   end)
 end

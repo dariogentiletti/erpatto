@@ -327,6 +327,7 @@ end
 
 -- what an auction brought in: its gain (< 0 a loss), and the money that landed
 local function MadeAH(net, gross)
+  ns.Fire("AuctionSold", gross, net)
   local oa = Owed("oweA")
   if net > 0 then
     local k = math.max(0, math.min(oa, net))
@@ -988,6 +989,7 @@ function T.CheckPvP()
       if wasBG == nil then wasBG = bg end
       Bump("hk", n)
       Bump(wasBG and "hb" or "hw", n)
+      if not wasBG then ns.Fire("MyWorldKills", n) end
     end
     if last.sk and sk < last.sk then
       -- lower: a new day (the lifetime total has just taken the day's kills in) starts again from zero, and the
@@ -1010,6 +1012,7 @@ function T.CheckPvP()
       Bump("hk", n)
       -- a lump outside a battleground is the day's honor worked out: kills of before, made who knows where
       if wasBG or n < T.LUMP then Bump(wasBG and "hb" or "hw", n) end
+      if not wasBG and n < T.LUMP then ns.Fire("MyWorldKills", n) end
     end
     if hk > (last.hk or -1) then last.hk = hk end
   end

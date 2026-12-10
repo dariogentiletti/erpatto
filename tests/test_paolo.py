@@ -59,6 +59,9 @@ code = str(A.ns.state.code)
 B.ns.JoinPatto(code); C.ns.JoinPatto(code)
 secs(30)
 CE = A.ns.Cellulare
+SHIPPED = {str(k): (int(v.n), [int(x) for x in v.s.values()]) for k, v in CE.CALLS.items()}
+for _k, _v in CE.CALLS.items():
+    _v.n = 0
 CE.SOLO_FOR = 10 ** 9   # alone while the patto plays: tried on its own, at the end
 check(CE is not None and len(list(A.ns.state.members.keys())) == 3, 'three in the patto, er cellulare loaded')
 
@@ -101,7 +104,7 @@ r = R(CE.Event('pesca'))
 check(r[0] is False and str(r[1]) == 'senza audio' and not up(), 'a call with no voice yet never rings (%s)' % r[1])
 
 # ---- the test: /patto paolo shows it even with no voice (to see the phone), not counted
-A.g.SlashCmdList.ERPATTO('paolo')
+A.g.SlashCmdList.ERPATTO('paolo scemo')
 check(up() and top() == 'Chiamata in arrivo' and str(phone().name.text) == 'Er Paolo', 'the test: the phone up, "Chiamata in arrivo", Er Paolo')
 check('paolo.tga' in str(phone().face.tex), 'his face (%s)' % phone().face.tex)
 check(3081 in list(A.g.SOUNDS.values()) or any(x == 3081 for x in A.g.SOUNDS.values()), 'the ring: the game\'s whisper sound')
@@ -111,6 +114,13 @@ hs = [float(b.h) for b in phone().bars.values()]
 check(max(hs) > 6, 'the wave moves while he talks (%s)' % max(hs))
 check(till_down(20), 'with no voice: six seconds of wave, "Chiamata finita", down')
 check(book() is None or (book().n or 0) == 0, 'a test is not counted')
+
+# ---- a test of a call whose file is missing: the usual six seconds, not the voice's length in silence
+give('pesca', s=30)
+A.g.VOICE_OK = False
+A.g.SlashCmdList.ERPATTO('paolo pesca')
+check(till_down(12), 'a test with no file: down in a few seconds')
+A.g.VOICE_OK = True
 
 # ---- a real call: ten minutes of fishing
 give('pesca', s=5)
@@ -129,7 +139,8 @@ check(top() == 'Chiamata finita', 'after its five seconds: "Chiamata finita"')
 check(till_down(5), 'and it goes down by itself')
 
 # ---- the limits
-give('scemo', 'zaino', 'rotto', 'campato', 'wipe', 'asta', 'notte', 'viola', 'solo', 'bg_danno', 'bg_cure')
+give('scemo', 'zaino', 'rotto', 'alleanza', 'pvp_tre', 'wipe', 'asta', 'notte', 'viola', 'solo', 'bg_danno', 'bg_cure', 'bg_wsg', 'bg_ab',
+     'dungeon_ora', 'boe', 'asta_vendi', 'drink', 'ding_cortello', 'ding_nia')
 r = R(CE.Event('pesca'))
 check(r[0] is False and str(r[1]) == 'già oggi', 'the same call twice a day: no (%s)' % r[1])
 r = R(CE.Event('scemo'))
@@ -183,7 +194,7 @@ check(not up() and CE.Pending() is None, 'two minutes in combat: the call is los
 # the addon's own sounds: it waits for them
 fresh()
 A.ns.U.Busy(8)
-CE.Event('campato')
+CE.Event('drink')
 secs(3)
 check(not up(), 'a ding video or the jukebox playing: it waits')
 secs(7)
@@ -279,16 +290,132 @@ A.lua.execute('for i = 1, 20 do if BG_ROWS[i] then BG_ROWS[i].damageDone = nil B
 check(not CE.TopOf(CE.Scores(), 'd', 'Dario'), 'a table with no damage in it: nothing')
 A.g.INSTANCE_KIND = None
 
-# ---- a pvp death three times in ten minutes; two then a pause: no
+# ---- killed by an enemy player out of the battlegrounds: "alleanza"; in a battleground: nothing
 fresh()
-for _ in range(2): A.ns.Fire('MyDeath', 'pvp', 'Ganker')
-secs(700)
+A.lua.execute('INSTANCE_KIND = "pvp"')
 A.ns.Fire('MyDeath', 'pvp', 'Ganker')
-check(CE.Pending() is None and not up(), 'killed by players twice, and once more later: nothing')
-A.ns.Fire('MyDeath', 'pvp', 'Ganker'); A.ns.Fire('MyDeath', 'pvp', 'Ganker')
+check(CE.Pending() is None, 'killed by a player in a battleground: nothing')
+A.g.INSTANCE_KIND = None
+A.ns.Fire('MyDeath', 'pvp', 'Ganker')
 secs(2.5)
-check(up() and voices()[-1].endswith('campato.ogg'), 'three times in ten minutes: "campato"')
+check(up() and voices()[-1].endswith('alleanza.ogg'), 'killed by an enemy player in the world: "alleanza"')
 till_down()
+
+# ---- three enemy players killed in the world in a quarter of an hour; two, a pause, one: no
+fresh()
+A.ns.Fire('MyWorldKills', 2)
+secs(1000)
+A.ns.Fire('MyWorldKills', 1)
+check(CE.Pending() is None and not up(), 'two kills, and one more twenty minutes later: nothing')
+A.ns.Fire('MyWorldKills', 1); A.ns.Fire('MyWorldKills', 1)
+secs(2.5)
+check(up() and voices()[-1].endswith('pvp_tre.ogg'), 'three in a quarter of an hour: "pvp_tre"')
+till_down()
+
+# ---- a battleground lost: Warsong Gulch, Arathi Basin; another one lost: nothing
+A.lua.execute('''BG_NAME = "Warsong Gulch"
+GetInstanceInfo = function() return BG_NAME, "pvp" end
+for i = 1, 20 do BG_ROWS[i] = { name = "Uno" .. i, damageDone = 1000 * i, healingDone = 500 * i } end''')
+for bgname, call_id in (('Warsong Gulch', 'bg_wsg'), ('Arathi Basin', 'bg_ab')):
+    fresh()
+    A.g.BG_NAME = bgname
+    A.g.INSTANCE_KIND = 'pvp'
+    A.ns.Fire('J_BG', False, 900)
+    secs(3)
+    A.g.INSTANCE_KIND = None
+    secs(4)
+    check(voices()[-1].endswith(call_id + '.ogg'), '%s lost: "%s"' % (bgname, call_id))
+    till_down()
+fresh()
+A.g.BG_NAME = 'Warsong Gulch'
+A.g.INSTANCE_KIND = 'pvp'
+A.ns.Fire('J_BG', True, 900)
+secs(3)
+check(CE.Pending() is None, 'Warsong Gulch won (and not first in anything): nothing')
+A.g.BG_NAME = 'Alterac Valley'
+A.ns.Fire('J_BG', False, 900)
+secs(3)
+check(CE.Pending() is None, 'another battleground lost: nothing')
+A.lua.execute('BG_NAME = "Warsong Gulch"; BG_ROWS[7] = { name = "Dario", damageDone = 999999, healingDone = 1 }')
+A.ns.Fire('J_BG', False, 900)
+secs(3)
+check(str(CE.Pending()) == 'bg_danno', 'lost, but the most damage: the damage one, not both')
+A.g.INSTANCE_KIND = None
+till_down(60)
+A.g.GetInstanceInfo = None
+
+# ---- an hour in the same dungeon, once a run; a wipe and the run back don't start it again; another dungeon does
+fresh()
+A.lua.execute('INSTANCE_KIND = "party"; DGN = "The Deadmines"; GetInstanceInfo = function() return DGN, INSTANCE_KIND end')
+A.g.FIRE('PLAYER_ENTERING_WORLD')
+secs(1800)
+A.g.INSTANCE_KIND = None; A.g.FIRE('PLAYER_ENTERING_WORLD')     # dead, out as a ghost
+secs(300)
+A.g.INSTANCE_KIND = 'party'; A.g.FIRE('PLAYER_ENTERING_WORLD')  # back in
+secs(600)
+check(not up() and not (book() and book().ev and book().ev.dungeon_ora), 'forty-five minutes, a run back in the middle: nothing yet')
+secs(1000)
+check(book() and book().ev and book().ev.dungeon_ora, 'more than an hour in the same dungeon, a run back included: "dungeon_ora"')
+till_down()
+A.ns.db.paolo = None
+secs(130)
+check(not (book() and book().ev and book().ev.dungeon_ora), 'the same run: not again')
+A.g.INSTANCE_KIND = None; A.g.FIRE('PLAYER_ENTERING_WORLD')
+secs(1000)                                                       # out for long
+A.g.INSTANCE_KIND = 'party'; A.g.FIRE('PLAYER_ENTERING_WORLD')
+check(A.ns.Cellulare.Dungeon().called is None, 'out for a quarter of an hour and back: a new run')
+A.g.DGN = 'Shadowfang Keep'; A.g.FIRE('PLAYER_ENTERING_WORLD')
+check(str(A.ns.Cellulare.Dungeon().name) == 'Shadowfang Keep', 'another dungeon: a new run')
+A.g.INSTANCE_KIND = None; A.g.FIRE('PLAYER_ENTERING_WORLD')
+A.g.GetInstanceInfo = None
+secs(5)
+
+# ---- an epic that binds when equipped; a soulbound epic or a blue one: nothing
+fresh()
+A.lua.execute('''ITEMS = { [1] = { "Bindy", 4, 2, "INVTYPE_CHEST" }, [2] = { "Soully", 4, 1, "INVTYPE_CHEST" }, [3] = { "Bluey", 3, 2, "INVTYPE_HEAD" } }
+GetItemInfo = function(x) local i = ITEMS[x] if i then return i[1], "link", i[2], 50, 45, "Armor", "Plate", 1, i[4], 0, 0, 4, 4, i[3] end end''')
+A.ns.J.Get().firstEpic = A.lua.table_from({'at': 1, 'n': 'Old'})
+A.ns.Fire('J_Item', 2, 4, 1, 'loot', 2)
+A.ns.Fire('J_Item', 3, 3, 1, 'loot', 3)
+secs(2)
+check(CE.Pending() is None and not up(), 'a soulbound epic, a blue: nothing')
+A.ns.Fire('J_Item', 1, 4, 1, 'loot', 1)
+secs(2.5)
+check(up() and voices()[-1].endswith('boe.ogg'), 'an epic that binds when equipped: "boe"')
+till_down()
+
+# ---- something sold at the auction house: more than 20 gold
+fresh()
+A.ns.Fire('AuctionSold', 185000, 100000)
+check(CE.Pending() is None and not up(), 'a sale of 19 gold and a half (18,5 after the cut): nothing')
+A.ns.Fire('AuctionSold', 195000, 150000)
+secs(2.5)
+check(up() and voices()[-1].endswith('asta_vendi.ogg'), 'a sale of 20 gold and a half (19,5 after the cut): "asta_vendi"')
+till_down()
+
+# ---- drunk: the game's line
+fresh()
+A.g.FIRE('CHAT_MSG_SYSTEM', 'You feel sober again.')
+check(CE.Pending() is None and not up(), '"You feel sober again": nothing')
+A.g.FIRE('CHAT_MSG_SYSTEM', 'You feel tipsy.  Whee!')
+secs(2.5)
+check(up() and voices()[-1].endswith('drink.ogg'), '"You feel tipsy": "drink"')
+till_down()
+
+# ---- the ding: a minute later, to who dinged, if he has a call
+fresh()
+CE.DINGS.dario = 'ding_cortello'
+A.ns.Fire('MyDing', 31)
+secs(50)
+check(not up(), 'the ding: not at once')
+secs(15)
+check(up() or (book() and book().ev and book().ev.ding_cortello), 'a minute later: his call')
+till_down()
+fresh()
+CE.DINGS.dario = None
+A.ns.Fire('MyDing', 32)
+secs(70)
+check(not (book() and book().ev and book().ev.ding_cortello), 'who has no call: nothing')
 
 # ---- broken gear
 fresh()
@@ -320,14 +447,25 @@ fresh()
 CE.SOLO_FOR = 1800
 A.lua.execute('''GROUPED = false''')
 A.ns.T.GroupedWithPatto = A.lua.eval('function() return GROUPED end')
-secs(1900)
-check(up() or (book() and book().ev and book().ev.solo), 'half an hour alone with two of the patto on: "solo"')
+A.g.GROUPED = True; A.ns.Cellulare.CheckAlone()    # in a group till now
+A.g.GROUPED = False; A.ns.Cellulare.CheckAlone()   # alone from now
+rang = None
+for _ in range(200):
+    secs(10)
+    if book() and book().ev and book().ev.solo: rang = book().ev.solo; break
+check(rang is not None and 1800 <= rang - (T[0] - 10 * _ - 10) <= 1900, 'half an hour alone with two of the patto on: "solo" (after %s s)' % (rang and int(rang - (T[0] - 10 * _ - 10))))
 till_down()
-fresh()
 A.g.GROUPED = True
+secs(61)
+fresh()
 secs(1900)
 check(not (book() and book().ev and book().ev.solo), 'in a group with one of them: nothing')
 A.g.GROUPED = False
+fresh()
+A.lua.execute('IsInGroup = function() return true end')
+secs(1900)
+check(not (book() and book().ev and book().ev.solo), 'in a group of strangers: not alone, nothing')
+A.lua.execute('IsInGroup = function() return false end')
 clients.remove(C)   # Gina logs off
 secs(500)
 fresh()
@@ -387,6 +525,20 @@ CE.Command('')
 secs(2)
 check(str(phone().points[1][1]) == 'TOPLEFT', 'the next call comes up there')
 till_down()
+
+media = os.path.join(ADDON, 'Media', 'paolo')
+import subprocess
+missing, wrong = [], []
+for k, (n, ss) in SHIPPED.items():
+    for i in range(1, n + 1):
+        f = os.path.join(media, k + (str(i) if i > 1 else '') + '.ogg')
+        if not os.path.exists(f): missing.append(f); continue
+        d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
+        if not (len(ss) >= i and ss[i - 1] >= d and ss[i - 1] - d < 1.5): wrong.append((k, ss, round(d, 1)))
+check(not missing and not wrong, 'every voice of the table is there, with its seconds (%s %s)' % (missing, wrong))
+on = sorted(k for k, (n, _) in SHIPPED.items() if n > 0)
+check(len(on) == 20, 'twenty calls with a voice: ' + ', '.join(on))
+check(all(v in SHIPPED and SHIPPED[v][0] == 1 for v in A.lua.eval('function(t) local o = {} for _, v in pairs(t) do o[#o + 1] = v end return o end')(CE.DINGS).values()), 'each ding of the table has its voice')
 
 check(not A.errors(), 'no errors: ' + str(A.errors()[:3]))
 print('\ntest_paolo: %d failures' % len(fails))

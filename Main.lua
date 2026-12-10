@@ -508,6 +508,7 @@ handlers.PLAYER_LEVEL_UP = function(level)
   -- (the level gained while behind: counted before the new level is known)
   if T.OnLevelCatchUp then pcall(T.OnLevelCatchUp) end
   T.RefreshSelf("level", U.Plain(level, "number"))
+  ns.Fire("MyDing", U.Plain(level, "number"))
 end
 handlers.PLAYER_XP_UPDATE = function(unit)
   if unit == nil or unit == "player" then T.RefreshSelf("xp") end
