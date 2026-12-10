@@ -309,7 +309,7 @@ local function Build()
 end
 
 -- er paparazzo's photo: his face in a slot, "Paparazzato:" and his name, the number chosen with his place in the
--- patto, this week's and who took it. In the Baretto, and as it will come out in the Botteghino
+-- patto, this week's and who took it, in the Baretto (the Botteghino shows the small one of the screen)
 function Home.BuildPhoto(parent)
   local f = CreateFrame("Frame", nil, parent)
   f:SetAllPoints()

@@ -645,6 +645,136 @@ secs(2)
 check(str(phone().points[1][1]) == 'TOPLEFT', 'the next call comes up there')
 till_down()
 
+# ---- li squilli: a friend pays 25 piotte, Er Paolo calls you with one of his notes, "da" the friend
+def notes(c, *ids):
+    c.ns.Cellulare.SQUILLI = c.lua.table_from([c.lua.table_from({'id': i, 'n': 'Nota ' + i, 's': 4}) for i in ids])
+    c.ns.Cellulare.SyncPhone()
+def rich(c, n):
+    b = c.ns.Tombola.Book()
+    for _ in range(4):
+        if c.ns.Tombola.Balance() == n: break
+        b.carry = (b.carry or 0) + n - c.ns.Tombola.Balance() + (1000 if c.ns.Tombola.Balance() == 0 else 0)
+SZB = B.ns.Sfizi
+for _k, _v in CE.CALLS.items(): _v.n = 0   # (Er Paolo's own calls quiet: three in the morning is still on)
+fresh()
+notes(A, 'n1', 'n2'); notes(B, 'n1', 'n2', 'n3')
+secs(10)
+check(int(B.ns.state.members['Player-1-AAA'].ph or -1) == 3, "Dario's record: the phone on, two notes known (ph %s)" % B.ns.state.members['Player-1-AAA'].ph)
+rich(B, 300); rich(A, 300)
+secs(30)   # (the last call ended a moment ago: a squillo waits a bit after one)
+bal = B.ns.Tombola.Balance()
+r = R(SZB.Squillo('Player-1-AAA', 'n2'))
+check(r[0] is True and B.ns.Tombola.Balance() == bal - 25, 'Pietro sends Dario a squillo: 25 piotte (%s, %s)' % (r[1], bal - B.ns.Tombola.Balance()))
+secs(1)
+check(up() and 'Pietro' in str(getattr(phone(), 'from').text) and top() == 'Chiamata in arrivo', 'Dario\'s phone rings at once: Er Paolo, "da Pietro" (%s)' % getattr(phone(), 'from').text)
+secs(2.5)
+check(voices()[-1].endswith('squilli\\n2.ogg'), 'the note Pietro chose (%s)' % voices()[-1])
+check(book() is None or (book().n or 0) == 0, "not counted against Er Paolo's own calls")
+till_down()
+lines = [str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()]
+check('Squillo a Dario' in lines, 'in Pietro\'s scontrini: "Squillo a Dario"')
+A.ns.Cellulare.TakeSquilli(); secs(3)
+check(not up(), 'it rang: never again (the record read again)')
+r = R(SZB.Squillo('Player-1-BBB', 'n1'))
+check(r[0] is False and 'te stesso' in str(r[1]), 'to himself: no (%s)' % r[1])
+r = R(SZB.Squillo('Player-1-AAA', 'n3'))
+check(r[0] is False and 'nota' in str(r[1]), "a note Dario's addon doesn't know: no (%s)" % r[1])
+# a Paolo call right before: his own one first, the squillo waits the gap after it
+give('pesca', s=4)
+A.ns.db.paolo = None
+CE.Event('pesca')
+secs(0.5)
+r = R(SZB.Squillo('Player-1-AAA', 'n1'))
+r2 = R(SZB.Squillo('Player-1-AAA', 'n1'))
+check(r[0] is True and r2[0] is False and 'vorta' in str(r2[1]), 'two clicks: one squillo (%s)' % r2[1])
+check(till_down(), 'Er Paolo\'s own call goes on and ends')
+secs(10)
+check(not up() and len(list(A.ns.Cellulare.SqBook().q.values())) == 1, 'the squillo waits: not right after a call')
+for _ in range(120):
+    if up(): break
+    secs(0.25)
+check(up() and 'Pietro' in str(getattr(phone(), 'from').text), 'then it rings')
+# hanging up a squillo: 20 piotte, as any call
+secs(2.5)
+bal = int(A.ns.Tombola.Balance())
+phone().hang.Click(phone().hang)
+check(int(A.ns.Tombola.Balance()) == bal - 20 and top() == 'Chiamata finita', 'hanging up on a squillo: 20 piotte (%s, %s, %s)' % (bal - int(A.ns.Tombola.Balance()), top(), phone().why.text))
+till_down()
+# in combat: it waits; out of it, it rings
+A.g.COMBAT = True
+secs(31)
+r = R(SZB.Squillo('Player-1-AAA', 'n1'))
+secs(5)
+check(r[0] is True and not up(), 'Dario fights: the squillo waits')
+A.g.COMBAT = False; A.g.FIRE('PLAYER_REGEN_ENABLED')
+secs(2)
+check(up(), 'out of the fight: it rings')
+till_down()
+# the phone off: nobody can send him one
+A.ns.Cellulare.Command('no')
+secs(10)
+r = R(SZB.Squillo('Player-1-AAA', 'n1'))
+check(r[0] is False and 'spento' in str(r[1]) and int(B.ns.state.members['Player-1-AAA'].ph) == 0, 'Dario switched his phone off: no (%s)' % r[1])
+A.ns.Cellulare.Command('sì')
+secs(10)
+check(int(B.ns.state.members['Player-1-AAA'].ph) == 3, 'on again: ph back')
+# Gina (logged off a while ago): not on; an old addon: no phone
+r = R(SZB.Squillo('Player-1-CCC', 'n1'))
+check(r[0] is False and 'collegato' in str(r[1]), 'Gina is not on: no (%s)' % r[1])
+B.ns.state.members['Player-1-AAA'].ph = None
+r = R(SZB.Squillo('Player-1-AAA', 'n1'))
+check(r[0] is False and 'vecchio' in str(r[1]), 'an addon without the phone: no (%s)' % r[1])
+B.ns.state.members['Player-1-AAA'].ph = 3
+# a squillo more than a day old in a record: never
+old = A.lua.table_from({'k': 'sq', 'at': int(T[0]) - 90000, 'o': 'Player-1-AAA', 'n': 'n1'})
+A.ns.state.members['Player-1-BBB'].sz = A.lua.table_from([old])
+A.ns.Cellulare.TakeSquilli(); secs(3)
+check(not up(), 'a squillo a day old: never rings')
+# in my record: the squilli after the other sfizi, four at most (an old addon keeps the first eight)
+jb = [B.lua.table_from({'k': 'jb', 'at': int(T[0]) - 1000 - i, 's': 'k1'}) for i in range(8)]
+B.ns.P.UpdateSelf(B.ns.state, B.ns.recordGuid, B.lua.table_from({'sz': B.lua.table_from(jb)}), 'sfide')
+done0 = set(str(k) for k in A.ns.Cellulare.SqBook().done.keys())
+for i in range(5):
+    secs(6)
+    SZB.Squillo('Player-1-AAA', 'n1')
+ks = [str(x.k) for x in B.rec().sz.values()] if hasattr(B, 'rec') else [str(x.k) for x in B.ns.MyRecord().sz.values()]
+check(ks == ['jb'] * 8 + ['sq'] * 4, 'my record: the eight others first, then the last four squilli (%s)' % ks)
+secs(3)
+seen = [str(x.k) for x in A.ns.state.members['Player-1-BBB'].sz.values()]
+check(seen == ['jb'] * 8 + ['sq'] * 4, 'Dario reads all twelve (%s)' % seen)
+# they ring one after the other, never two together
+together = False
+for _ in range(400):
+    secs(1)
+rang = set(str(k) for k in A.ns.Cellulare.SqBook().done.keys()) - done0
+check(len(rang) == 5 and len(list(A.ns.Cellulare.SqBook().q.values())) == 0, 'the five ring, one after another (%d)' % len(rang))
+# the page: "Lo squillo", a chi (who's on with the phone on: not Gina, not me), che, and the button
+secs(40)
+B.ns.UI.Show('botteghino'); B.ns.Botteghino.Show('sfizi'); B.ns.UI.Refresh()
+pg = B.ns.UI._views.botteghino.sfizi
+check(pg.sqBox.shown and 'Squillo' not in str(pg.sqNow.text) and 'Dario' in str(pg.sqNow.text), 'the box, with my last one (%s)' % pg.sqNow.text)
+pg.sqWho.GetScript(pg.sqWho, 'OnClick')(pg.sqWho)
+ch = B.g.ErPattoChoose
+names = [str(r.text.text) for r in ch.rows.values() if r.shown]
+check(len(names) == 1 and 'Dario' in names[0], 'a chi: only Dario (%s)' % names)
+row = [r for r in ch.rows.values() if r.shown][0]
+row.GetScript(row, 'OnClick')(row)
+pg.sqWhat.GetScript(pg.sqWhat, 'OnClick')(pg.sqWhat)
+names = [str(r.text.text) for r in ch.rows.values() if r.shown]
+check(len(names) == 3, 'che: the three notes (%s)' % names)
+row = [r for r in ch.rows.values() if r.shown and 'n1' in str(r.text.text)][0]
+row.GetScript(row, 'OnClick')(row)
+bal = B.ns.Tombola.Balance()
+pg.sqGo.Click(pg.sqGo)
+st = str(B.ns.UI._views.botteghino.status.text)
+check(B.ns.Tombola.Balance() == bal - 25 and 'Dario' in st, 'Fallo squillà: 25 piotte, the line says so (%s)' % st)
+for _ in range(120):
+    if up(): break
+    secs(0.25)
+check(up() and voices()[-1].endswith('squilli\\n1.ogg'), "and Dario's phone rings")
+till_down()
+check(not A.errors(), 'no errors with li squilli: ' + str(A.errors()[:3]))
+
 media = os.path.join(ADDON, 'Media', 'paolo')
 import subprocess
 missing, wrong = [], []

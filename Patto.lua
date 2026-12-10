@@ -222,7 +222,7 @@ function P.CleanMember(r)
     il = Num(r.il, 0, 2000), race = Str(r.race, 20), rid = Num(r.rid, 1, 200), sex = Num(r.sex, 1, 3),
     eq = type(r.eq) == "string" and #r.eq <= 600 and r.eq:match("^[%d%./%-]*$") and r.eq or nil,
     stats = { t = CleanStats(r.stats and r.stats.t), w = {} }, h2h = {}, alts = {},
-    ti = Str(r.ti, 24), fresh = r.fresh == true or nil, abt = type(r.abt) == "table" and CleanStats(r.abt) or nil, abw = CleanWeeksTaken(r.abw), lp = Num(r.lp, 0, 1e9),
+    ti = Str(r.ti, 24), fresh = r.fresh == true or nil, ph = Num(r.ph, 0, 200) and math.floor(Num(r.ph, 0, 200)) or nil, abt = type(r.abt) == "table" and CleanStats(r.abt) or nil, abw = CleanWeeksTaken(r.abw), lp = Num(r.lp, 0, 1e9),
     dl = type(r.dl) == "table" and Num(r.dl.lv, 1, 100) and { lv = Num(r.dl.lv, 1, 100), s = Num(r.dl.s, 0, 1e8), at = Num(r.dl.at, 0, 4e9) } or nil,
     zq = CleanCounts(r.zq, 6), zqw = CleanCounts(r.zqw, 6), dgw = CleanCounts(r.dgw, 8), wk = Num(r.wk, 0, 260), dgl = CleanCounts(r.dgl, 8), lq = {}, pr = {}, ms = {}, rl = {},
     nkl = {}, sv = P.CleanVersions and P.CleanVersions(r.sv) or nil,
@@ -347,9 +347,10 @@ function P.CleanMember(r)
     if not (Str(x.id, 40) and Str(x.to, 60) and n and Num(x.at, 0, 4e9)) then return nil end
     return { id = Str(x.id, 40), to = Str(x.to, 60), n = math.floor(n), at = Num(x.at, 0, 4e9) }
   end)
-  -- li sfizi bought (Sfizi.lua): a song on the jukebox, er cartellone, er paparazzo on a member with a number
-  local SZK = { jb = true, cb = true, pz = true, pd = true }
-  c.sz = List(r.sz, 8, function(x)
+  -- li sfizi bought (Sfizi.lua): a song on the jukebox, er cartellone, er paparazzo on a member with a number, er
+  -- padrone; the squilli after them (o: to whom, n: the note)
+  local SZK = { jb = true, cb = true, pz = true, pd = true, sq = true }
+  c.sz = List(r.sz, 12, function(x)
     if not (SZK[x.k] and Num(x.at, 0, 4e9)) then return nil end
     local o = { k = x.k, at = math.floor(Num(x.at, 0, 4e9)) }
     if x.k == "jb" then o.s = Str(x.s, 16) if not o.s then return nil end end
@@ -360,6 +361,7 @@ function P.CleanMember(r)
       o.p = Num(x.p, 1, 1e6) and math.floor(Num(x.p, 1, 1e6)) or nil
     end
     if x.k == "pz" then o.g, o.m = Str(x.g, 60), Str(x.m, 8) if not (o.g and o.m) then return nil end end
+    if x.k == "sq" then o.o, o.n = Str(x.o, 60), Str(x.n, 24) if not (o.o and o.n) then return nil end end
     return o
   end)
   -- (none: no field, so a record that never bought one is the same as before)

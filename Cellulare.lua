@@ -8,8 +8,12 @@
 -- moment, up to its wait: out of combat, not in a battleground (the battleground's ones ring when you're out of it),
 -- not in a loading screen, not AFK, not during a cinematic, nor while the addon's own sounds play (a ding video, a
 -- duel, the karaoke, the jukebox, a faccione, Giampy: U.MediaBusy). A call with no audio yet never rings.
+-- Li squilli (Sfizi.lua): a friend pays and Er Paolo calls you with one of his voice notes, "da" the friend: none of
+-- the limits above (he paid), only the good moment, CE.SQ_GAP after the last call, one at a time; it waits up to a
+-- day (taken into my book as soon as a record brings it, so it rings even after his record lets it go).
 -- Cost: one frame, built the first time, moving only while a call is on; a look once a minute (alone while the patto
--- plays, three in the morning, the auction house, the hour in a dungeon) and the events below.
+-- plays, three in the morning, the auction house, the hour in a dungeon) and the events below; a walk over the
+-- friends' last sfizi when a record comes.
 local ADDON, ns = ...
 local U, UI = ns.U, ns.UI
 local H = UI.H
@@ -92,6 +96,14 @@ CE.BAG_ERRORS, CE.BAG_IN = 3, 60
 CE.BROKEN = 3           -- at least so many pieces broken, and at least half of what has a durability
 CE.BG_MIN_PLAYERS = 10
 CE.BG_MIN_SECONDS = 180
+
+-- li squilli: Er Paolo's notes a friend can send (Sfizi.lua, 25 piotte), in Media/paolo/squilli (id.ogg); n: the
+-- name in the list, s: its seconds. Only add at the end: a friend's addon knows the first ones of the list (ph)
+CE.SQUILLI = {
+}
+CE.SQ_DIR = CE.DIR .. "squilli\\"
+CE.SQ_FOR = 86400       -- a squillo rings within a day, or never
+CE.SQ_GAP = 30          -- seconds after a call before a squillo
 
 local function Now() return GetTime and GetTime() or 0 end
 
@@ -197,6 +209,11 @@ local function Build()
   f.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   f.name:SetPoint("TOP", f.face, "BOTTOM", 0, -8)
   f.name:SetText(CE.NAME)
+  -- a squillo: the friend who sent it
+  f.from = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.from:SetPoint("TOP", f.name, "BOTTOM", 0, -2)
+  f.from:SetWidth(W - 24)
+  if f.from.SetWordWrap then f.from:SetWordWrap(false) end
   -- the wave: the game's bar texture, bars growing up and down from a line
   f.bars = {}
   local left = -((BARS * BAR_W + (BARS - 1) * BAR_GAP) / 2) + BAR_W / 2
@@ -323,8 +340,10 @@ function CE.Answer()
   if not call.file then call.secs = CE.TALK_NONE end
   if U.Busy then U.Busy((call.secs or 12) + 1) call.busy = U.mediaUntil end
 end
+local lastEnd = -1000
 function CE.Finish()
   if not call or call.phase ~= "talk" then return end
+  lastEnd = Now()
   -- his voice is over: the addon's other sounds may play (unless one started meanwhile)
   if call.busy and U.mediaUntil == call.busy then U.mediaUntil = Now() end
   call.phase = "end"
@@ -352,8 +371,9 @@ function CE.HangUp()
   CE.Finish()
 end
 
--- ring now: id (a call of CE.CALLS) or nil (a test with no voice); test: not counted, rings whatever the limits
-local function Ring(id, test)
+-- ring now: id (a call of CE.CALLS) or nil (a test with no voice); test: not counted, rings whatever the limits;
+-- sq: a squillo (its note and who sent it), never counted
+local function Ring(id, test, sq)
   local c = id and CE.CALLS[id]
   local file, secs
   if c and (c.n or 0) > 0 then
@@ -361,8 +381,12 @@ local function Ring(id, test)
     file = CE.DIR .. id .. (k > 1 and tostring(k) or "") .. ".ogg"
     secs = c.s and c.s[k]
   end
+  local note = sq and CE.Squillo(sq.n)
+  if note then file, secs = CE.SQ_DIR .. note.id .. ".ogg", note.s end
   local f = phone or Build()
-  call = { id = id, file = file, secs = secs, test = test, at = Now(), phase = "in" }
+  call = { id = id, file = file, secs = secs, test = test, sq = sq, at = Now(), phase = "in" }
+  local by = sq and ns.state and ns.state.members[sq.g]
+  f.from:SetText(by and ("da " .. H.Colored(by)) or "")
   if not test and c then
     local b = Book()
     call.counted, call.prevEv, call.prevLast = true, b.ev[id], b.last
@@ -390,16 +414,88 @@ local function Watch()
 end
 local function Unwatch() if waiter then waiter:Cancel() waiter = nil end end
 
+----------------------------------------------------------------------
+-- li squilli waiting for me: my book (account-wide: ns.db.paoloSq), q the ones to ring, done the ones rung
+----------------------------------------------------------------------
+-- the note, and its place in the list
+function CE.Squillo(id)
+  for i, x in ipairs(CE.SQUILLI) do if x.id == id then return x, i end end
+  return nil
+end
+local function SqBook()
+  if not ns.db then return nil end
+  local b = ns.db.paoloSq
+  if type(b) ~= "table" then b = {} ns.db.paoloSq = b end
+  b.q = type(b.q) == "table" and b.q or {}
+  b.done = type(b.done) == "table" and b.done or {}
+  return b
+end
+function CE.SqBook() return SqBook() end
+-- the first one that can ring (a note this addon doesn't know waits: the next version has it)
+local function NextSquillo()
+  local b = SqBook()
+  if not b or not CE.On() then return nil end
+  for _, x in ipairs(b.q) do if CE.Squillo(x.n) then return x end end
+  return nil
+end
+-- what the friends' records say was paid for me, into my book
+function CE.TakeSquilli()
+  local st = ns.state
+  local b = SqBook()
+  if not (st and b and ns.recordGuid) then return end
+  local now = U.Now()
+  for k, at in pairs(b.done) do if type(at) ~= "number" or now - at > 2 * CE.SQ_FOR then b.done[k] = nil end end
+  local keep, queued = {}, {}
+  for _, x in ipairs(b.q) do
+    if type(x) == "table" and x.key and now - (tonumber(x.at) or 0) < CE.SQ_FOR and not b.done[x.key] then keep[#keep + 1] = x queued[x.key] = true end
+  end
+  for g, m in pairs(st.members) do
+    if g ~= ns.recordGuid and type(m.sz) == "table" then
+      for _, x in ipairs(m.sz) do
+        local at = type(x) == "table" and tonumber(x.at)
+        if at and x.k == "sq" and x.o == ns.recordGuid and type(x.n) == "string" and now - at < CE.SQ_FOR and at - now < 300 then
+          local key = tostring(g) .. ":" .. at
+          if not b.done[key] and not queued[key] then
+            keep[#keep + 1] = { key = key, g = g, at = at, n = x.n }
+            queued[key] = true
+          end
+        end
+      end
+    end
+  end
+  table.sort(keep, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.key < y.key end)
+  while #keep > 20 do table.remove(keep, 1) end
+  b.q = keep
+  if NextSquillo() then CE.Try() end
+end
+-- a squillo now: out of the book, never again; test: the capo's, from the Botteghino in test mode
+function CE.RingSquillo(x, test)
+  if not test then
+    local b = SqBook()
+    if b then
+      for i, y in ipairs(b.q) do if y.key == x.key then table.remove(b.q, i) break end end
+      b.done[x.key] = U.Now()
+    end
+  end
+  return Ring(nil, test, x)
+end
+
 function CE.Try()
-  if not pending then Unwatch() return false end
-  if Now() - pending.at > pending.wait then pending = nil Unwatch() return false end
+  if pending and Now() - pending.at > pending.wait then pending = nil end
+  local sq = NextSquillo()
+  if not pending and not sq then Unwatch() return false end
   if not CE.GoodMoment() then Watch() return false end
-  local id = pending.id
-  pending = nil
-  Unwatch()
-  -- the limits again: something else may have rung meanwhile
-  if not CE.Allowed(id) then return false end
-  return Ring(id, false)
+  if pending then
+    local id = pending.id
+    pending = nil
+    if not sq then Unwatch() end
+    -- the limits again: something else may have rung meanwhile
+    if CE.Allowed(id) then return Ring(id, false) end
+    if not sq then return false end
+  end
+  -- li squilli: not right after another call
+  if Now() - lastEnd < CE.SQ_GAP then Watch() return false end
+  return CE.RingSquillo(sq)
 end
 
 -- something happened: Er Paolo will call, if he may and when it's a good moment
@@ -413,6 +509,15 @@ function CE.Event(id)
   return true
 end
 function CE.Pending() return pending and pending.id end
+-- my record says if Er Paolo can call me for a friend: how many notes my phone knows, plus one; 0 switched off
+function CE.SyncPhone()
+  if not ns.state or ns.alt or not ns.recordGuid or not ns.P then return end
+  local rec = ns.MyRecord and ns.MyRecord()
+  if not rec then return end
+  local want = CE.On() and (#CE.SQUILLI + 1) or 0
+  if rec.ph ~= want then ns.P.UpdateSelf(ns.state, ns.recordGuid, { ph = want }, "sfide") end
+end
+function CE.Waiting() return waiter ~= nil end
 -- nothing waiting any more (the phone switched off)
 function CE.Clear() pending = nil Unwatch() end
 
@@ -422,12 +527,15 @@ function CE.Command(arg)
   if arg == "no" or arg == "off" then
     ns.db.opts.paolo = false
     CE.Clear()
-    U.Say(CE.NAME .. " nun te chiama più. /patto paolo sì pe' riaccenne.")
+    CE.SyncPhone()
+    U.Say(CE.NAME .. " nun te chiama più, manco pe' li squilli de l'amichi. /patto paolo sì pe' riaccenne.")
     return
   end
   if arg == "sì" or arg == "si" or arg == "on" then
     ns.db.opts.paolo = nil
+    CE.SyncPhone()
     U.Say(CE.NAME .. " te pò richiamà.")
+    CE.Try()
     return
   end
   if not (ns.IsCapo and ns.IsCapo()) then
@@ -436,11 +544,18 @@ function CE.Command(arg)
   end
   if call then U.Say(CE.NAME .. " sta già a parlà.") return end
   local id = arg ~= "" and arg or nil
+  -- a squillo's note, as a friend would send it (from me)
+  if id and not CE.CALLS[id] and CE.Squillo(id) then
+    CE.RingSquillo({ key = "prova:" .. U.Now(), g = ns.recordGuid, at = U.Now(), n = id }, true)
+    return
+  end
   if id and not CE.CALLS[id] then
     local names = {}
     for k in pairs(CE.CALLS) do names[#names + 1] = k end
     table.sort(names)
-    U.Say("le chiamate: " .. table.concat(names, ", ") .. ".")
+    local notes = {}
+    for _, x in ipairs(CE.SQUILLI) do notes[#notes + 1] = x.id end
+    U.Say("le chiamate: " .. table.concat(names, ", ") .. "." .. (#notes > 0 and (" Li squilli: " .. table.concat(notes, ", ") .. ".") or ""))
     return
   end
   if not id then
@@ -739,9 +854,9 @@ ev:SetScript("OnEvent", function(_, e, a, b)
     -- the game closed while he talked: the sound in background back as it was
     if not call then pcall(CE.BackgroundBack) end
     pcall(CE.EnteredWorld)
-    if pending then Watch() end
+    if pending or NextSquillo() then Watch() end
   elseif e == "PLAYER_REGEN_ENABLED" then
-    if pending then Watch() end
+    if pending or NextSquillo() then Watch() end
   elseif e == "UI_ERROR_MESSAGE" then
     local msg = U.Plain(b, "string") or U.Plain(a, "string")
     if msg and (msg == ERR_INV_FULL or msg == "Inventory is full.") then BagFull() end
@@ -757,9 +872,13 @@ ev:SetScript("OnEvent", function(_, e, a, b)
     if CE.Drunk(U.Plain(a, "string")) then CE.Event("drink") end
   end
 end)
+-- li squilli: a friend's record came (or mine at the start); my record says the phone is on
+ns.On("MemberUpdated", function() pcall(CE.TakeSquilli) end)
+ns.On("Login", function() pcall(CE.SyncPhone) pcall(CE.TakeSquilli) end)
 if C_Timer and C_Timer.NewTicker then
   C_Timer.NewTicker(60, function()
     if not ns.state then return end
+    pcall(CE.SyncPhone)
     pcall(CE.CheckAlone)
     pcall(CE.CheckNight)
     pcall(CE.CheckAuction)

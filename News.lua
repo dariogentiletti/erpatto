@@ -227,14 +227,22 @@ function N.PlaceTop(f, fallback)
     local line = hud.cac and hud.cac.IsShown and hud.cac:IsShown()
     if top * r > h * 0.6 then y = bottom * r - h - 56 - (line and 14 or 0) end
   end
-  -- under er cartellone, when it's up at the top
-  local board = _G.ErPattoCartellone
-  local bb = board and board.IsShown and board:IsShown() and board.GetBottom and Num(board:GetBottom())
-  if bb then
-    local bs = board.GetEffectiveScale and Num(board:GetEffectiveScale()) or 1
-    local us = UIParent.GetEffectiveScale and Num(UIParent:GetEffectiveScale()) or 1
-    local under = bb * ((bs > 0 and us > 0) and bs / us or 1) - h - 8
-    if under < y and under > -h * 0.4 then y = under end
+  -- under er cartellone and er paparazzo, when they're up at the top (in the middle: one dragged to a side doesn't
+  -- count)
+  local us = UIParent.GetEffectiveScale and Num(UIParent:GetEffectiveScale()) or 1
+  local w = UIParent.GetWidth and Num(UIParent:GetWidth()) or 0
+  for _, name in ipairs({ "ErPattoCartellone", "ErPattoPaparazzo" }) do
+    local board = _G[name]
+    local bb = board and board.IsShown and board:IsShown() and board.GetBottom and Num(board:GetBottom())
+    if bb then
+      local bs = board.GetEffectiveScale and Num(board:GetEffectiveScale()) or 1
+      local r = (bs > 0 and us > 0) and bs / us or 1
+      local l = board.GetLeft and Num(board:GetLeft())
+      local rt = board.GetRight and Num(board:GetRight())
+      local middle = not (l and rt and w > 0) or (l * r < w / 2 + 160 and rt * r > w / 2 - 160)
+      local under = bb * r - h - 8
+      if middle and under < y and under > -h * 0.4 then y = under end
+    end
   end
   local s = f.GetScale and Num(f:GetScale()) or 1
   f:SetPoint("TOP", UIParent, "TOP", 0, y / ((s and s > 0) and s or 1))

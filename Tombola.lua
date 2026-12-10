@@ -506,7 +506,8 @@ function TB.Ledger()
     out[#out + 1] = { at = x.at, k = "li", w = x.cap, s = x.p or 0, g = 0 }
     liPaid = liPaid + (x.p or 0)
   end
-  -- li sfizi (Sfizi.lua): the jukebox, er cartellone, er paparazzo; one that lost the place came back
+  -- li sfizi (Sfizi.lua): the jukebox, er cartellone, er paparazzo, er padrone, li squilli; one that lost the place
+  -- came back
   local szPaid = 0
   for _, x in ipairs(type(b.sz) == "table" and b.sz or {}) do
     out[#out + 1] = { at = x.at, k = x.k, o = x.o, s = x.p or 0, g = x.back and (x.p or 0) or 0 }
@@ -569,6 +570,7 @@ function TB.LedgerText(x)
   if k == "cd" then return "Corona difesa da " .. Who(x.o) end
   if k == "li" then return "Linguaccia der Giampaolo levata" .. (x.w and (" (cap " .. tostring(x.w) .. ")") or "") end
   if k == "ph" then return "Attaccato in faccia a Er Paolo" end
+  if k == "sq" then return "Squillo a " .. Who(x.o) end
   if k == "jb" or k == "cb" or k == "pz" or k == "pd" then
     local back = (x.g or 0) > 0 and (x.g or 0) >= (x.s or 0) and ", ridate: er posto era già preso" or ""
     if k == "jb" then return "Er jukebox: " .. (ns.Sfizi and ns.Sfizi.SongName(x.o) or "'na canzone") .. back end
