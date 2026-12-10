@@ -2086,6 +2086,7 @@ function S.DuelClip(won, otherName, w, l)
     local ok, willPlay, handle = pcall(PlaySoundFile, H.MEDIA .. "duello\\" .. c.sound, "Master")
     clip.handle = ok and handle or nil
   end
+  U.Busy(12)
 end
 ns.On("J_Duel", function(name, won)
   if not (ns.state and type(name) == "string") or ns.alt then return end
@@ -2865,6 +2866,7 @@ local function PlayKara(i, sp)
   if PlaySoundFile then pcall(PlaySoundFile, KaraFile(i, sp), "Master") end
   local now = GetTime and GetTime() or 0
   karaUntil = now + (S.KARAOKE_LENGTH[i] or 8) * 100 / sp + 1
+  U.Busy(karaUntil - now)
 end
 -- er burattino: the strings are pulled: the emote, the line everyone around reads, and for him alone the music of
 -- the strings (Media/pupo, ten seconds)
@@ -2939,6 +2941,7 @@ local function Dance(p, obeyed)
   Emote(p.e.tok)
   Say("se fa tirà li fili da " .. tostring(p.master) .. ".")
   if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. S.PUPO_SOUND, "Master") end
+  U.Busy(10)
   if p.from then Send({ t = "pr", to = p.from, ok = obeyed and 1 or 0, e = p.e.name }) end
   if not obeyed then Send({ t = "pd", by = p.from }) S.Disobeyed(Short(ns.MyRecord()), p.master) end
 end
@@ -2988,7 +2991,7 @@ end
 -- er Giampaolato: a jump plays "ahia" (four times in five) or "basta"; a /thanks plays er Cerbero for him and for
 -- the one thanked, if he's of the patto. Cost: one look at my gogna per jump or emote (hooks after the game's own)
 S.GIAMPY = { ahia = "ahia.ogg", basta = "basta.ogg", cerbero = "cerbero.ogg", AHIA = 0.8 }
-local function Giampy(file) if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. "giampy\\" .. file, "Master") end end
+local function Giampy(file) if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. "giampy\\" .. file, "Master") end U.Busy(5) end
 S.Giampy = Giampy
 local function Giampaolato()
   local g = S.AtGogna(ns.recordGuid)

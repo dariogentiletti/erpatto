@@ -165,6 +165,17 @@ end
 ----------------------------------------------------------------------
 -- time: always the game server's clock, shown in Italian time
 ----------------------------------------------------------------------
+-- the addon's own sounds and clips (a ding video, a duel, the karaoke, the jukebox, a faccione, Giampy...): each one
+-- says how long it lasts, so er Paolo's phone never talks over them
+U.mediaUntil = 0
+function U.Busy(secs)
+  local now = GetTime and GetTime() or 0
+  U.mediaUntil = math.max(U.mediaUntil or 0, now + (tonumber(secs) or 5))
+end
+function U.MediaBusy()
+  return (GetTime and GetTime() or 0) < (U.mediaUntil or 0)
+end
+
 function U.Now()
   if GetServerTime then return GetServerTime() end
   return time()

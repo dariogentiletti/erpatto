@@ -329,6 +329,7 @@ local function Help()
   U.Say("  /patto bug - rapporto pe' segnalà 'n problema")
   U.Say("  /patto prova - modalità de prova, solo pe' er capo (membri finti, li vedi solo te)")
   U.Say("  /patto linguaccia - la linguaccia der Giampaolo de prova, solo pe' er capo")
+  U.Say("  /patto paolo - 'na chiamata de Er Paolo, pe' sentilla (/patto paolo no: nun te chiama più)")
   U.Say("  /patto diag - diagnosi (pe' segnalà problemi)")
 end
 
@@ -414,6 +415,8 @@ SlashCmdList.ERPATTO = function(raw)
         U.Say("   " .. short)
       end
     end
+  elseif msg == "paolo" or msg:match("^paolo%s") then
+    if ns.Cellulare then ns.Cellulare.Command(msg:match("^paolo%s+(.*)$")) end
   elseif msg == "hud" then
     ns.db.opts.hud = not ns.db.opts.hud
     ns.Fire("Refresh")

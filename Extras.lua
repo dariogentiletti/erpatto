@@ -196,7 +196,8 @@ end
 ----------------------------------------------------------------------
 X.INFO = {
   casa = { "Baretto", "Er cap tuo e che fà mo', chi è online, le notizie der patto e chi guida la settimana.",
-    "Ar primo login dopo er reset esce er Bollettino co' la settimana passata: la settimana tua, li titoli, le piotte, li ricchi, er cimitero, er Colosseo, le tombole e la schedina." },
+    "Ar primo login dopo er reset esce er Bollettino co' la settimana passata: la settimana tua, li titoli, le piotte, li ricchi, er cimitero, er Colosseo, le tombole e la schedina.",
+    "Er Paolo: quanno te succede quarcosa de raro, te chiama ar cellulare (lo senti solo te). /patto paolo no: nun te chiama più." },
   pg = { "Personaggio", "Er personaggio tuo o de 'n amico (lo scegli a destra): equipaggiamento e piazzamenti ner patto.",
     "Er bottone Titolo sceje er titolo che mostri in chat davanti ar nome.",
     "Sordi fatti, ar netto: bottino, quest, quello che vendi ai mercanti (si lo ricompri se leva) e l'asta.",

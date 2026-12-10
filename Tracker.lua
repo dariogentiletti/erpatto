@@ -1162,6 +1162,7 @@ function T.WatchWipe()
       local z = GetRealZoneText and U.Plain(GetRealZoneText(), "string")
       table.sort(names)
       P.UpdateSelf(state, me, { wp = { at = U.Now(), z = (z and z ~= "") and z or nil, n = table.concat(names, ", "):sub(1, 160), c = #names } }, "wipe")
+      ns.Fire("MyWipe", z)
       return
     end
     if all == nil or tries >= T.WIPE_WATCH then wipeWatch = nil return end

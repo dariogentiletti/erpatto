@@ -338,6 +338,7 @@ function N.DingClip(rec)
     local ok, _, handle = pcall(PlaySoundFile, H.MEDIA .. "livello\\" .. c.file .. ".ogg", "Master")
     f.handle = ok and handle or nil
   end
+  U.Busy((c.frames or 72) / (c.fps or 12) + 1)
 end
 
 -- a death on everyone's screen, up top like a ding: the dialog box with a skull, how, where, the last words and

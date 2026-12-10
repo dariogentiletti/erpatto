@@ -89,6 +89,7 @@ function SZ.SongName(id)
 end
 local function PlayFile(song)
   if song and PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. song.f, "Master") end
+  if song then U.Busy((song.s or 10) + 1) end
 end
 
 ----------------------------------------------------------------------

@@ -1,0 +1,569 @@
+-- Er Patto: er cellulare. When something rare happens to you (the most damage of a battleground, ten minutes of
+-- fishing, a death by falling, three in the morning...), Er Paolo calls: a phone comes up from the bottom right with
+-- his face, rings, and while his voice plays a little wave moves; then it goes down by itself ("Attacca" hangs up
+-- before). Only you hear it.
+-- Rare on purpose, so it's funny when it comes: one call at a time (one that comes while another is on is lost), at
+-- most one every CE.GAP and CE.DAY_MAX a day, each kind at most once a day (or once in a life). A call waits for a good
+-- moment, up to its wait: out of combat, not in a battleground (the battleground's ones ring when you're out of it),
+-- not in a loading screen, not AFK, not during a cinematic, nor while the addon's own sounds play (a ding video, a
+-- duel, the karaoke, the jukebox, a faccione, Giampy: U.MediaBusy). A call with no audio yet never rings.
+-- Cost: one frame, built the first time, moving only while a call is on; a look once a minute (alone while the patto
+-- plays, three in the morning, the auction house) and the events below.
+local ADDON, ns = ...
+local U, UI = ns.U, ns.UI
+local H = UI.H
+local CE = {}
+ns.Cellulare = CE
+
+CE.NAME = "Er Paolo"
+CE.DIR = H.MEDIA .. "paolo\\"
+CE.FACE = CE.DIR .. "paolo.tga"
+CE.GAP = 45 * 60        -- between two calls
+CE.DAY_MAX = 3          -- calls a day (the Rome day)
+CE.RING = 1.6           -- ringing before he talks
+CE.WAIT = 120           -- how long a call waits for a good moment
+CE.SETTLE = 4           -- seconds after a loading screen
+CE.TALK_MAX = 45        -- never longer than this on the screen
+CE.TALK_NONE = 6        -- a test with no audio: the wave for this long
+
+-- the calls. n: audio files in Media/paolo (id.ogg, then id2.ogg, id3.ogg...: one at random); s: their seconds;
+-- every: at most once in so many seconds (a day if not said); once: once per character; wait: how long it waits
+CE.CALLS = {
+  bg_danno = { n = 0, s = {}, wait = 900 },   -- the most damage of a whole battleground
+  bg_cure = { n = 0, s = {}, wait = 900 },    -- the most healing of a whole battleground
+  pesca = { n = 0, s = {} },                  -- ten minutes of fishing without a stop
+  solo = { n = 0, s = {} },                   -- half an hour alone while at least two of the patto are on
+  scemo = { n = 0, s = {} },                  -- dead by a fall, or drowned
+  wipe = { n = 0, s = {}, wait = 300 },       -- the whole group dead in a dungeon
+  asta = { n = 0, s = {}, wait = 1800 },      -- twenty minutes at the auction house in an hour
+  notte = { n = 0, s = {}, every = 20 * 3600 }, -- still playing between three and five in the morning
+  viola = { n = 0, s = {}, once = true },     -- the first epic of your life
+  campato = { n = 0, s = {} },                -- killed by enemy players three times in ten minutes, out of battlegrounds
+  zaino = { n = 0, s = {} },                  -- "Inventory is full" three times in a minute
+  rotto = { n = 0, s = {} },                  -- most of what you wear broken
+}
+CE.FISH_FOR = 600       -- fishing this long
+CE.FISH_GAP = 150       -- a pause longer than this: fishing starts again
+CE.SOLO_FOR = 1800      -- alone this long
+CE.SOLO_FRIENDS = 2     -- with at least so many of the patto on
+CE.AH_FOR = 1200        -- at the auction house this long
+CE.AH_IN = 3600         -- in the last hour
+CE.PVP_DEATHS, CE.PVP_IN = 3, 600
+CE.BAG_ERRORS, CE.BAG_IN = 3, 60
+CE.BROKEN = 3           -- at least so many pieces broken, and at least half of what has a durability
+CE.BG_MIN_PLAYERS = 10
+CE.BG_MIN_SECONDS = 180
+
+local function Now() return GetTime and GetTime() or 0 end
+
+----------------------------------------------------------------------
+-- the book: what rang and when (account-wide), and the switch (/patto paolo no)
+----------------------------------------------------------------------
+local function Today()
+  local p = U.RomeParts(U.Now())
+  return string.format("%04d-%02d-%02d", p.year or 0, p.month or 0, p.day or 0)
+end
+local function Book()
+  if not ns.db then return nil end
+  local b = ns.db.paolo
+  if type(b) ~= "table" then b = {} ns.db.paolo = b end
+  b.ev = type(b.ev) == "table" and b.ev or {}
+  b.once = type(b.once) == "table" and b.once or {}
+  local d = Today()
+  if b.day ~= d then b.day, b.n = d, 0 end
+  b.n = tonumber(b.n) or 0
+  b.last = tonumber(b.last) or 0
+  return b
+end
+function CE.On() return not (ns.db and ns.db.opts and ns.db.opts.paolo == false) end
+
+-- may this call ring at all (now or a bit later)? and why not
+function CE.Allowed(id)
+  local c = CE.CALLS[id]
+  if not c then return false, "nun esiste" end
+  if not CE.On() then return false, "spento" end
+  if (c.n or 0) < 1 then return false, "senza audio" end
+  local b = Book()
+  if not b then return false, "nun pronto" end
+  local now = U.Now()
+  if c.once and b.once[tostring(ns.me) .. ":" .. id] then return false, "già fatta" end
+  if b.ev[id] and now - b.ev[id] < (c.every or 86400) then return false, "già oggi" end
+  if b.n >= CE.DAY_MAX then return false, "troppe oggi" end
+  if now - b.last < CE.GAP then return false, "troppo presto" end
+  return true
+end
+
+----------------------------------------------------------------------
+-- a good moment to ring
+----------------------------------------------------------------------
+local enteredAt = -100
+local phone, call
+local function Shown(name) local f = _G[name] return f and f.IsShown and f:IsShown() end
+function CE.GoodMoment()
+  if call then return false, "in chiamata" end
+  if not ns.state then return false, "fori dar patto" end
+  if Now() - enteredAt < CE.SETTLE then return false, "caricamento" end
+  if UnitAffectingCombat and U.Plain(UnitAffectingCombat("player"), "boolean") then return false, "combattimento" end
+  if InCombatLockdown and InCombatLockdown() then return false, "combattimento" end
+  if U.InBattleground() then return false, "battleground" end
+  if UnitIsAFK and U.Plain(UnitIsAFK("player"), "boolean") then return false, "afk" end
+  if Shown("CinematicFrame") or Shown("MovieFrame") then return false, "cinematica" end
+  if Shown("ErPattoViaggio") then return false, "viaggio" end
+  if U.MediaBusy and U.MediaBusy() then return false, "suona antro" end
+  return true
+end
+
+----------------------------------------------------------------------
+-- the phone
+----------------------------------------------------------------------
+local W, PH = 150, 252
+local BARS, BAR_W, BAR_GAP, BAR_MAX = 13, 6, 2, 30
+local SLIDE = 280
+
+local function Home()
+  local at = ns.db and ns.db.ui and ns.db.ui.phone
+  if type(at) == "table" and at[1] and type(at[3]) == "number" and type(at[4]) == "number" then
+    return at[1], at[2] or at[1], at[3], at[4]
+  end
+  return "BOTTOMRIGHT", "BOTTOMRIGHT", -110, 140
+end
+local function Place(f, dy)
+  local p, rp, x, y = Home()
+  f:ClearAllPoints()
+  f:SetPoint(p, UIParent, rp, x, y - (dy or 0))
+end
+
+local function Build()
+  local f = CreateFrame("Frame", "ErPattoCellulare", UIParent, "BackdropTemplate")
+  f:SetSize(W, PH)
+  f:SetFrameStrata("HIGH")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) if call and call.phase ~= "in" and call.phase ~= "out" then self:StartMoving() end end)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint()
+    if ns.db and ns.db.ui and p then ns.db.ui.phone = { p, rp, x, y } end
+  end)
+  H.Chrome(f)
+  f.top = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.top:SetPoint("TOP", 0, -16)
+  f.face = f:CreateTexture(nil, "ARTWORK")
+  f.face:SetSize(96, 96)
+  f.face:SetPoint("TOP", 0, -34)
+  f.face:SetTexture(CE.FACE)
+  if f.face.SetMask then pcall(f.face.SetMask, f.face, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  f.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.name:SetPoint("TOP", f.face, "BOTTOM", 0, -8)
+  f.name:SetText(CE.NAME)
+  -- the wave: the game's bar texture, bars growing up and down from a line
+  f.bars = {}
+  local left = -((BARS * BAR_W + (BARS - 1) * BAR_GAP) / 2) + BAR_W / 2
+  for i = 1, BARS do
+    local b = f:CreateTexture(nil, "ARTWORK")
+    b:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    b:SetVertexColor(0.1, 0.85, 0.2)
+    b:SetSize(BAR_W, 2)
+    b:SetPoint("CENTER", f, "TOP", left + (i - 1) * (BAR_W + BAR_GAP), -182)
+    f.bars[i] = b
+  end
+  f.hang = H.Btn(f, "Attacca", 96, function() CE.HangUp() end)
+  f.hang:SetPoint("BOTTOM", 0, 16)
+  f:SetScript("OnUpdate", function(self, el) CE.Tick(el) end)
+  f:Hide()
+  phone = f
+  return f
+end
+function CE.Phone() return phone end
+function CE.Call() return call end
+
+local function Wave(t, on)
+  for i, b in ipairs(phone.bars) do
+    local h = 2
+    if on then
+      local a = math.abs(math.sin(t * 7.3 + i * 0.9) * math.sin(t * 3.1 + i * 1.7))
+      local env = 0.55 + 0.45 * math.sin(t * 2.3 + i * 0.15)
+      h = 2 + BAR_MAX * a * env
+    end
+    b:SetHeight(h)
+  end
+end
+local function Clock(s)
+  s = math.max(0, math.floor(s))
+  return string.format("%d:%02d", math.floor(s / 60), s % 60)
+end
+
+-- the phone's life: up, ringing, talking, "Chiamata finita", down
+function CE.Tick(el)
+  if not (call and phone) then return end
+  local t = Now() - call.at
+  if call.phase == "in" then
+    local p = math.min(1, t / 0.45)
+    local e = 1 - (1 - p) ^ 3
+    Place(phone, SLIDE * (1 - e))
+    phone:SetAlpha(e)
+    phone.face:SetAlpha(0.55 + 0.45 * math.abs(math.sin(t * 5)))
+    if t >= CE.RING then CE.Answer() end
+  elseif call.phase == "talk" then
+    local talk = Now() - call.talkAt
+    phone.top:SetText(Clock(talk))
+    Wave(talk, true)
+    local over = talk >= CE.TALK_MAX or (call.secs and talk >= call.secs)
+    if not over and call.handle and C_Sound and C_Sound.IsPlaying and talk > 0.6 then
+      local ok, playing = pcall(C_Sound.IsPlaying, call.handle)
+      if ok and playing == false then over = true end
+    end
+    if over then CE.Finish() end
+  elseif call.phase == "end" then
+    if Now() - call.endAt >= 1.2 then call.phase = "out" call.outAt = Now() end
+  elseif call.phase == "out" then
+    local p = math.min(1, (Now() - call.outAt) / 0.35)
+    Place(phone, SLIDE * p * p)
+    phone:SetAlpha(1 - p)
+    if p >= 1 then
+      phone:Hide()
+      Place(phone, 0)
+      call = nil
+      CE.Try()
+    end
+  end
+end
+
+-- he picks up: his voice, and the wave while it plays
+function CE.Answer()
+  if not call or call.phase ~= "in" then return end
+  call.phase = "talk"
+  call.talkAt = Now()
+  phone:SetAlpha(1)
+  phone.face:SetAlpha(1)
+  Place(phone, 0)
+  if call.file and PlaySoundFile then
+    local ok, will, handle = pcall(PlaySoundFile, call.file, "Master")
+    if ok and will then
+      call.handle = handle
+    elseif not call.test then
+      -- the file isn't there: the call never happened, it doesn't count
+      local b = Book()
+      if b and call.counted then b.n = math.max(0, b.n - 1) b.ev[call.id] = call.prevEv b.last = call.prevLast end
+      if U.Log then U.Log("Paolo", "manca l'audio", call.file) end
+      call.secs = 0
+    end
+  end
+  if not call.file then call.secs = CE.TALK_NONE end
+  if U.Busy then U.Busy((call.secs or 12) + 1) call.busy = U.mediaUntil end
+end
+function CE.Finish()
+  if not call or call.phase ~= "talk" then return end
+  -- his voice is over: the addon's other sounds may play (unless one started meanwhile)
+  if call.busy and U.mediaUntil == call.busy then U.mediaUntil = Now() end
+  call.phase = "end"
+  call.endAt = Now()
+  phone.top:SetText("Chiamata finita")
+  Wave(0, false)
+end
+function CE.HangUp()
+  if not call then return end
+  if call.handle and StopSound then pcall(StopSound, call.handle) end
+  if call.phase == "in" then call.phase = "talk" call.talkAt = Now() end
+  CE.Finish()
+end
+
+-- ring now: id (a call of CE.CALLS) or nil (a test with no voice); test: not counted, rings whatever the limits
+local function Ring(id, test)
+  local c = id and CE.CALLS[id]
+  local file, secs
+  if c and (c.n or 0) > 0 then
+    local k = math.random(c.n)
+    file = CE.DIR .. id .. (k > 1 and tostring(k) or "") .. ".ogg"
+    secs = c.s and c.s[k]
+  end
+  local f = phone or Build()
+  call = { id = id, file = file, secs = secs, test = test, at = Now(), phase = "in" }
+  if not test and c then
+    local b = Book()
+    call.counted, call.prevEv, call.prevLast = true, b.ev[id], b.last
+    b.n = b.n + 1
+    b.last = U.Now()
+    b.ev[id] = U.Now()
+    if c.once then b.once[tostring(ns.me) .. ":" .. id] = U.Now() end
+  end
+  f.top:SetText("Chiamata in arrivo")
+  Wave(0, false)
+  Place(f, SLIDE)
+  f:SetAlpha(0)
+  f:Show()
+  -- the ring: the game's whisper sound, twice
+  if PlaySound then
+    pcall(PlaySound, SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081, "Master")
+    if C_Timer then C_Timer.After(0.8, function() if call and call.phase == "in" then pcall(PlaySound, SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081, "Master") end end) end
+  end
+  return true
+end
+
+----------------------------------------------------------------------
+-- calls waiting for a good moment: one at a time (the first one keeps its place)
+----------------------------------------------------------------------
+local pending, waiter
+local function Watch()
+  if waiter or not (C_Timer and C_Timer.NewTicker) then return end
+  waiter = C_Timer.NewTicker(1, function() CE.Try() end)
+end
+local function Unwatch() if waiter then waiter:Cancel() waiter = nil end end
+
+function CE.Try()
+  if not pending then Unwatch() return false end
+  if Now() - pending.at > pending.wait then pending = nil Unwatch() return false end
+  if not CE.GoodMoment() then Watch() return false end
+  local id = pending.id
+  pending = nil
+  Unwatch()
+  -- the limits again: something else may have rung meanwhile
+  if not CE.Allowed(id) then return false end
+  return Ring(id, false)
+end
+
+-- something happened: Er Paolo will call, if he may and when it's a good moment
+function CE.Event(id)
+  if call then return false, "in chiamata" end
+  if pending then return false, "n'antra aspetta" end
+  local ok, why = CE.Allowed(id)
+  if not ok then return false, why end
+  pending = { id = id, at = Now(), wait = CE.CALLS[id].wait or CE.WAIT }
+  CE.Try()
+  return true
+end
+function CE.Pending() return pending and pending.id end
+-- nothing waiting any more (the phone switched off)
+function CE.Clear() pending = nil Unwatch() end
+
+-- /patto paolo [chiamata]: a call now, to hear it (not counted); "no"/"sì": the phone off/on
+function CE.Command(arg)
+  arg = tostring(arg or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+  if arg == "no" or arg == "off" then
+    ns.db.opts.paolo = false
+    CE.Clear()
+    U.Say(CE.NAME .. " nun te chiama più. /patto paolo sì pe' riaccenne.")
+    return
+  end
+  if arg == "sì" or arg == "si" or arg == "on" then
+    ns.db.opts.paolo = nil
+    U.Say(CE.NAME .. " te pò richiamà.")
+    return
+  end
+  if call then U.Say(CE.NAME .. " sta già a parlà.") return end
+  local id = arg ~= "" and arg or nil
+  if id and not CE.CALLS[id] then
+    local names = {}
+    for k in pairs(CE.CALLS) do names[#names + 1] = k end
+    table.sort(names)
+    U.Say("le chiamate: " .. table.concat(names, ", ") .. ".")
+    return
+  end
+  if not id then
+    local with = {}
+    for k, c in pairs(CE.CALLS) do if (c.n or 0) > 0 then with[#with + 1] = k end end
+    table.sort(with)
+    if #with > 0 then id = with[math.random(#with)] end
+  end
+  Ring(id, true)
+end
+
+----------------------------------------------------------------------
+-- what makes him call
+----------------------------------------------------------------------
+local function InInstance()
+  if not IsInInstance then return nil end
+  local ok, inside, kind = pcall(IsInInstance)
+  if not ok or U.IsSecret(kind) then return nil end
+  return inside == true and kind or nil
+end
+local function Num(v) return U.Plain(v, "number") end
+
+-- the battleground's table at the end: who did the most damage and healing of all
+local scoresLogged = false
+function CE.Scores()
+  local n = GetNumBattlefieldScores and Num(GetNumBattlefieldScores()) or 0
+  local rows = {}
+  for i = 1, n do
+    local name, dmg, heal
+    if C_PvP and C_PvP.GetScoreInfo then
+      local ok, info = pcall(C_PvP.GetScoreInfo, i)
+      if ok and type(info) == "table" then name, dmg, heal = U.Plain(info.name, "string"), Num(info.damageDone), Num(info.healingDone) end
+    end
+    if not name and GetBattlefieldScore then
+      local r = { pcall(GetBattlefieldScore, i) }
+      if r[1] then
+        name = U.Plain(r[2], "string")
+        -- the class token is the 9th value in the new clients, the 10th in the classic ones; damage and healing follow
+        for k = 10, 12 do
+          local tok = U.Plain(r[k], "string")
+          if tok and RAID_CLASS_COLORS and RAID_CLASS_COLORS[tok] then dmg, heal = Num(r[k + 1]), Num(r[k + 2]) break end
+        end
+      end
+    end
+    if name then rows[#rows + 1] = { n = U.Short(name), d = dmg, h = heal } end
+  end
+  if not scoresLogged and #rows > 0 and U.Log then
+    scoresLogged = true
+    U.Log("Paolo", "classifica bg", #rows, "righe, danno", tostring(rows[1].d), "cure", tostring(rows[1].h))
+  end
+  return rows
+end
+-- the top of a column: true when I'm alone at the top (and above zero)
+function CE.TopOf(rows, key, myName)
+  if #rows < CE.BG_MIN_PLAYERS then return false end
+  local mine, best = nil, 0
+  for _, r in ipairs(rows) do
+    local v = r[key]
+    if v == nil then return false end
+    if r.n == myName then mine = v elseif v > best then best = v end
+  end
+  return mine ~= nil and mine > 0 and mine > best
+end
+local function ReadBattleground()
+  local me = U.Short(ns.myName or "")
+  local rows = CE.Scores()
+  local dmg, heal = CE.TopOf(rows, "d", me), CE.TopOf(rows, "h", me)
+  -- one of the two: the one he has a voice for (damage first)
+  if dmg and CE.Event("bg_danno") then return end
+  if heal then CE.Event("bg_cure") end
+end
+ns.On("J_BG", function(won, secs)
+  if (tonumber(secs) or 0) < CE.BG_MIN_SECONDS then return end
+  if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
+  if C_Timer then C_Timer.After(1.5, function() pcall(ReadBattleground) end) else pcall(ReadBattleground) end
+end)
+
+-- fishing: catches less than FISH_GAP apart are the same fishing
+local fishFrom, fishLast = nil, 0
+ns.On("J_Fish", function()
+  local now = U.Now()
+  if not fishFrom or now - fishLast > CE.FISH_GAP then fishFrom = now end
+  fishLast = now
+  if now - fishFrom >= CE.FISH_FOR then
+    fishFrom = nil
+    CE.Event("pesca")
+  end
+end)
+
+-- deaths: a stupid one, and killed by players again and again out of the battlegrounds
+local pvpDeaths = {}
+ns.On("MyDeath", function(kind)
+  if kind == "cascato" or kind == "affogato" then CE.Event("scemo") return end
+  if kind == "pvp" then
+    local now = U.Now()
+    local keep = {}
+    for _, t in ipairs(pvpDeaths) do if now - t < CE.PVP_IN then keep[#keep + 1] = t end end
+    keep[#keep + 1] = now
+    pvpDeaths = keep
+    if #keep >= CE.PVP_DEATHS then pvpDeaths = {} CE.Event("campato") end
+  end
+end)
+
+ns.On("MyWipe", function()
+  local kind = InInstance()
+  if kind == "party" or kind == "raid" then CE.Event("wipe") end
+end)
+ns.On("FirstEpic", function() CE.Event("viola") end)
+
+-- the auction house: the minutes it was open, in the last hour
+local ahOpen, ahPast = nil, {}
+local function AhMinutes()
+  local now, sum, keep = U.Now(), 0, {}
+  for _, x in ipairs(ahPast) do
+    if now - x[2] < CE.AH_IN then keep[#keep + 1] = x sum = sum + (x[2] - math.max(x[1], now - CE.AH_IN)) end
+  end
+  ahPast = keep
+  if ahOpen then sum = sum + (now - math.max(ahOpen, now - CE.AH_IN)) end
+  return sum
+end
+function CE.CheckAuction()
+  if AhMinutes() >= CE.AH_FOR then
+    ahPast, ahOpen = {}, ahOpen and U.Now() or nil
+    CE.Event("asta")
+  end
+end
+
+-- alone while the patto plays: not in a group with any of them, at least two of them on
+local soloFrom
+function CE.CheckAlone()
+  local st = ns.state
+  if not st or not ns.C or InInstance() == "pvp" or (UnitIsAFK and U.Plain(UnitIsAFK("player"), "boolean")) then soloFrom = nil return end
+  local grouped = ns.T and ns.T.GroupedWithPatto and ns.T.GroupedWithPatto()
+  local on = 0
+  local mine = st.members[ns.recordGuid]
+  for g, r in pairs(st.members) do
+    if g ~= ns.recordGuid and ns.C.IsOnline(g) and not (ns.Tombola and ns.Tombola.SameAccount and mine and ns.Tombola.SameAccount(r, mine)) then
+      on = on + 1
+    end
+  end
+  if grouped or on < CE.SOLO_FRIENDS then soloFrom = nil return end
+  soloFrom = soloFrom or U.Now()
+  if U.Now() - soloFrom >= CE.SOLO_FOR then
+    soloFrom = nil
+    CE.Event("solo")
+  end
+end
+
+-- three in the morning, in Rome
+function CE.CheckNight()
+  local p = U.RomeParts(U.Now())
+  if p.hour >= 3 and p.hour < 5 and not (UnitIsAFK and U.Plain(UnitIsAFK("player"), "boolean")) then CE.Event("notte") end
+end
+
+-- "Inventory is full" again and again; most of what you wear broken
+local bagErrors = {}
+local function BagFull()
+  local now = U.Now()
+  local keep = {}
+  for _, t in ipairs(bagErrors) do if now - t < CE.BAG_IN then keep[#keep + 1] = t end end
+  keep[#keep + 1] = now
+  bagErrors = keep
+  if #keep >= CE.BAG_ERRORS then bagErrors = {} CE.Event("zaino") end
+end
+function CE.CheckBroken()
+  if not GetInventoryItemDurability then return end
+  local with, broken = 0, 0
+  for slot = 1, 19 do
+    local ok, cur, mx = pcall(GetInventoryItemDurability, slot)
+    cur, mx = ok and Num(cur), ok and Num(mx)
+    if mx and mx > 0 then
+      with = with + 1
+      if cur == 0 then broken = broken + 1 end
+    end
+  end
+  if broken >= CE.BROKEN and broken * 2 >= with then CE.Event("rotto") end
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "UI_ERROR_MESSAGE", "UPDATE_INVENTORY_DURABILITY",
+  "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do
+  pcall(ev.RegisterEvent, ev, e)
+end
+ev:SetScript("OnEvent", function(_, e, a, b)
+  if e == "PLAYER_ENTERING_WORLD" then
+    enteredAt = Now()
+    if pending then Watch() end
+  elseif e == "PLAYER_REGEN_ENABLED" then
+    if pending then Watch() end
+  elseif e == "UI_ERROR_MESSAGE" then
+    local msg = U.Plain(b, "string") or U.Plain(a, "string")
+    if msg and (msg == ERR_INV_FULL or msg == "Inventory is full.") then BagFull() end
+  elseif e == "UPDATE_INVENTORY_DURABILITY" then
+    pcall(CE.CheckBroken)
+  elseif e == "AUCTION_HOUSE_SHOW" then
+    ahOpen = ahOpen or U.Now()
+  elseif e == "AUCTION_HOUSE_CLOSED" then
+    if ahOpen then ahPast[#ahPast + 1] = { ahOpen, U.Now() } ahOpen = nil end
+  end
+end)
+if C_Timer and C_Timer.NewTicker then
+  C_Timer.NewTicker(60, function()
+    if not ns.state then return end
+    pcall(CE.CheckAlone)
+    pcall(CE.CheckNight)
+    pcall(CE.CheckAuction)
+  end)
+end

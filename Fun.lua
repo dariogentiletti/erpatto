@@ -134,6 +134,7 @@ ns.On("J_Item", function(id, q, count, kind, link)
       local name = type(link) == "string" and link:match("%[(.-)%]") or nil
       j.firstEpic = { at = U.Now(), n = name }
       SyncSoon()
+      ns.Fire("FirstEpic", name)
     end
   end
 end)
@@ -273,6 +274,7 @@ function F.Record(kind, killer)
     SyncSoon()
   end
   if C_Timer then C_Timer.After(0.2, tag) else tag() end
+  ns.Fire("MyDeath", kind, killer)
   if F.SILLY[kind] then
     Bump("em")
     P.UpdateSelf(ns.state, ns.recordGuid, { ed = { k = kind, at = U.Now(), z = Zone(), by = killer } }, "silly")

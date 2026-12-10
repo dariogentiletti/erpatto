@@ -1420,6 +1420,7 @@ ShowFaccione = function(name, tier, img, caption)
     local ok, willPlay, handle = pcall(PlaySoundFile, media .. file, "Master")
     if ok and willPlay then face.sound = handle end
   end
+  U.Busy((t.s or 10) + 1)
 end
 TB.ShowFaccione = function(...) return ShowFaccione(...) end
 -- the furbetto: tried to ruin someone's duel with a faccione
@@ -1567,6 +1568,7 @@ function TB.RefreshLinguaccia()
   if not f:IsShown() then
     f:Show()
     if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. "giampy\\basta.ogg", "Master") end
+    U.Busy(4)
   end
 end
 
