@@ -42,6 +42,10 @@ CE.CALLS = {
   boe = { n = 1, s = { 22 }, wait = 300 },          -- an epic that binds when equipped, looted
   asta_vendi = { n = 1, s = { 39 }, wait = 600 },   -- something sold at the auction house for more than 20 gold
   drink = { n = 1, s = { 27 } },                    -- tipsy, drunk or smashed
+  scemo = { n = 1, s = { 20 } },                    -- a ridiculous death: a fall, drowned, killed by something far below
+  duelli_persi = { n = 1, s = { 22 } },             -- three duels lost in a row
+  cap_meta = { n = 1, s = { 18 } },                 -- at the cap and half the bar of experience: one and a half over
+  solo_caso = { n = 1, s = { 13 }, every = 6 * 3600 }, -- playing alone, now and then at random (every five hours alone)
   -- the dings: a minute after the ding, to who dinged (CE.DINGS: whose is which)
   ding_nia = { n = 1, s = { 39 }, wait = 300 },
   ding_puma = { n = 1, s = { 38 }, wait = 300 },
@@ -50,8 +54,12 @@ CE.CALLS = {
   ding_krokodyle = { n = 1, s = { 21 }, wait = 300 },
   ding_cortello = { n = 1, s = { 18 }, wait = 300 },
   ding_brillante = { n = 1, s = { 22 }, wait = 300 },
+  ding_piromane = { n = 1, s = { 25 }, wait = 300 },
+  ding_ghiacciolino = { n = 1, s = { 22 }, wait = 300 },
+  ding_matto = { n = 1, s = { 18 }, wait = 300 },
+  ding_mutanda = { n = 1, s = { 17 }, wait = 300 },
+  ding_canaro = { n = 1, s = { 13 }, wait = 300 },
   -- ready, with no voice yet: they ring once their ogg is here and n is 1
-  scemo = { n = 0, s = {} },                        -- dead by a fall, or drowned
   asta = { n = 0, s = {}, wait = 1800 },            -- twenty minutes at the auction house in an hour
   notte = { n = 0, s = {}, every = 20 * 3600 },     -- still playing between three and five in the morning
   viola = { n = 0, s = {}, once = true },           -- the first epic of your life
@@ -61,11 +69,16 @@ CE.CALLS = {
 -- the character who dinged (lower case) and his call
 CE.DINGS = { ["er nia"] = "ding_nia", ["re puma"] = "ding_puma", ["er barajin"] = "ding_barajin",
   ["er giapponese"] = "ding_giapponese", ["er krokodyle"] = "ding_krokodyle", ["er cortello"] = "ding_cortello",
-  ["er brillante"] = "ding_brillante" }
+  ["er brillante"] = "ding_brillante", ["er piromane"] = "ding_piromane", ["er ghiacciolino"] = "ding_ghiacciolino",
+  ["er matto"] = "ding_matto", ["er mutanda"] = "ding_mutanda", ["er canaro"] = "ding_canaro" }
 CE.DING_AFTER = 60      -- a minute after the ding
 CE.LOST = { ["Warsong Gulch"] = "bg_wsg", ["Arathi Basin"] = "bg_ab" }
 CE.DUNGEON_FOR = 3600   -- an hour in the same dungeon
 CE.PVP_KILLS, CE.PVP_KILLS_IN = 3, 900
+CE.DUELS_LOST = 3       -- duels lost in a row
+CE.DUELS_FOR = 3600     -- the row breaks after an hour without a duel
+CE.SOLO_CHANCE = 1 / 300 -- each minute played alone (out of any group): once in five hours
+CE.CAP_HALF = 0.5       -- at the cap with this much of the bar
 CE.AH_SOLD = 20 * 10000 -- one sale's price (the mail brings it less the house's 5%)
 CE.AH_CUT = 0.95
 CE.FISH_FOR = 600       -- fishing this long
@@ -499,7 +512,7 @@ end)
 
 -- deaths: a stupid one; killed by an enemy player out of the battlegrounds (in them the deaths aren't told)
 ns.On("MyDeath", function(kind)
-  if kind == "cascato" or kind == "affogato" then CE.Event("scemo") return end
+  if kind == "cascato" or kind == "affogato" or kind == "pischello" then CE.Event("scemo") return end
   if kind == "pvp" and not U.InBattleground() then CE.Event("alleanza") end
 end)
 -- enemy players killed out of the battlegrounds: three in a quarter of an hour
@@ -530,6 +543,30 @@ end)
 ns.On("AuctionSold", function(gross)
   if (tonumber(gross) or 0) / CE.AH_CUT > CE.AH_SOLD then CE.Event("asta_vendi") end
 end)
+-- duels: three lost in a row (a win, or an hour without duels, starts the row again)
+local lostRow, lostAt = 0, 0
+ns.On("J_Duel", function(name, won)
+  local now = U.Now()
+  if won or now - lostAt > CE.DUELS_FOR then lostRow = 0 end
+  if won then return end
+  lostRow, lostAt = lostRow + 1, now
+  if lostRow >= CE.DUELS_LOST then lostRow = 0 CE.Event("duelli_persi") end
+end)
+-- at the cap with half the bar: a level and a half where the patto says one (cap 40: 40 and a half)
+function CE.CheckCap()
+  if ns.alt or not (ns.state and ns.MyStatus and UnitLevel and UnitXP and UnitXPMax) then return end
+  local st = ns.MyStatus()
+  if not st or not st.started or st.lifted or not st.cap then return end
+  local lv, xp, mx = U.Plain(UnitLevel("player"), "number"), U.Plain(UnitXP("player"), "number"), U.Plain(UnitXPMax("player"), "number")
+  if lv and xp and mx and mx > 0 and lv == st.cap and xp / mx >= CE.CAP_HALF then CE.Event("cap_meta") end
+end
+-- alone (out of any group), now and then at random
+function CE.CheckAloneRandom()
+  if not ns.state or InInstance() == "pvp" then return end
+  if (IsInGroup and U.Plain(IsInGroup(), "boolean")) or (UnitIsAFK and U.Plain(UnitIsAFK("player"), "boolean")) then return end
+  if math.random() < CE.SOLO_CHANCE then CE.Event("solo_caso") end
+end
+
 -- the ding: a minute later, if he has a call
 ns.On("MyDing", function()
   local id = CE.DINGS[string.lower(U.Short(ns.myName or "") or "")]
@@ -651,7 +688,7 @@ end
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "UI_ERROR_MESSAGE", "UPDATE_INVENTORY_DURABILITY",
-  "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "CHAT_MSG_SYSTEM" }) do
+  "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "CHAT_MSG_SYSTEM", "PLAYER_XP_UPDATE" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, e, a, b)
@@ -670,6 +707,8 @@ ev:SetScript("OnEvent", function(_, e, a, b)
     ahOpen = ahOpen or U.Now()
   elseif e == "AUCTION_HOUSE_CLOSED" then
     if ahOpen then ahPast[#ahPast + 1] = { ahOpen, U.Now() } ahOpen = nil end
+  elseif e == "PLAYER_XP_UPDATE" then
+    if a == nil or a == "player" then pcall(CE.CheckCap) end
   elseif e == "CHAT_MSG_SYSTEM" then
     if CE.Drunk(U.Plain(a, "string")) then CE.Event("drink") end
   end
@@ -681,5 +720,6 @@ if C_Timer and C_Timer.NewTicker then
     pcall(CE.CheckNight)
     pcall(CE.CheckAuction)
     pcall(CE.CheckDungeon)
+    pcall(CE.CheckAloneRandom)
   end)
 end

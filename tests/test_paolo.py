@@ -63,6 +63,7 @@ SHIPPED = {str(k): (int(v.n), [int(x) for x in v.s.values()]) for k, v in CE.CAL
 for _k, _v in CE.CALLS.items():
     _v.n = 0
 CE.SOLO_FOR = 10 ** 9   # alone while the patto plays: tried on its own, at the end
+CE.SOLO_CHANCE = 0      # alone at random: tried on its own
 check(CE is not None and len(list(A.ns.state.members.keys())) == 3, 'three in the patto, er cellulare loaded')
 
 # the voice files: none yet; A's game plays them when the test says they're there
@@ -140,7 +141,7 @@ check(till_down(5), 'and it goes down by itself')
 
 # ---- the limits
 give('scemo', 'zaino', 'rotto', 'alleanza', 'pvp_tre', 'wipe', 'asta', 'notte', 'viola', 'solo', 'bg_danno', 'bg_cure', 'bg_wsg', 'bg_ab',
-     'dungeon_ora', 'boe', 'asta_vendi', 'drink', 'ding_cortello', 'ding_nia')
+     'dungeon_ora', 'boe', 'asta_vendi', 'drink', 'ding_cortello', 'ding_nia', 'duelli_persi', 'cap_meta', 'solo_caso')
 r = R(CE.Event('pesca'))
 check(r[0] is False and str(r[1]) == 'già oggi', 'the same call twice a day: no (%s)' % r[1])
 r = R(CE.Event('scemo'))
@@ -402,6 +403,77 @@ secs(2.5)
 check(up() and voices()[-1].endswith('drink.ogg'), '"You feel tipsy": "drink"')
 till_down()
 
+# ---- a ridiculous death: killed by something far below too
+fresh()
+A.ns.Fire('MyDeath', 'pischello', 'Rabbit')
+secs(2.5)
+check(up() and voices()[-1].endswith('scemo.ogg'), 'killed by a rabbit: "scemo"')
+till_down()
+fresh()
+A.ns.Fire('MyDeath', 'mostro', 'Defias Pillager')
+check(CE.Pending() is None, 'killed by a mob: nothing')
+
+# ---- three duels lost in a row; a win breaks the row; an hour between two breaks it too
+fresh()
+A.ns.Fire('J_Duel', 'Pietro', False); A.ns.Fire('J_Duel', 'Pietro', False)
+A.ns.Fire('J_Duel', 'Pietro', True)
+A.ns.Fire('J_Duel', 'Pietro', False)
+check(CE.Pending() is None and not up(), 'lost two, won one, lost one: nothing')
+A.ns.Fire('J_Duel', 'Pietro', False)
+secs(3700)
+A.ns.Fire('J_Duel', 'Pietro', False)
+check(CE.Pending() is None and not up(), 'two lost, an hour, one lost: nothing')
+A.ns.Fire('J_Duel', 'Gina', False); A.ns.Fire('J_Duel', 'Pietro', False)
+secs(2.5)
+check(not up() and str(CE.Pending()) == 'duelli_persi', 'three lost in a row: he waits for the duel\'s clip to end')
+secs(14)
+check(up() and voices()[-1].endswith('duelli_persi.ogg'), 'then "duelli_persi"')
+till_down()
+
+# ---- at the cap with half the bar (cap 40: 40 and a half)
+fresh()
+A.lua.execute('''MY_LV, MY_XP = 40, 100
+UnitLevel = function() return MY_LV end
+UnitXP = function() return MY_XP end
+UnitXPMax = function() return 1000 end''')
+A.lua.execute('''LIFTED = nil''')
+A.ns.MyStatus = A.lua.eval('''function(orig) return function()
+  local c = {} for k, v in pairs(orig() or {}) do c[k] = v end
+  c.cap, c.started, c.lifted = 40, true, LIFTED
+  return c end end''')(A.ns.MyStatus)
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+secs(20)   # (the test's jump to level 40 is a ding: its clip plays first)
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+check(CE.Pending() is None, 'at the cap, a tenth of the bar: nothing')
+A.ns.Cellulare.Clear()
+A.ns.db.paolo = None
+A.g.MY_LV = 39; A.g.MY_XP = 900
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+check(CE.Pending() is None, 'under the cap: nothing')
+A.g.MY_LV = 40; A.g.MY_XP = 100
+secs(20)
+A.g.MY_LV = 40; A.g.MY_XP = 520
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+secs(2.5)
+check(up() and voices()[-1].endswith('cap_meta.ogg'), 'cap 40, at 40 and a half: "cap_meta"')
+till_down()
+A.g.LIFTED = True
+A.ns.db.paolo = None
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+check(CE.Pending() is None, 'the cap lifted: nothing')
+
+# ---- alone at random: only out of any group
+fresh()
+CE.SOLO_CHANCE = 1
+A.lua.execute('IsInGroup = function() return true end')
+secs(61)
+check(not (book() and book().ev and book().ev.solo_caso), 'in a group: never')
+A.lua.execute('IsInGroup = function() return false end')
+secs(61)
+check(book() and book().ev and book().ev.solo_caso, 'alone, the chance comes: "solo_caso"')
+till_down()
+CE.SOLO_CHANCE = 0
+
 # ---- the ding: a minute later, to who dinged, if he has a call
 fresh()
 CE.DINGS.dario = 'ding_cortello'
@@ -537,7 +609,7 @@ for k, (n, ss) in SHIPPED.items():
         if not (len(ss) >= i and ss[i - 1] >= d and ss[i - 1] - d < 1.5): wrong.append((k, ss, round(d, 1)))
 check(not missing and not wrong, 'every voice of the table is there, with its seconds (%s %s)' % (missing, wrong))
 on = sorted(k for k, (n, _) in SHIPPED.items() if n > 0)
-check(len(on) == 20, 'twenty calls with a voice: ' + ', '.join(on))
+check(len(on) == 29, 'twenty-nine calls with a voice: ' + ', '.join(on))
 check(all(v in SHIPPED and SHIPPED[v][0] == 1 for v in A.lua.eval('function(t) local o = {} for _, v in pairs(t) do o[#o + 1] = v end return o end')(CE.DINGS).values()), 'each ding of the table has its voice')
 
 check(not A.errors(), 'no errors: ' + str(A.errors()[:3]))
