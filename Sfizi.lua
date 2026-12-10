@@ -777,13 +777,28 @@ local function MetricItems()
   return items
 end
 local MetricTitle = MetricTitleOf
--- who Er Paolo can call now: on, the phone on, not me
+-- the friends for a squillo: first who Er Paolo can call now, then the others in grey with why not (the list always
+-- opens; the button says it again)
+local function RingWhy(m)
+  if not (C and C.IsOnline and C.IsOnline(m.guid)) then return "scollegato" end
+  local ph = tonumber(m.ph)
+  if not ph then return "addon vecchio" end
+  if ph < 1 then return "cellulare spento" end
+  return nil
+end
 local function RingItems()
-  local list = {}
-  for _, m in pairs(Members()) do if SZ.CanRing(m, nil, true) then list[#list + 1] = m end end
-  table.sort(list, function(a, b) return tostring(a.name) < tostring(b.name) end)
+  local on, off = {}, {}
+  for _, m in pairs(Members()) do
+    if not TB().Mine(m.guid) then
+      if SZ.CanRing(m, nil, true) then on[#on + 1] = m else off[#off + 1] = m end
+    end
+  end
+  local function byName(a, b) return tostring(a.name) < tostring(b.name) end
+  table.sort(on, byName)
+  table.sort(off, byName)
   local items = {}
-  for _, m in ipairs(list) do items[#items + 1] = { m.guid, Colored(m) } end
+  for _, m in ipairs(on) do items[#items + 1] = { m.guid, Colored(m) } end
+  for _, m in ipairs(off) do items[#items + 1] = { m.guid, GREY .. Short(m) .. " (" .. (RingWhy(m) or "no") .. ")|r" } end
   return items
 end
 local function NoteItems()
@@ -862,9 +877,13 @@ function SZ.BuildPage(v)
   p.sqNow = select(2, Title(e, "Lo squillo", SZ.PRICE.sq))
   Label(e, "A chi", 14, -40)
   p.sqWho = H.Dropdown(e, 200, function(self)
-    local items = RingItems()
-    if #items == 0 then PageSay(false, "Mo' nessuno c'ha er cellulare acceso.") return end
-    ns.Sfide.Choose(self, items, function(g) form.ring = g end)
+    ns.Sfide.Choose(self, RingItems(), function(g)
+      form.ring = g
+      -- one who can't get it: why, at once
+      local m = Members()[g]
+      local ok, why = SZ.CanRing(m, nil, true)
+      if m and not ok then PageSay(false, why) end
+    end)
   end)
   p.sqWho:SetPoint("TOPLEFT", 56, -33)
   Label(e, "Che", 280, -40)

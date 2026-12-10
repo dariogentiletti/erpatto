@@ -775,7 +775,13 @@ check(pg.sqBox.shown and 'Squillo' not in str(pg.sqNow.text) and 'Dario' in str(
 pg.sqWho.GetScript(pg.sqWho, 'OnClick')(pg.sqWho)
 ch = B.g.ErPattoChoose
 names = [str(r.text.text) for r in ch.rows.values() if r.shown]
-check(len(names) == 1 and 'Dario' in names[0], 'a chi: only Dario (%s)' % names)
+check(len(names) >= 2 and 'Dario' in names[0] and not any('Pietro' in n for n in names) and any('Gina' in n and 'scollegato' in n for n in names[1:]),
+      'a chi: the list always opens, Dario first, the others in grey with why (Gina scollegata), not me (%s)' % names)
+row = [r for r in ch.rows.values() if r.shown and 'Gina' in str(r.text.text)][0]
+row.GetScript(row, 'OnClick')(row)
+st = str(B.ns.UI._views.botteghino.status.text)
+check('collegat' in st, 'choosing Gina: the red line says why at once (%s)' % st)
+pg.sqWho.GetScript(pg.sqWho, 'OnClick')(pg.sqWho)
 row = [r for r in ch.rows.values() if r.shown][0]
 row.GetScript(row, 'OnClick')(row)
 pg.sqWhat.GetScript(pg.sqWhat, 'OnClick')(pg.sqWhat)
