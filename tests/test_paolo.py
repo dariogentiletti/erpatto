@@ -881,7 +881,7 @@ for i, n, sec in SHIPPED_SQ:
     if not os.path.exists(f): bad.append((i, 'missing')); continue
     d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
     if not (sec >= d and sec - d < 1.5): bad.append((i, sec, round(d, 1)))
-check(len(SHIPPED_SQ) == 6 and not bad, 'six squilli, each with its file and its seconds (%s)' % (bad or [n for _, n, _ in SHIPPED_SQ]))
+check(len(SHIPPED_SQ) == 7 and not bad, 'seven squilli, each with its file and its seconds (%s)' % (bad or [n for _, n, _ in SHIPPED_SQ]))
 on = sorted(k for k, (n, _) in SHIPPED.items() if n > 0)
 check(len(on) == 29, 'twenty-nine calls with a voice: ' + ', '.join(on))
 check(all(v in SHIPPED and SHIPPED[v][0] == 1 for v in A.lua.eval('function(t) local o = {} for _, v in pairs(t) do o[#o + 1] = v end return o end')(CE.DINGS).values()), 'each ding of the table has its voice')
