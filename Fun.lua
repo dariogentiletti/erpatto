@@ -250,21 +250,24 @@ function F.OnDeath()
   if not U.FirstDeath("Fun") then return end
   if not Ready() then return end
   -- what the screen says now (the target, the fall), then half a second for the game's recap to be there
-  local kind, killer = F.DeathKind()
+  local kind, killer, kLv = F.DeathKind()
   local function finish()
     local ok, rk, rkiller = pcall(F.RecapKind)
     if ok and rk then kind = rk end
     if ok and rkiller then
+      -- (the level was the target's: another killer, no level)
+      if not (killer and rkiller:match("^([^%-]+)") == killer:match("^([^%-]+)")) then kLv = nil end
       killer = rkiller
       -- the recap names who killed me: then it was a mob, whatever the screen seemed to say (a jump, a fall)
       if kind == "cascato" and not rk then kind = "mostro" end
     end
-    F.Record(kind, killer)
+    F.Record(kind, killer, kLv)
   end
   if C_Timer then C_Timer.After(0.5, finish) else finish() end
 end
 
-function F.Record(kind, killer)
+-- kLv: the killer's level, when he was my target (for Er Paolo: an enemy player below me)
+function F.Record(kind, killer, kLv)
   pcall(Grave, kind, killer)
   local j = Journal()
   -- the journal wrote its own entry on the same event; give it the kind (and the killer, if it missed it)
@@ -274,7 +277,7 @@ function F.Record(kind, killer)
     SyncSoon()
   end
   if C_Timer then C_Timer.After(0.2, tag) else tag() end
-  ns.Fire("MyDeath", kind, killer)
+  ns.Fire("MyDeath", kind, killer, kLv)
   if F.SILLY[kind] then
     Bump("em")
     P.UpdateSelf(ns.state, ns.recordGuid, { ed = { k = kind, at = U.Now(), z = Zone(), by = killer } }, "silly")

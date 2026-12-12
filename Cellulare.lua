@@ -44,6 +44,7 @@ CE.CALLS = {
   wipe = { n = 1, s = { 23 }, wait = 300 },         -- the whole group dead in a dungeon
   dungeon_ora = { n = 1, s = { 17 }, wait = 600 },  -- more than an hour in the same dungeon
   alleanza = { n = 1, s = { 22 } },                 -- killed by an enemy player, out of battlegrounds
+  pvp_basso = { n = 1, s = { 31 } },                -- the same, by one of a lower level than mine (instead of alleanza)
   pvp_tre = { n = 1, s = { 18 } },                  -- three enemy players killed out of battlegrounds, in a quarter of an hour
   boe = { n = 1, s = { 22 }, wait = 300 },          -- an epic that binds when equipped, looted
   asta_vendi = { n = 1, s = { 39 }, wait = 600 },   -- something sold at the auction house for more than 20 gold
@@ -108,6 +109,7 @@ CE.SQUILLI = {
   { id = "pensieri", n = "Pensieri", s = 11 },
   { id = "ret", n = "Ret", s = 11 },
   { id = "67", n = "67", s = 18 },
+  { id = "lambo", n = "Lambo", s = 23 },
 }
 CE.SQ_DIR = CE.DIR .. "squilli\\"
 CE.SQ_FOR = 86400       -- a squillo rings within a day, or never
@@ -687,9 +689,15 @@ ns.On("J_Fish", function()
 end)
 
 -- deaths: a stupid one; killed by an enemy player out of the battlegrounds (in them the deaths aren't told)
-ns.On("MyDeath", function(kind)
+ns.On("MyDeath", function(kind, killer, kLv)
   if kind == "cascato" or kind == "affogato" or kind == "pischello" then CE.Event("scemo") return end
-  if kind == "pvp" and not U.InBattleground() then CE.Event("alleanza") end
+  if kind == "pvp" and not U.InBattleground() then
+    -- killed by one below me: his own call (its day already used: the usual one)
+    local me = U.Plain(UnitLevel and UnitLevel("player"), "number")
+    kLv = U.Plain(kLv, "number")
+    if me and kLv and kLv > 0 and kLv < me and CE.Event("pvp_basso") then return end
+    CE.Event("alleanza")
+  end
 end)
 -- enemy players killed out of the battlegrounds: three in a quarter of an hour
 local worldKills = {}

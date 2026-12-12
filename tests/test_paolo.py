@@ -144,7 +144,7 @@ check(top() == 'Chiamata finita', 'after its five seconds: "Chiamata finita"')
 check(till_down(5), 'and it goes down by itself')
 
 # ---- the limits
-give('scemo', 'zaino', 'rotto', 'alleanza', 'pvp_tre', 'wipe', 'asta', 'notte', 'viola', 'solo', 'bg_danno', 'bg_cure', 'bg_wsg', 'bg_ab',
+give('scemo', 'zaino', 'rotto', 'alleanza', 'pvp_basso', 'pvp_tre', 'wipe', 'asta', 'notte', 'viola', 'solo', 'bg_danno', 'bg_cure', 'bg_wsg', 'bg_ab',
      'dungeon_ora', 'boe', 'asta_vendi', 'drink', 'ding_cortello', 'ding_nia', 'duelli_persi', 'cap_meta', 'solo_caso')
 r = R(CE.Event('pesca'))
 check(r[0] is False and str(r[1]) == 'già oggi', 'the same call twice a day: no (%s)' % r[1])
@@ -349,6 +349,35 @@ A.ns.Fire('MyDeath', 'pvp', 'Ganker')
 secs(2.5)
 check(up() and voices()[-1].endswith('alleanza.ogg'), 'killed by an enemy player in the world: "alleanza"')
 till_down()
+# ---- by one of a lower level than mine: "pvp_basso"; higher, or a skull: "alleanza"
+oldLv = A.g.P_LEVEL
+A.g.P_LEVEL = 30
+myLv = 30
+fresh()
+A.ns.Fire('MyDeath', 'pvp', 'Pischello', myLv - 1)
+secs(2.5)
+check(up() and voices()[-1].endswith('pvp_basso.ogg'), 'killed in the world by one a level below (%d): "pvp_basso"' % (myLv - 1))
+till_down()
+fresh()
+A.ns.Fire('MyDeath', 'pvp', 'Grosso', myLv + 3)
+secs(2.5)
+check(up() and voices()[-1].endswith('alleanza.ogg'), 'by one above: "alleanza"')
+till_down()
+fresh()
+A.ns.Fire('MyDeath', 'pvp', 'Teschio', -1)
+secs(2.5)
+check(up() and voices()[-1].endswith('alleanza.ogg'), 'by a skull (??): "alleanza"')
+till_down()
+# its day already used: the usual one
+fresh()
+A.ns.Fire('MyDeath', 'pvp', 'Pischello', myLv - 2)
+secs(2.5); till_down()
+secs(CE.GAP + 5)
+A.ns.Fire('MyDeath', 'pvp', 'Pischello', myLv - 2)
+secs(2.5)
+check(up() and voices()[-1].endswith('alleanza.ogg'), 'a second one below me the same day: "alleanza"')
+till_down()
+A.g.P_LEVEL = oldLv
 
 # ---- three enemy players killed in the world in a quarter of an hour; two, a pause, one: no
 fresh()
@@ -881,9 +910,9 @@ for i, n, sec in SHIPPED_SQ:
     if not os.path.exists(f): bad.append((i, 'missing')); continue
     d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
     if not (sec >= d and sec - d < 1.5): bad.append((i, sec, round(d, 1)))
-check(len(SHIPPED_SQ) == 7 and not bad, 'seven squilli, each with its file and its seconds (%s)' % (bad or [n for _, n, _ in SHIPPED_SQ]))
+check(len(SHIPPED_SQ) == 8 and not bad, 'eight squilli, each with its file and its seconds (%s)' % (bad or [n for _, n, _ in SHIPPED_SQ]))
 on = sorted(k for k, (n, _) in SHIPPED.items() if n > 0)
-check(len(on) == 29, 'twenty-nine calls with a voice: ' + ', '.join(on))
+check(len(on) == 30, 'thirty calls with a voice: ' + ', '.join(on))
 check(all(v in SHIPPED and SHIPPED[v][0] == 1 for v in A.lua.eval('function(t) local o = {} for _, v in pairs(t) do o[#o + 1] = v end return o end')(CE.DINGS).values()), 'each ding of the table has its voice')
 
 check(not A.errors(), 'no errors: ' + str(A.errors()[:3]))
