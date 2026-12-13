@@ -110,6 +110,8 @@ CE.SQUILLI = {
   { id = "ret", n = "Ret", s = 11 },
   { id = "67", n = "67", s = 18 },
   { id = "lambo", n = "Lambo", s = 23 },
+  { id = "gassy", n = "Gassy", s = 15 },
+  { id = "cipolla", n = "Cipolla", s = 41 },
 }
 CE.SQ_DIR = CE.DIR .. "squilli\\"
 CE.SQ_FOR = 86400       -- a squillo rings within a day, or never
