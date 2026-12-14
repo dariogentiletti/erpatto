@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Er jukebox's songs (Sfizi.lua): each one louder (about -10.5 LUFS, as Er Paolo's calls: compressed, raised,
-the peaks held by a limiter), mono, at the seven speeds of er karaoke (the pitch goes with the speed), in
+the peaks held by a limiter), mono, at seven speeds from 0.4x to 2x (the pitch goes with the speed), in
 Media/jukebox/<id>_<speed>.ogg (a ding clip's id "d:nia" is the file "d_nia").
 
   python3 tools/make_jukebox.py            all of them
@@ -13,7 +13,7 @@ import json, os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEDIA = os.path.join(ROOT, 'Media')
 OUT = os.path.join(MEDIA, 'jukebox')
-SPEEDS = [50, 70, 85, 100, 115, 130, 150]
+SPEEDS = [40, 60, 80, 100, 130, 160, 200]
 SONGS = {
     'corona': 'faccioni/corona20.ogg', 'pupo': 'pupo/fili.ogg', 'dipiu': 'duello/dipiu.ogg', 'vinto': 'duello/vinto.ogg',
     'k1': 'karaoke/k1_100.ogg', 'k2': 'karaoke/k2_100.ogg', 'k3': 'karaoke/k3_100.ogg', 'k4': 'karaoke/k4_100.ogg',

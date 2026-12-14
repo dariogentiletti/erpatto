@@ -93,14 +93,14 @@ function SZ.Song(id)
   for _, x in ipairs(SZ.Songs()) do if x.id == id then return x end end
   return nil
 end
--- one song in four comes out "storta", faster or slower, the pitch with it, as er karaoke a la gogna: the buyer's
+-- two songs in three come out "storte", from 0.4x to 2x, the pitch with the speed: the buyer's
 -- addon picks it, his record says it (v) so everybody hears the same. The files: Media/jukebox, louder than the
 -- originals (tools/make_jukebox.py)
-SZ.JB_ODD = 4
-SZ.JB_SPEEDS = { 50, 70, 85, 115, 130, 150 }
-SZ.JB_WEIGHTS = { 10, 12, 16, 16, 12, 10 }
+SZ.JB_STORTE, SZ.JB_OF = 2, 3
+SZ.JB_SPEEDS = { 40, 60, 80, 130, 160, 200 }
+SZ.JB_WEIGHTS = { 1, 1, 1, 1, 1, 1 }
 function SZ.PickSpeed()
-  if math.random(SZ.JB_ODD) ~= 1 then return 100 end
+  if math.random(SZ.JB_OF) > SZ.JB_STORTE then return 100 end
   local total = 0
   for _, w in ipairs(SZ.JB_WEIGHTS) do total = total + w end
   local r, acc = math.random(total), 0

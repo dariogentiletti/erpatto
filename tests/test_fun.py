@@ -1714,7 +1714,7 @@ secs(70)
 # says they're there); 1x for now (one in four comes out "storta": below)
 for c in (A, B, C):
     c.lua.execute('PlaySoundFile = function(f) table.insert(SOUNDS, f) return f:find("jukebox", 1, true) ~= nil end')
-    c.ns.Sfizi.JB_ODD = 10 ** 9
+    c.ns.Sfizi.JB_STORTE = 0
 nS = len(list(B.g.SOUNDS.values()))
 balA = A.ns.Tombola.Balance()
 ok = R(SZ.Jukebox('corona'))[0]
@@ -1752,30 +1752,32 @@ secs(5)
 check(A.ns.Tombola.Balance() == balA - 20 and B.ns.Tombola.Balance() == balB, 'the second (Pietro) gets his 20 back (%d / %d)' % (balA - A.ns.Tombola.Balance(), balB - B.ns.Tombola.Balance()))
 check(any(str(x.k) == 'jb' and 'ridate' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), "his line says so: ridate, er posto era già preso")
 check(not any(str(x.k) == 'jb' and str(x.s) == 'k2' for x in (B.rec().sz or {}).values()), 'and it leaves his record')
-# one in four comes out "storta": the buyer's addon picks the speed, everybody hears the same one, as long as it lasts
+# two in three come out "storte": the buyer's addon picks the speed, everybody hears the same one, as long as it lasts
 secs(30)
-A.ns.Sfizi.JB_ODD = 4
-picks = [int(A.ns.Sfizi.PickSpeed()) for _ in range(4000)]
+A.ns.Sfizi.JB_STORTE = 2
+picks = [int(A.ns.Sfizi.PickSpeed()) for _ in range(6000)]
 odd = sum(1 for p in picks if p != 100)
-check(800 <= odd <= 1200 and set(picks) <= {50, 70, 85, 100, 115, 130, 150}, 'one in four comes out storta (%d in 4000), at the karaoke\'s speeds' % odd)
+check(3800 <= odd <= 4200 and set(picks) == {40, 60, 80, 100, 130, 160, 200}, 'two in three come out storte (%d in 6000), from 0.4x to 2x' % odd)
 realPick = A.ns.Sfizi.PickSpeed
-A.ns.Sfizi.PickSpeed = A.lua.eval('function() return 50 end')
+A.ns.Sfizi.PickSpeed = A.lua.eval('function() return 40 end')
 nS = len(list(B.g.SOUNDS.values()))
 r = R(SZ.Jukebox('corona'))
-check(r[0] is True and int(r[2] or 0) == 50, "storta: Corona at half speed (%s)" % (r,))
+check(r[0] is True and int(r[2] or 0) == 40, "storta: Corona at 0.4x (%s)" % (r,))
 secs(3)
 heard = [str(x) for x in list(B.g.SOUNDS.values())[nS:]]
-check(any('jukebox\\corona_050' in x for x in heard), 'Pietro hears it at the same speed (%s)' % heard)
-check(any('Corona' in str(l) and '0,5x' in str(l) for l in B.g.CHAT.values()), 'his chat line says "a 0,5x"')
+check(any('jukebox\\corona_040' in x for x in heard), 'Pietro hears it at the same speed (%s)' % heard)
+check(any('Corona' in str(l) and '0,4x' in str(l) for l in B.g.CHAT.values()), 'his chat line says "a 0,4x"')
 okB, whyB = R2(B.ns.Sfizi.Jukebox('dipiu'))
 secs(30)
 okB2, whyB2 = R2(B.ns.Sfizi.Jukebox('dipiu'))
-check(okB is False and okB2 is False, 'at half speed it lasts twice as long: still playing 33 s later (%s)' % whyB2)
-secs(10)
+secs(14)
+okB3, whyB3 = R2(B.ns.Sfizi.Jukebox('dipiu'))
+check(okB is False and okB2 is False and okB3 is False, 'at 0.4x its 20 s last 50: still playing 47 s later (%s)' % whyB3)
+secs(8)
 okB, whyB = R2(B.ns.Sfizi.Jukebox('dipiu'))
-check(okB is True, 'over after 40 s: free again (%s)' % whyB)
+check(okB is True, 'over after 50 s: free again (%s)' % whyB)
 A.ns.Sfizi.PickSpeed = realPick
-A.ns.Sfizi.JB_ODD = 10 ** 9
+A.ns.Sfizi.JB_STORTE = 0
 # every song of the list, at every speed, as long as the list says (or a little less)
 import os as _os, subprocess as _sp, shutil as _sh
 _jb = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'Media', 'jukebox')
@@ -1783,10 +1785,10 @@ _probe = _sh.which('ffprobe')   # (not on GitHub's machine: there only that the 
 _bad = []
 for song in A.ns.Sfizi.Songs().values():
     sid = str(song.id).replace(':', '_')
-    for sp in (50, 70, 85, 100, 115, 130, 150):
+    for sp in (40, 60, 80, 100, 130, 160, 200):
         f = _os.path.join(_jb, '%s_%03d.ogg' % (sid, sp))
         if not _os.path.exists(f): _bad.append((sid, sp, 'missing')); continue
-        if _probe and (sp == 100 or sp == 50):
+        if _probe and (sp == 100 or sp == 40):
             d = float(_sp.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
             want = int(song.s) * 100 / sp
             if not (d <= want + 0.05 and want - d < 2.2 * 100 / sp): _bad.append((sid, sp, round(d, 1), want))
