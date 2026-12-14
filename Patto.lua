@@ -353,7 +353,7 @@ function P.CleanMember(r)
   c.sz = List(r.sz, 12, function(x)
     if not (SZK[x.k] and Num(x.at, 0, 4e9)) then return nil end
     local o = { k = x.k, at = math.floor(Num(x.at, 0, 4e9)) }
-    if x.k == "jb" then o.s = Str(x.s, 16) if not o.s then return nil end end
+    if x.k == "jb" then o.s, o.v = Str(x.s, 16), Num(x.v, 50, 150) if not o.s then return nil end end
     if x.k == "cb" then
       o.t = Plain(x.t, 140)
       if not o.t then return nil end

@@ -43,7 +43,8 @@ Never:
   the furbetto's 30 seconds five times louder, in Media/faccioni; the Giampaolo's tongue for who goes over the cap
   (the photo the user gave, 2048 x 1024 in two halves, the sides its own edge colours blurred) in Media/linguaccia;
   Er Paolo's face and voices for er cellulare (the photo the user gave, 256 x 256; one ogg per call, named after it) in
-  Media/paolo, and his notes for li squilli in Media/paolo/squilli)
+  Media/paolo, and his notes for li squilli in Media/paolo/squilli; the jukebox's songs, louder, at the karaoke's
+  seven speeds, in Media/jukebox, made by tools/make_jukebox.py)
 - flat colour fills or tints for highlights (`SetColorTexture` with yellow, gradient bands, gold lines)
 - Large/Huge fonts for headings (only the cap number, and the crown's title on the Baretto as the user asked, may be
   GameFontNormalLarge, and so may er paparazzo's line with the name, like the crown's; la linguaccia's big letters,

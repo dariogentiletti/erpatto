@@ -93,13 +93,52 @@ function SZ.Song(id)
   for _, x in ipairs(SZ.Songs()) do if x.id == id then return x end end
   return nil
 end
+-- one song in four comes out "storta", faster or slower, the pitch with it, as er karaoke a la gogna: the buyer's
+-- addon picks it, his record says it (v) so everybody hears the same. The files: Media/jukebox, louder than the
+-- originals (tools/make_jukebox.py)
+SZ.JB_ODD = 4
+SZ.JB_SPEEDS = { 50, 70, 85, 115, 130, 150 }
+SZ.JB_WEIGHTS = { 10, 12, 16, 16, 12, 10 }
+function SZ.PickSpeed()
+  if math.random(SZ.JB_ODD) ~= 1 then return 100 end
+  local total = 0
+  for _, w in ipairs(SZ.JB_WEIGHTS) do total = total + w end
+  local r, acc = math.random(total), 0
+  for i, w in ipairs(SZ.JB_WEIGHTS) do
+    acc = acc + w
+    if r <= acc then return SZ.JB_SPEEDS[i] end
+  end
+  return 100
+end
+-- an entry's speed (one of the known ones; else 1x)
+function SZ.Speed(x)
+  local v = type(x) == "table" and tonumber(x.v)
+  for _, sp in ipairs(SZ.JB_SPEEDS) do if v == sp then return sp end end
+  return 100
+end
+-- "a 1,5x"
+function SZ.SpeedText(v)
+  if not v or v == 100 then return "" end
+  return " a " .. (tostring(v / 100):gsub("%.", ",")) .. "x"
+end
+-- how long it plays at that speed
+local function SongLen(song, v) return ((song and song.s) or 10) * 100 / (v or 100) end
+SZ.SongLen = SongLen
 function SZ.SongName(id)
   local x = SZ.Song(id)
   return x and ("«" .. x.n .. "»") or "'na canzone"
 end
-local function PlayFile(song)
-  if song and PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. song.f, "Master") end
-  if song then U.Busy((song.s or 10) + 1) end
+-- the jukebox's own file (louder, at that speed); missing (a new ding clip): the original, at 1x
+local function PlayFile(song, v)
+  if not song then return end
+  v = v or 100
+  local played = false
+  if PlaySoundFile then
+    local ok, will = pcall(PlaySoundFile, H.MEDIA .. "jukebox\\" .. song.id:gsub(":", "_") .. string.format("_%03d", v) .. ".ogg", "Master")
+    played = ok and will and true or false
+    if not played then pcall(PlaySoundFile, H.MEDIA .. song.f, "Master") v = 100 end
+  end
+  U.Busy(SongLen(song, v) + 1)
 end
 
 ----------------------------------------------------------------------
@@ -126,7 +165,7 @@ local function CbPrice(cur, at)
 end
 -- how long one keeps the place: the jukebox's, its song (and a second)
 local function Hold(kind, e)
-  if kind == "jb" then return ((SZ.Song(e.x.s) or {}).s or 10) + 1 end
+  if kind == "jb" then return SongLen(SZ.Song(e.x.s), SZ.Speed(e.x)) + 1 end
   return SZ.HOLD[kind] or 0
 end
 SZ.Hold = Hold
@@ -146,7 +185,7 @@ function SZ.Active(kind)
   local ok = SZ.Chain(kind)
   local cur = ok[#ok]
   if not cur then return nil end
-  local lasts = kind == "jb" and ((SZ.Song(cur.x.s) or {}).s or 10) or SZ.LASTS[kind]
+  local lasts = kind == "jb" and SongLen(SZ.Song(cur.x.s), SZ.Speed(cur.x)) or SZ.LASTS[kind]
   if Now() < cur.at + lasts then return cur end
   return nil
 end
@@ -231,13 +270,13 @@ local function SayPlaying(e)
   local f = DEFAULT_CHAT_FRAME
   -- (who put it knows: the page says so, never the chat)
   if f and f.AddMessage and not ns.alt and e.g ~= ns.recordGuid then
-    f:AddMessage("|cffffd100[Er Patto]|r Er jukebox: " .. (by and Colored(by) or "quarcuno") .. " |cffffffffmette " .. (song and ("«" .. song.n .. "»") or "'na canzone") .. ".|r")
+    f:AddMessage("|cffffd100[Er Patto]|r Er jukebox: " .. (by and Colored(by) or "quarcuno") .. " |cffffffffmette " .. (song and ("«" .. song.n .. "»") or "'na canzone") .. SZ.SpeedText(SZ.Speed(e.x)) .. ".|r")
   end
-  if ns.News then ns.News.Add((by and Colored(by) or "Quarcuno") .. " ha messo " .. SZ.SongName(e.x.s) .. " ar jukebox.", e.at) end
+  if ns.News then ns.News.Add((by and Colored(by) or "Quarcuno") .. " ha messo " .. SZ.SongName(e.x.s) .. SZ.SpeedText(SZ.Speed(e.x)) .. " ar jukebox.", e.at) end
 end
 local function Play(e)
   played[Key(e)] = true
-  PlayFile(SZ.Song(e.x.s))
+  PlayFile(SZ.Song(e.x.s), SZ.Speed(e.x))
   SayPlaying(e)
 end
 -- what's just been bought (not an old one coming with a record later): a song plays here too, a cartellone or a
@@ -286,14 +325,18 @@ local function MarkHeard()
   end
 end
 
+-- in test mode the capo's song goes to everybody for real, paid by nobody (to hear it as they do)
 function SZ.Jukebox(id)
   local song = SZ.Song(id)
   if not song then return false, "Scegli 'na canzone." end
   local ok, why = CanBuy("jb")
   if not ok then return false, why end
-  local x = Pay("jb", { k = "jb", at = Now(), s = id }, id)
+  local free = TB().Testing() and ns.IsCapo and ns.IsCapo() or false
+  if free and (not ns.state or ns.alt) then return false, "Co' 'st'antro personaggio no: dar principale." end
+  local v = SZ.PickSpeed()
+  local x = Pay("jb", { k = "jb", at = Now(), s = id, v = v ~= 100 and v or nil }, id, free)
   Play({ g = ns.recordGuid, x = x, at = x.at })
-  return true
+  return true, nil, v
 end
 
 ----------------------------------------------------------------------
@@ -880,8 +923,10 @@ function SZ.BuildPage(v)
   p.song = H.Dropdown(a, 260, function(self) ns.Sfide.Choose(self, SongItems(), function(id) form.song = id end) end)
   p.song:SetPoint("TOPLEFT", 84, -33)
   p.jbGo = Btn(a, "Mettila", 110, function()
-    local ok, msg = SZ.Jukebox(form.song)
-    PageSay(ok, msg, "Sta a sonà pe' tutto er patto.")
+    local ok, msg, v = SZ.Jukebox(form.song)
+    local test = TB().Testing() and " (prova: gratis)" or ""
+    PageSay(ok, msg, (v and v ~= 100) and ("Sta a sonà pe' tutto er patto, ma storta:" .. SZ.SpeedText(v) .. "!" .. test)
+      or ("Sta a sonà pe' tutto er patto." .. test))
   end)
 
   -- er cartellone
@@ -962,7 +1007,7 @@ function SZ.RefreshPage(v)
   -- er jukebox
   local on = SZ.Active("jb")
   local song = on and SZ.Song(on.x.s)
-  p.jbNow:SetText(on and ("Mo' sona " .. GOLD .. "«" .. (song and song.n or "?") .. "»|r, messa da " .. Who(on.g) .. ".") or (GREY .. "Er jukebox è libero.|r"))
+  p.jbNow:SetText(on and ("Mo' sona " .. GOLD .. "«" .. (song and song.n or "?") .. "»|r" .. SZ.SpeedText(SZ.Speed(on.x)) .. ", messa da " .. Who(on.g) .. ".") or (GREY .. "Er jukebox è libero.|r"))
   local s = form.song and SZ.Song(form.song)
   p.song:SetText(s and s.n or "Scegli")
   -- er cartellone: who, how long, when it can be covered, and the sentence last (it's on the screen anyway)

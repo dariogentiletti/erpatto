@@ -1699,6 +1699,7 @@ TBl.Update(); secs(5)
 # ---- li sfizi: er jukebox, er cartellone, er paparazzo
 SZ = A.ns.Sfizi
 def R(x): return x if isinstance(x, tuple) else (x, None)
+def R2(x): return R(x)[:2]
 def rich(c, n):
     # (the balance shows no less than zero: step until it's right)
     b = c.ns.Tombola.Book()
@@ -1709,17 +1710,22 @@ for c in (A, B, C): rich(c, 400)
 # (er cartellone's 150: from the day it changed; the test's days are before it)
 for c in (A, B, C): c.ns.Sfizi.CB_SINCE = 0
 secs(70)
-# er jukebox: 20 piotte, everybody playing hears it; not while another one plays
+# er jukebox: 20 piotte, everybody playing hears it; not while another one plays. Its own files, louder (the stub
+# says they're there); 1x for now (one in four comes out "storta": below)
+for c in (A, B, C):
+    c.lua.execute('PlaySoundFile = function(f) table.insert(SOUNDS, f) return f:find("jukebox", 1, true) ~= nil end')
+    c.ns.Sfizi.JB_ODD = 10 ** 9
 nS = len(list(B.g.SOUNDS.values()))
 balA = A.ns.Tombola.Balance()
 ok = R(SZ.Jukebox('corona'))[0]
 check(ok is True and A.ns.Tombola.Balance() == balA - 20, 'er jukebox: Corona, 20 piotte (%s)' % (balA - A.ns.Tombola.Balance()))
-check(any('corona20' in str(x) for x in A.g.SOUNDS.values()), 'it plays for me')
+check(any('jukebox\\corona_100.ogg' in str(x) for x in A.g.SOUNDS.values()) and not any('corona20' in str(x) for x in A.g.SOUNDS.values()),
+      "it plays for me: the jukebox's own file, louder")
 secs(3)
 heard = [str(x) for x in list(B.g.SOUNDS.values())[nS:]]
-check(any('corona20' in x for x in heard) and any('Er jukebox' in str(l) and 'Corona' in str(l) for l in B.g.CHAT.values()),
+check(any('jukebox\\corona_100' in x for x in heard) and any('Er jukebox' in str(l) and 'Corona' in str(l) for l in B.g.CHAT.values()),
       'Pietro hears it too, with a line in the chat (%s)' % heard)
-okB, whyB = R(B.ns.Sfizi.Jukebox('dipiu'))
+okB, whyB = R2(B.ns.Sfizi.Jukebox('dipiu'))
 check(okB is False and 'Corona' in str(whyB) and 'finisce tra' in str(whyB), 'Pietro while it plays: no (%s)' % whyB)
 check(any(str(x.k) == 'jb' and 'Corona' in str(A.ns.Tombola.LedgerText(x)) for x in A.ns.Tombola.Ledger().values()), 'in the scontrini: Er jukebox: «Corona»')
 A.ns.Botteghino.Show('sfizi'); A.ns.UI.Refresh()
@@ -1728,9 +1734,9 @@ check('Corona' in str(bv.sfizi.jbNow.text) and 'min' not in str(bv.sfizi.jbNow.t
 check(not hasattr(bv.sfizi, 'listen') or bv.sfizi.listen is None, 'no "Senti": nobody hears it before paying')
 secs(19)
 nS = len(list(A.g.SOUNDS.values()))
-okB, whyB = R(B.ns.Sfizi.Jukebox('d:matto'))
+okB, whyB = R2(B.ns.Sfizi.Jukebox('d:matto'))
 secs(3)
-check(okB is True and any('livello' in str(x) and 'matto' in str(x) for x in list(A.g.SOUNDS.values())[nS:]), 'Corona over, Pietro puts er ding de Er Matto right away: Dario hears it (%s)' % whyB)
+check(okB is True and any('jukebox\\d_matto_100' in str(x) for x in list(A.g.SOUNDS.values())[nS:]), 'Corona over, Pietro puts er ding de Er Matto right away: Dario hears it (%s)' % whyB)
 # a song that comes late (a record arriving minutes after) isn't played
 nS = len(list(B.g.SOUNDS.values()))
 B.ns.state.members['Player-1-ZZ1'].sz = B.lua.table_from([B.lua.table_from({'k': 'jb', 'at': int(T[0]) - 300, 's': 'k3'})])
@@ -1740,12 +1746,60 @@ B.ns.state.members['Player-1-ZZ1'].sz = None
 secs(10)
 # two at the same moment: the second gets his piotte back
 balA, balB = A.ns.Tombola.Balance(), B.ns.Tombola.Balance()
-okA = R(SZ.Jukebox('k1'))[0]; okB = R(B.ns.Sfizi.Jukebox('k2'))[0]
+okA = R(SZ.Jukebox('k1'))[0]; okB = R2(B.ns.Sfizi.Jukebox('k2'))[0]
 check(okA is True and okB is True, 'two at the same moment, before they know of each other: both paid')
 secs(5)
 check(A.ns.Tombola.Balance() == balA - 20 and B.ns.Tombola.Balance() == balB, 'the second (Pietro) gets his 20 back (%d / %d)' % (balA - A.ns.Tombola.Balance(), balB - B.ns.Tombola.Balance()))
 check(any(str(x.k) == 'jb' and 'ridate' in str(B.ns.Tombola.LedgerText(x)) for x in B.ns.Tombola.Ledger().values()), "his line says so: ridate, er posto era già preso")
 check(not any(str(x.k) == 'jb' and str(x.s) == 'k2' for x in (B.rec().sz or {}).values()), 'and it leaves his record')
+# one in four comes out "storta": the buyer's addon picks the speed, everybody hears the same one, as long as it lasts
+secs(30)
+A.ns.Sfizi.JB_ODD = 4
+picks = [int(A.ns.Sfizi.PickSpeed()) for _ in range(4000)]
+odd = sum(1 for p in picks if p != 100)
+check(800 <= odd <= 1200 and set(picks) <= {50, 70, 85, 100, 115, 130, 150}, 'one in four comes out storta (%d in 4000), at the karaoke\'s speeds' % odd)
+realPick = A.ns.Sfizi.PickSpeed
+A.ns.Sfizi.PickSpeed = A.lua.eval('function() return 50 end')
+nS = len(list(B.g.SOUNDS.values()))
+r = R(SZ.Jukebox('corona'))
+check(r[0] is True and int(r[2] or 0) == 50, "storta: Corona at half speed (%s)" % (r,))
+secs(3)
+heard = [str(x) for x in list(B.g.SOUNDS.values())[nS:]]
+check(any('jukebox\\corona_050' in x for x in heard), 'Pietro hears it at the same speed (%s)' % heard)
+check(any('Corona' in str(l) and '0,5x' in str(l) for l in B.g.CHAT.values()), 'his chat line says "a 0,5x"')
+okB, whyB = R2(B.ns.Sfizi.Jukebox('dipiu'))
+secs(30)
+okB2, whyB2 = R2(B.ns.Sfizi.Jukebox('dipiu'))
+check(okB is False and okB2 is False, 'at half speed it lasts twice as long: still playing 33 s later (%s)' % whyB2)
+secs(10)
+okB, whyB = R2(B.ns.Sfizi.Jukebox('dipiu'))
+check(okB is True, 'over after 40 s: free again (%s)' % whyB)
+A.ns.Sfizi.PickSpeed = realPick
+A.ns.Sfizi.JB_ODD = 10 ** 9
+# every song of the list, at every speed, as long as the list says (or a little less)
+import os as _os, subprocess as _sp
+_jb = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'Media', 'jukebox')
+_bad = []
+for song in A.ns.Sfizi.Songs().values():
+    sid = str(song.id).replace(':', '_')
+    for sp in (50, 70, 85, 100, 115, 130, 150):
+        f = _os.path.join(_jb, '%s_%03d.ogg' % (sid, sp))
+        if not _os.path.exists(f): _bad.append((sid, sp, 'missing')); continue
+        if sp == 100 or sp == 50:
+            d = float(_sp.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
+            want = int(song.s) * 100 / sp
+            if not (d <= want + 0.05 and want - d < 2.2 * 100 / sp): _bad.append((sid, sp, round(d, 1), want))
+check(not _bad, 'every jukebox song, at every speed, with its length (%s)' % _bad[:5])
+secs(15)
+# in test mode the capo's song goes to everybody for real, and he pays nothing
+spentA = int(A.ns.Tombola.Book().spent or 0)
+A.ns.db.opts.testMode = True
+nS = len(list(B.g.SOUNDS.values()))
+r = R(SZ.Jukebox('cerbero'))
+secs(3)
+A.ns.db.opts.testMode = False
+check(r[0] is True and any('jukebox\\cerbero_100' in str(x) for x in list(B.g.SOUNDS.values())[nS:]) and int(A.ns.Tombola.Book().spent or 0) == spentA,
+      'test mode: the capo puts one, Pietro hears it, nothing paid (%s)' % (r,))
 
 secs(10)
 # er cartellone: 150 piotte, big at the top of the Baretto and of everybody's screen for as long as it's up; covering
