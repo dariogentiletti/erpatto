@@ -1777,15 +1777,16 @@ check(okB is True, 'over after 40 s: free again (%s)' % whyB)
 A.ns.Sfizi.PickSpeed = realPick
 A.ns.Sfizi.JB_ODD = 10 ** 9
 # every song of the list, at every speed, as long as the list says (or a little less)
-import os as _os, subprocess as _sp
+import os as _os, subprocess as _sp, shutil as _sh
 _jb = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'Media', 'jukebox')
+_probe = _sh.which('ffprobe')   # (not on GitHub's machine: there only that the files are there)
 _bad = []
 for song in A.ns.Sfizi.Songs().values():
     sid = str(song.id).replace(':', '_')
     for sp in (50, 70, 85, 100, 115, 130, 150):
         f = _os.path.join(_jb, '%s_%03d.ogg' % (sid, sp))
         if not _os.path.exists(f): _bad.append((sid, sp, 'missing')); continue
-        if sp == 100 or sp == 50:
+        if _probe and (sp == 100 or sp == 50):
             d = float(_sp.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout or 0)
             want = int(song.s) * 100 / sp
             if not (d <= want + 0.05 and want - d < 2.2 * 100 / sp): _bad.append((sid, sp, round(d, 1), want))
