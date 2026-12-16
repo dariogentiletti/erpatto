@@ -377,10 +377,56 @@ local function NpcId(guid)
   guid = U.Plain(guid, "string")
   return guid and tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")) or nil
 end
+-- la prova: the creatures seen round Stormwind (id, name, level, elite), and every XP line with what was round
+-- it (my level and XP, the rest, the group: raid or not, how many, how many near, their levels; the target), for
+-- er capo to read in his saved file and check the numbers before the day
+local NEAR_ZONES = { ["Stormwind City"] = true, ["Elwynn Forest"] = true }
+local function NoteNpc(unit, id)
+  local z = U.Plain(GetRealZoneText and GetRealZoneText(), "string")
+  if not (BR.GUARD_IDS[id] or (z and NEAR_ZONES[z])) then return end
+  local b = ns.db.breccia
+  b.npcs = b.npcs or {}
+  if b.npcs[id] or (function() local n = 0 for _ in pairs(b.npcs) do n = n + 1 end return n >= 60 end)() then return end
+  b.npcs[id] = { n = U.Plain(UnitName and UnitName(unit), "string"), l = U.Plain(UnitLevel and UnitLevel(unit), "number"),
+    c = U.Plain(UnitClassification and UnitClassification(unit), "string"), z = z, at = U.Now() }
+end
+local function GroupNow()
+  local raid = IsInRaid and IsInRaid() and true or false
+  local n = U.Plain(GetNumGroupMembers and GetNumGroupMembers(), "number") or 0
+  local lvs, near = {}, 0
+  for i = 1, n do
+    local u = raid and ("raid" .. i) or (i == n and "player" or ("party" .. i))
+    local l = U.Plain(UnitLevel and UnitLevel(u), "number")
+    if l then lvs[#lvs + 1] = l end
+    local inR = u == "player" or (UnitInRange and U.Plain(UnitInRange(u), "boolean"))
+    if inR then near = near + 1 end
+  end
+  return raid, n, near, table.concat(lvs, " ")
+end
+function BR.LogXP(msg)
+  ns.db.breccia = ns.db.breccia or {}
+  local b = ns.db.breccia
+  b.xlog = b.xlog or {}
+  local raid, n, near, lvs = GroupNow()
+  local e = { at = U.Now(), m = msg:sub(1, 160), lv = U.Plain(UnitLevel and UnitLevel("player"), "number"),
+    xp = U.Plain(UnitXP and UnitXP("player"), "number"), xpm = U.Plain(UnitXPMax and UnitXPMax("player"), "number"),
+    rest = U.Plain(GetXPExhaustion and GetXPExhaustion(), "number") or 0, raid = raid, n = n, near = near, lvs = lvs,
+    z = U.Plain(GetRealZoneText and GetRealZoneText(), "string") }
+  local tn = U.Plain(UnitName and UnitName("target"), "string")
+  if tn and msg:find(tn, 1, true) then
+    e.tn, e.tl, e.tc = tn, U.Plain(UnitLevel("target"), "number"), U.Plain(UnitClassification and UnitClassification("target"), "string")
+  end
+  table.insert(b.xlog, 1, e)
+  while #b.xlog > 300 do table.remove(b.xlog) end
+end
+
 function BR.SeeUnit(unit)
   if not UnitGUID then return end
   local id = NpcId(UnitGUID(unit))
-  if not (id and BR.GUARD_IDS[id]) then return end
+  if not id then return end
+  ns.db.breccia = ns.db.breccia or {}
+  pcall(NoteNpc, unit, id)
+  if not BR.GUARD_IDS[id] then return end
   local lv = U.Plain(UnitLevel and UnitLevel(unit), "number")
   if not lv or lv < 1 then return end
   local cls = U.Plain(UnitClassification and UnitClassification(unit), "string")
@@ -397,6 +443,7 @@ end
 function BR.OnXP(msg)
   msg = U.Plain(msg, "string")
   if not msg then return end
+  pcall(BR.LogXP, msg)
   local pen = tonumber(msg:match("%-(%d+) raid penalty"))
   local gained = tonumber(msg:match("[Gg]ain (%d+) experience"))
   if not (pen and gained) then return end

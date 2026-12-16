@@ -208,6 +208,9 @@ rp = A.ns.MyRecord().rp
 check(rp is not None and int(rp.f) == 250 and int(rp.n) == 10, 'a kill in raid: keeps a quarter (10 of 40), in 10')
 A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Blackrock Soldier dies, you gain 340 experience.')
 check(int(A.ns.MyRecord().rp.f) == 250, 'a kill out of raid: nothing')
+xl = A.ns.db.breccia.xlog
+check(xl is not None and len(list(xl.values())) == 2 and str(xl[2].m).startswith('Blackrock Soldier dies, you gain 20') and xl[2].raid == True and int(xl[2].n) == 10,
+      'la prova: every XP line in the log, with the raid round it')
 fin = BR.Finale()
 check(int(fin.l) == 58 and fin.e and abs(float(fin.f) - 0.25) < 1e-9 and int(fin.n) == 10 and fin.live, 'the finale: 58 elite, a quarter, the raid of 10')
 check(BR.Share(fin) == (2 * BR.KillXP(59, 58)) * 25 // 1000, 'the share: 636 / 10 / 4 = 15 (%s)' % BR.Share(fin))
@@ -218,6 +221,11 @@ check(any('58' in x for x in tip) and any('25%' in x for x in tip), 'the tooltip
 secs(70)
 fb = B.ns.Breccia.Finale()
 check(int(fb.l) == 58 and abs(float(fb.f) - 0.25) < 1e-9, 'my friend takes the guard and the penalty from me')
+A.lua.execute('UNITS.mouseover = { guid = "Creature-0-4372-0-12-1976-0000AB12CE", level = 55, class = "elite", name = "Stormwind City Patroller" }')
+A.g.FIRE('UPDATE_MOUSEOVER_UNIT')
+npc = A.ns.db.breccia.npcs and A.ns.db.breccia.npcs[1976]
+check(npc is not None and int(npc.l) == 55 and str(npc.c) == 'elite', 'the creatures round Stormwind in the log too')
+check(int(BR.Finale().l) == 55, 'and the newest guard seen counts')
 A.lua.execute('IsInRaid = function() return false end')
 
 # --- a quest that would ding 60 before the breccia: the warning
