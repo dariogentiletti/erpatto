@@ -1202,7 +1202,11 @@ T[0] += 296; secs(6)
 B.ns.Sfide.Update(); B.ns.Sfide.GufaWatch()
 gw = B.g.ErPattoGufaWatch
 check(gw.shown and 'Sei campato' in str(gw['items'][1].bar.text.text), "at once on Pietro's screen: %s" % gw['items'][1].bar.text.text)
-secs(3); A.ns.Sfide.Update(); A.ns.Sfide.GufaWatch()
+# (Pietro's record a few seconds after, behind the other messages of the minute)
+for _ in range(15):
+    secs(1)
+    if A.ns.state.members['Player-1-BBB'].gz is not None: break
+A.ns.Sfide.Update(); A.ns.Sfide.GufaWatch()
 gwA = A.g.ErPattoGufaWatch
 check(gwA.shown and 'campato' in str(gwA['items'][1].bar.text.text) and A.ns.state.members['Player-1-BBB'].gz is not None, "on Dario's too, from Pietro's record: %s" % gwA['items'][1].bar.text.text)
 secs(7); A.ns.Sfide.GufaWatch(); B.ns.Sfide.GufaWatch()
@@ -1963,6 +1967,28 @@ P = A.ns.P
 cl = P.CleanMember(A.lua.table_from({'guid': 'Player-1-ZZZ', 'name': 'X', 'up': 5,
     'gs': A.lua.table_from({'lol': 1462, 'zz': 5, 'dt': -3, 'mx': 4})}))
 check(int(cl.gs.lol) == 1462 and cl.gs.zz is None and cl.gs.dt is None and int(cl.gs.mx) == 4, 'the cleaner keeps the known ones only')
+
+# a few of the journal's numbers into the record: the level it began at, the class spells, the friends, the clock
+J = A.ns.J
+jj = J.Get()
+jj.spells = A.lua.table_from({1: A.lua.table_from({'n': 'Charge', 'c': 5222}), 2: A.lua.table_from({'n': 'Smelt Copper', 'c': 900}),
+    3: A.lua.table_from({'n': 'Heroic Strike', 'c': 12000})})
+jj.together = A.lua.table_from({'Player-1-BBB': 74 * 3600, 'Player-1-CCC': 1800})
+ses = A.lua.table()
+t0 = 1796000000
+for i in range(1, 61): ses[i] = A.lua.table_from({'at': t0 + i * 86400, 'out': t0 + i * 86400 + 3600})
+jj.sessions = ses
+d = J.ShareData()
+check(d is not None and int(d.s.Charge) == 5222 and int(d.s['Smelt Copper']) == 900 and d.s['Heroic Strike'] is None,
+      'the class and profession spells, by name (not every spell)')
+check(len(list(d.t.values())) == 1 and str(d.t[1].g) == 'Player-1-BBB' and int(d.t[1].h) == 74, 'the friends of the most hours (an hour at least)')
+check(d.o is not None and int(d.o.h) == 60 and 0 <= int(d.o.n) <= 100 and 6 <= int(d.o.m) <= 29, 'the hours by the clock: 60 hours, a share at night, the middle hour')
+J.Share()
+jd = A.ns.MyRecord().jd
+check(jd is not None and int(jd.l) >= 1, 'into my record')
+cl = A.ns.P.CleanMember(A.lua.table_from({'guid': 'Player-1-ZZZ', 'name': 'X', 'up': 5, 'jd': A.lua.table_from({'l': 12, 's': A.lua.table_from({'Charge': 5, 'x|cff': 3}),
+    't': A.lua.table_from([A.lua.table_from({'g': 'Player-1-BBB', 'h': 3}), A.lua.table_from({'g': 'Creature-1', 'h': 3})])})}))
+check(int(cl.jd.l) == 12 and int(cl.jd.s.Charge) == 5 and len(list(cl.jd.s.keys())) == 1 and len(list(cl.jd.t.values())) == 1, 'the cleaner keeps the good ones')
 
 bad = [e for c in clients for e in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:4]))

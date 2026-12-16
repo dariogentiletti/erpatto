@@ -211,7 +211,7 @@ X.INFO = {
     "Pe' ognuno: quanta XP je manca ar 60, er riposo, e si è pronto. A chi nun è pronto l'addon dice che mob ammazzà (o che area scoprì) pe' arrivà giusto. Chi è pronto nun pija più XP: gnente mob verdi, gnente quest (si 'na quest te fa dingà, l'addon t'avvisa).",
     "La parte de ognuno dipende da la guardia (livello, élite), da quanti so' ner raid e da la penale der raid. La guardia la vede chi je mette er mouse sopra; la penale la scrive er gioco in chat quanno ammazzate quarcosa in raid: fate 'na prova prima, cor raid vero.",
     "La prima vorta che scopri 'n'area te dà XP secondo er livello suo: ar 59 solo quelle de livello 35 o più (Stormwind è livello 10: gnente). La strada tua: le aree attorno a Stormwind che nun hai mai scoperto, e quanto te danno: passandoce poi dingà prima.",
-    "Scoperte: l'urtime aree scoperte dar patto, co' l'XP che ha dato er gioco. Niente sessanta ner raid: se pijano la parte loro." },
+    "Scoperte: l'urtime aree scoperte dar patto, co' l'XP che ha dato er gioco. Quanno cascano le guardie diventa Er sacco: chi n'ha ammazzate de più. Niente sessanta ner raid: se pijano la parte loro." },
   gruppi = { "Squadre", "Le squadre der patto, chi c'è e a che livello sta. \"Passa qui\" pe' cambià squadra." },
   progresso = { "Progresso", "Corsa: chi va più forte (livelli, ore, quest, dungeon, sordi, rari, PvP).",
     "Chicche: fortuna, pesca, raccolta, strada, morti ridicole, boss, debiti, generosità, nemesi.",

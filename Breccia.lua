@@ -460,14 +460,29 @@ function BR.OnXP(msg)
 end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }) do
+-- er sacco: the Stormwind guards killed (by me, by my group: the game tells the kills of the group)
+BR.SACK_IDS = { [68] = true, [1976] = true, [1756] = true }
+function BR.OnKill(attacker, target)
+  attacker, target = U.Plain(attacker, "string"), U.Plain(target, "string")
+  local id = target and NpcId(target)
+  if not (id and BR.SACK_IDS[id]) then return end
+  ns.db.breccia = ns.db.breccia or {}
+  local b = ns.db.breccia
+  b.sack = b.sack or { m = 0, a = 0 }
+  b.sack.a = b.sack.a + 1
+  if attacker and attacker == ns.me then b.sack.m = b.sack.m + 1 end
+  Share("bk", { m = b.sack.m, a = b.sack.a, at = U.Now() })
+end
+
+for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PARTY_KILL" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
-ev:SetScript("OnEvent", function(_, e, a)
+ev:SetScript("OnEvent", function(_, e, a, ...)
   if e == "CHAT_MSG_SYSTEM" then pcall(BR.OnSystem, a)
   elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then pcall(BR.OnXP, a)
   elseif e == "PLAYER_TARGET_CHANGED" then pcall(BR.SeeUnit, "target")
-  elseif e == "UPDATE_MOUSEOVER_UNIT" then pcall(BR.SeeUnit, "mouseover") end
+  elseif e == "UPDATE_MOUSEOVER_UNIT" then pcall(BR.SeeUnit, "mouseover")
+  elseif e == "PARTY_KILL" then pcall(BR.OnKill, a, select(1, ...)) end
 end)
 ns.On("Login", function()
   if C_Timer and C_Timer.After then C_Timer.After(15, function() pcall(BR.Scan, true) end) end
@@ -591,6 +606,7 @@ function BR.Build(v)
   local db = H.Box(f, 236, 146)
   db:SetPoint("TOPLEFT", 508, -278)
   local dt = H.Text(db, "GameFontNormal", "Scoperte")
+  f.discTitle = dt
   dt:SetPoint("TOPLEFT", 12, -10)
   f.disc = {}
   for i = 1, 6 do
@@ -785,6 +801,27 @@ function BR.Refresh(v)
   f.body:SetHeight(math.max(10, #list * 18))
   UI.FitScroll(_G.ErPattoBrecciaScroll, #list * 18, 300 - 54)
 
+  -- er sacco, once the guards start falling: who killed the most of them
+  local sack = {}
+  for _, m in ipairs(list) do
+    if type(m.bk) == "table" and (m.bk.a or 0) > 0 then sack[#sack + 1] = m end
+  end
+  if #sack > 0 then
+    table.sort(sack, function(a, b) if (a.bk.m or 0) ~= (b.bk.m or 0) then return (a.bk.m or 0) > (b.bk.m or 0) end return tostring(a.name) < tostring(b.name) end)
+    f.discTitle:SetText("Er sacco")
+    for i, b in ipairs(f.disc) do
+      local m = sack[i]
+      if m then
+        b.text:SetText(H.Colored(m, true) .. ": " .. GOLD .. (m.bk.m or 0) .. "|r " .. ((m.bk.m or 0) == 1 and "guardia" or "guardie"))
+        b.tip = { H.Colored(m, true), "Guardie de Stormwind: " .. (m.bk.m or 0) .. " sue, " .. m.bk.a .. " cor gruppo." }
+        b:Show()
+      else
+        b.text:SetText("") b.tip = nil b:Hide()
+      end
+    end
+    return
+  end
+  f.discTitle:SetText("Scoperte")
   -- the patto's discoveries, newest first
   local all = {}
   for _, m in ipairs(list) do

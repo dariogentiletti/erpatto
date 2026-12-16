@@ -412,6 +412,36 @@ function P.CleanMember(r)
     if type(r.gs.mx) == "number" and r.gs.mx >= 0 and r.gs.mx <= 1e5 then c.gs.mx = math.floor(r.gs.mx) end
     if not next(c.gs) then c.gs = nil end
   end
+  -- a few of the journal's numbers (Journal.lua, J.ShareData): the level it began at, spells by name, the five
+  -- friends of the most hours, the hours by the clock
+  if type(r.jd) == "table" and Num(r.jd.l, 1, 60) then
+    local d = { l = math.floor(Num(r.jd.l, 1, 60)), s = {}, t = {} }
+    local n = 0
+    if type(r.jd.s) == "table" then
+      for k, v in pairs(r.jd.s) do
+        if n < 60 and type(k) == "string" and #k <= 40 and not k:find("|", 1, true) and type(v) == "number" and v >= 0 and v <= 1e7 then
+          d.s[k] = math.floor(v) n = n + 1
+        end
+      end
+    end
+    if type(r.jd.t) == "table" then
+      for i = 1, 5 do
+        local x = r.jd.t[i]
+        if type(x) == "table" and type(x.g) == "string" and x.g:find("^Player%-") and #x.g <= 40 and Num(x.h, 0, 1e4) then
+          d.t[#d.t + 1] = { g = x.g, h = math.floor(Num(x.h, 0, 1e4)) }
+        end
+      end
+    end
+    local o = r.jd.o
+    if type(o) == "table" and Num(o.n, 0, 100) and Num(o.u, 0, 100) and Num(o.m, 0, 30) and Num(o.h, 0, 1e5) then
+      d.o = { n = math.floor(Num(o.n, 0, 100)), u = math.floor(Num(o.u, 0, 100)), m = math.floor(Num(o.m, 0, 30)), h = math.floor(Num(o.h, 0, 1e5)) }
+    end
+    c.jd = d
+  end
+  -- the guards of Stormwind killed at the breccia (Breccia.lua): by him, by his group
+  if type(r.bk) == "table" and Num(r.bk.a, 0, 1e5) and Num(r.bk.at, 0, 4e9) then
+    c.bk = { m = math.floor(Num(r.bk.m, 0, 1e5) or 0), a = math.floor(Num(r.bk.a, 0, 1e5)), at = math.floor(Num(r.bk.at, 0, 4e9)) }
+  end
   -- the Stormwind guard seen (level, elite) and the raid's XP penalty measured (what one keeps, per thousand)
   if type(r.gd) == "table" and Num(r.gd.l, 1, 100) and Num(r.gd.at, 0, 4e9) then
     c.gd = { l = math.floor(Num(r.gd.l, 1, 100)), e = Num(r.gd.e, 0, 1) == 1 and 1 or 0, at = math.floor(Num(r.gd.at, 0, 4e9)) }

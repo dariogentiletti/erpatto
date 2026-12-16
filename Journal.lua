@@ -634,7 +634,106 @@ for ev in pairs(handlers) do
   else pcall(frame.RegisterEvent, frame, ev) end
 end
 
+----------------------------------------------------------------------
+-- a few of the journal's numbers into the record, for the patto to compare (the journal stays on his PC):
+--   l: the level he had when the journal began (a number counted from then saw the rest of the road)
+--   s: what he cast of the spells of each class and race (and a few professions'), by name
+--   t: the five friends he played the most with (hours)
+--   o: his hours by the clock (his PC's): the share at night (0-6) and on weekdays from 9 to 18, the hour that splits
+--      his playing time in two (from 6 in the morning), the hours of the sample; only with 50 hours or more
+-- Cost: one pass over the journal at the login and at each ding; sent only when something changed.
+----------------------------------------------------------------------
+J.SHARE_SPELLS = { "Charge", "Intercept", "Taunt", "Mocking Blow", "Challenging Shout", "Shield Block", "Conjure Water",
+  "^Polymorph", "^Portal: ", "^Teleport: ", "Arcane Intellect", "Arcane Brilliance", "Ritual of Summoning", "Life Tap",
+  "Eye of Kilrogg", "Power Word: Shield", "Mind Control", "Resurrection", "Redemption", "Ancestral Spirit", "Rebirth",
+  "Divine Shield", "Divine Protection", "^Blessing of ", "^Greater Blessing of ", "Pick Pocket", "Vanish", "Revive Pet",
+  "Feed Pet", "Feign Death", "Bear Form", "Dire Bear Form", "Cat Form", "Travel Form", "Aquatic Form", "Moonkin Form",
+  "Ghost Wolf", "Totem$", "Water Walking", "Intimidating Shout", "Psychic Scream", "Fear", "Howl of Terror", "War Stomp",
+  "Cannibalize", "Will of the Forsaken", "Berserking", "Blood Fury", "^Smelt ", "Sharpening Stone$", "Grinding Stone$",
+  "Weightstone$", "Disenchant", "Duel" }
+local function Shared(name)
+  for _, p in ipairs(J.SHARE_SPELLS) do
+    if p:find("[%^%$]") then if name:find(p) then return true end elseif name == p then return true end
+  end
+  return false
+end
+local function LevelAt(j, t)
+  local best, after = nil, nil
+  for _, x in ipairs(j.levels or {}) do
+    local at, lv = Plain(x.at, "number") or 0, Plain(x.lv, "number") or 0
+    if at > 0 and at <= t then if not best or lv > best then best = lv end
+    elseif at > t and (not after or lv < after) then after = lv end
+  end
+  return best or (after and after - 1) or Level() or 1
+end
+local function Clock(j)
+  if type(date) ~= "function" then return nil end
+  local hours, tot, night, office = {}, 0, 0, 0
+  for _, x in ipairs(j.sessions or {}) do
+    local a, b = Plain(x.at, "number") or 0, Plain(x.out, "number") or 0
+    if a > 0 and b > a and b - a < 86400 then
+      local t = a
+      while t < b do
+        local ok, p = pcall(date, "*t", math.floor(t))
+        if not (ok and type(p) == "table" and p.hour) then return nil end
+        local step = math.min(math.max(60, 3600 - (p.min or 0) * 60 - (p.sec or 0)), b - t)
+        hours[p.hour] = (hours[p.hour] or 0) + step
+        tot = tot + step
+        if p.hour < 6 then night = night + step end
+        local wd = (p.wday or 1) - 1
+        if wd >= 1 and wd <= 5 and p.hour >= 9 and p.hour < 18 then office = office + step end
+        t = t + step
+      end
+    end
+  end
+  if tot < 50 * 3600 then return nil end
+  local acc, mid = 0, nil
+  for i = 0, 23 do
+    acc = acc + (hours[(6 + i) % 24] or 0)
+    if not mid and acc >= tot / 2 then mid = 6 + i end
+  end
+  return { n = math.floor(100 * night / tot + 0.5), u = math.floor(100 * office / tot + 0.5), m = mid, h = math.floor(tot / 3600) }
+end
+function J.ShareData(j)
+  j = j or J.Get()
+  if not (j and j.since) then return nil end
+  local d = { l = LevelAt(j, Plain(j.since, "number") or 0), s = {} }
+  for _, x in pairs(j.spells or {}) do
+    local nm = type(x) == "table" and Plain(x.n, "string")
+    local c = type(x) == "table" and Plain(x.c, "number")
+    if nm and c and c > 0 and Shared(nm) then d.s[nm] = (d.s[nm] or 0) + c end
+  end
+  local t = {}
+  for g, sec in pairs(j.together or {}) do
+    sec = Plain(sec, "number") or 0
+    if type(g) == "string" and sec >= 3600 then t[#t + 1] = { g = g, h = math.floor(sec / 3600) } end
+  end
+  table.sort(t, function(a, b) if a.h ~= b.h then return a.h > b.h end return a.g < b.g end)
+  for i = #t, 6, -1 do t[i] = nil end
+  d.t = t
+  d.o = Clock(j)
+  return d
+end
+local function Same(a, b)
+  if type(a) ~= type(b) then return false end
+  if type(a) ~= "table" then return a == b end
+  for k, v in pairs(a) do if not Same(v, b[k]) then return false end end
+  for k in pairs(b) do if a[k] == nil then return false end end
+  return true
+end
+function J.Share()
+  if ns.alt or not (ns.state and ns.MyRecord) then return end
+  local rec = ns.MyRecord()
+  local d = rec and J.ShareData()
+  if not d or Same(d, rec.jd) then return end
+  rec.jd = d
+  rec.up = U.Now()
+  ns.Fire("SelfChanged", ns.state, "fun")
+end
+ns.On("MyDing", function() if C_Timer then C_Timer.After(8, function() pcall(J.Share) end) else pcall(J.Share) end end)
+
 ns.On("Login", function()
+  if C_Timer then C_Timer.After(30, function() pcall(J.Share) end) end
   local j = J.Get()
   if not j then return end
   Push(j.sessions, { at = U.Now(), lv = Level() }, CAP.sessions)

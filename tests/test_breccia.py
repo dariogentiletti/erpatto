@@ -241,6 +241,19 @@ A.lua.execute('GetRewardXP = function() return 500 end')
 A.g.FIRE('QUEST_COMPLETE')
 check(said and said[-1] is None, 'a quest that does not: no warning')
 
+# --- er sacco: the Stormwind guards killed, mine and my group's, on the page
+A.ns.UI.ShowCap('breccia')
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Creature-0-4372-0-12-68-0000AB12CD')
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Creature-0-4372-0-12-1976-0000AB12CE')
+A.g.FIRE('PARTY_KILL', 'Player-1-BBB', 'Creature-0-4372-0-12-68-0000AB12CF')
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Creature-0-4372-0-12-69-0000AB12D0')
+bk = A.ns.MyRecord().bk
+check(bk is not None and int(bk.m) == 2 and int(bk.a) == 3, 'er sacco: 2 guards mine, 3 with the group (another creature: nothing)')
+A.ns.UI.Refresh()
+check(str(f.discTitle.GetText(f.discTitle)) == 'Er sacco' and '2' in str(f.disc[1].text.GetText(f.disc[1].text)), 'the page: er sacco, who killed the most')
+secs(70)
+check(B.ns.state.members['Player-1-AAA'].bk is not None and int(B.ns.state.members['Player-1-AAA'].bk.m) == 2, 'my friend sees it')
+
 A.ns.UI.ShowCap('cal')
 check(v.cal.IsShown(v.cal) and not f.IsShown(f), 'back to the calendar')
 
