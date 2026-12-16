@@ -366,6 +366,22 @@ function P.CleanMember(r)
   end)
   -- (none: no field, so a record that never bought one is the same as before)
   if #c.sz == 0 then c.sz = nil end
+  -- la breccia (Breccia.lua): the high areas near Stormwind not discovered yet (ids; none: all discovered), and the
+  -- last three discoveries with the XP they gave
+  if type(r.bz) == "table" then
+    c.bz = {}
+    for i = 1, 80 do
+      local id = r.bz[i]
+      if type(id) == "number" and id >= 1 and id <= 1e5 then c.bz[#c.bz + 1] = math.floor(id) end
+    end
+  end
+  c.sc = List(r.sc, 3, function(x)
+    local n, at = Plain(x.n, 40), Num(x.at, 0, 4e9)
+    if not (n and at) then return nil end
+    local l, a = Num(x.l, 1, 100), Num(x.a, 1, 1e5)
+    return { n = n, x = math.floor(Num(x.x, 0, 1e5) or 0), l = l and math.floor(l) or nil, a = a and math.floor(a) or nil, at = math.floor(at) }
+  end)
+  if #c.sc == 0 then c.sc = nil end
   -- the gufate on him he lived through, said at the end of the five minutes
   c.gz = List(r.gz, 4, function(x)
     if not (Str(x.id, 40) and Num(x.at, 0, 4e9)) then return nil end

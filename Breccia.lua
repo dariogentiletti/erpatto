@@ -1,0 +1,609 @@
+-- Er Patto: la breccia (Cap, "La breccia"): the patto dings 60 all together at the end, going into Stormwind.
+--   - how much XP each one still lacks to 60, his rest, and where he stands against the finale (what it gives)
+--   - the high areas near Stormwind he never discovered: at 59 an area of level 35 or more gives XP the first time
+--     (below 35 nothing), so the way there can make him ding early
+--   - the discoveries of the patto, with the XP the game gave: Forever's real numbers
+-- The XP is the classic one (the curve is the same on Forever): an area gives the base XP of its level, less 5% for
+-- each level past 5 under yours; Stormwind City is level 10, so at 59 it gives nothing.
+-- Cost: a scan of five zone maps (30 x 20 points each, the game's own map lookup) at the login, after a discovery
+-- and when the page opens, at most once in 30 seconds; a match on the system lines; the page is drawn only when shown.
+local ADDON, ns = ...
+local U, UI = ns.U, ns.UI
+local H = UI.H
+local BR = {}
+ns.Breccia = BR
+
+local GREY, GOLD, GREEN, RED, WHITE = "|cff9d9d9d", "|cffffd100", "|cff40ff40", "|cffff4040", "|cffffffff"
+
+-- the classic base XP of a level (exploration, kills), and the XP from each level to the next
+BR.BASE = { 5, 15, 25, 35, 45, 55, 65, 70, 80, 85, 90, 90, 90, 100, 105, 115, 125, 135, 145, 155, 165, 175, 185, 195,
+  200, 210, 220, 230, 240, 245, 250, 255, 265, 270, 275, 280, 285, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420,
+  440, 455, 470, 490, 510, 530, 540, 560, 580, 600, 620, 640, 660 }
+BR.LEVEL = { 400, 900, 1400, 2100, 2800, 3600, 4500, 5400, 6500, 7600, 8800, 10100, 11400, 12900, 14400, 16000, 17700,
+  19400, 21300, 23200, 25200, 27300, 29400, 31700, 34000, 36400, 38900, 41400, 44300, 47400, 50800, 54500, 58600,
+  62800, 67100, 71600, 76100, 80800, 85700, 90700, 95800, 101000, 106300, 111800, 117500, 123200, 129100, 135100,
+  141200, 147500, 153900, 160400, 167100, 173900, 180800, 187900, 195000, 202300, 209800 }
+
+-- the zones round Stormwind with areas of level 34 or more (their map, the game's id), and those areas: id, map,
+-- level, name (the game's own name is used when it has one). Elwynn, Westfall, Duskwood, Redridge: all below 34
+BR.MAPS = { { 1430, "Deadwind Pass" }, { 1428, "Burning Steppes" }, { 1435, "Swamp of Sorrows" }, { 1419, "Blasted Lands" },
+  { 1434, "Stranglethorn Vale" } }
+BR.AREAS = {
+  { 2697, 1430, 50, "Deadman's Crossing" }, { 2938, 1430, 50, "Sleeping Gorge" }, { 2561, 1430, 57, "The Vice" },
+  { 2562, 1430, 60, "Karazhan" },
+  { 249, 1428, 50, "Dreadmaul Rock" }, { 2420, 1428, 52, "Terror Wing Path" }, { 250, 1428, 54, "Ruins of Thaurissan" },
+  { 2417, 1428, 54, "Blackrock Pass" }, { 2421, 1428, 54, "Draco'dar" }, { 254, 1428, 55, "Blackrock Mountain" },
+  { 2418, 1428, 55, "Morgan's Vigil" }, { 253, 1428, 56, "The Pillar of Ash" }, { 252, 1428, 57, "Blackrock Stronghold" },
+  { 255, 1428, 59, "Altar of Storms" },
+  { 1777, 1435, 36, "Itharius's Cave" }, { 1780, 1435, 36, "Splinterspear Junction" }, { 1798, 1435, 36, "The Shifting Mire" },
+  { 75, 1435, 37, "Stonard" }, { 76, 1435, 37, "Fallow Sanctuary" }, { 657, 1435, 37, "The Harborage" },
+  { 116, 1435, 39, "Misty Valley" }, { 300, 1435, 41, "Misty Reed Strand" }, { 1778, 1435, 41, "Sorrowmurk" },
+  { 1797, 1435, 41, "Stagalbog" }, { 1978, 1435, 41, "Misty Reed Post" }, { 74, 1435, 43, "Pool of Tears" },
+  { 2517, 1419, 46, "Rise of the Defiler" }, { 1437, 1419, 47, "Dreadmaul Hold" }, { 1457, 1419, 47, "Garrison Armory" },
+  { 73, 1419, 50, "The Tainted Scar" }, { 1438, 1419, 50, "Nethergarde Keep" }, { 1440, 1419, 51, "Serpent's Coil" },
+  { 1441, 1419, 54, "Altar of Storms" }, { 1439, 1419, 55, "Dreadmaul Post" }, { 72, 1419, 63, "The Dark Portal" },
+  { 123, 1434, 34, "Bal'lal Ruins" }, { 117, 1434, 35, "Grom'gol Base Camp" }, { 125, 1434, 35, "Kal'ai Ruins" },
+  { 37, 1434, 36, "Lake Nazferiti" }, { 128, 1434, 36, "Ziata'jai Ruins" }, { 1740, 1434, 36, "Venture Co. Base Camp" },
+  { 104, 1434, 37, "The Vile Reef" }, { 122, 1434, 37, "Zuuldaia Ruins" }, { 129, 1434, 37, "Mizjah Ruins" },
+  { 19, 1434, 40, "Zul'Gurub" }, { 103, 1434, 40, "Ruins of Zul'Mamwe" }, { 127, 1434, 40, "Balia'mah Ruins" },
+  { 1737, 1434, 40, "Mistvale Valley" }, { 102, 1434, 41, "Ruins of Zul'Kunda" }, { 310, 1434, 41, "Crystalvein Mine" },
+  { 35, 1434, 42, "Booty Bay" }, { 43, 1434, 42, "Wild Shore" }, { 105, 1434, 42, "Mosh'Ogg Ogre Mound" },
+  { 1739, 1434, 42, "Bloodsail Compound" }, { 477, 1434, 43, "Ruins of Jubuwal" }, { 1738, 1434, 43, "Nek'mani Wellspring" },
+  { 1741, 1434, 43, "Gurubashi Arena" }, { 311, 1434, 44, "Ruins of Aboraz" }, { 297, 1434, 50, "Jaguero Isle" },
+}
+BR.STORMWIND = { 1519, 10 }
+local AREA = {}
+for _, a in ipairs(BR.AREAS) do AREA[a[1]] = a end
+BR.AREA = AREA
+
+----------------------------------------------------------------------
+-- the numbers
+----------------------------------------------------------------------
+-- what discovering an area of level alv gives at level plv (nothing at 60, nothing for an area without a level)
+function BR.ExploreXP(plv, alv)
+  if not plv or not alv or alv <= 0 or plv >= 60 or plv < 1 then return 0 end
+  local d = plv - alv
+  if d < -5 then return BR.BASE[math.min(60, plv + 5)] or 0 end
+  if d > 5 then
+    local pct = math.max(0, math.min(100, 100 - (d - 5) * 5))
+    return math.floor((BR.BASE[alv] or 0) * pct / 100)
+  end
+  return BR.BASE[alv] or 0
+end
+
+-- a kill, alone, without rest: the classic formula (grey mobs nothing; elites twice)
+local function Gray(pl)
+  if pl <= 5 then return 0 elseif pl <= 39 then return pl - 5 - math.floor(pl / 10) elseif pl <= 59 then return pl - 1 - math.floor(pl / 5) end
+  return pl - 9
+end
+local function ZeroDiff(pl)
+  if pl < 8 then return 5 elseif pl < 10 then return 6 elseif pl < 12 then return 7 elseif pl < 16 then return 8
+  elseif pl < 20 then return 9 elseif pl < 30 then return 11 elseif pl < 40 then return 12 elseif pl < 45 then return 13
+  elseif pl < 50 then return 14 elseif pl < 55 then return 15 elseif pl < 60 then return 16 end
+  return 17
+end
+function BR.KillXP(pl, ml, elite)
+  if not pl or not ml or pl >= 60 then return 0 end
+  local base = pl * 5 + 45
+  local xp
+  if ml >= pl then
+    xp = math.floor((math.floor(base * (20 + math.min(4, ml - pl)) / 10) + 1) / 2)
+  elseif ml > Gray(pl) then
+    local zd = ZeroDiff(pl)
+    xp = math.floor(base * (zd + ml - pl) / zd)
+  else
+    return 0
+  end
+  return elite and xp * 2 or xp
+end
+BR.Gray = Gray
+
+-- the XP still missing to 60 (the bar of this level, then the levels after)
+function BR.ToSixty(rec)
+  if not rec or not rec.lv then return nil end
+  if rec.lv >= 60 then return 0 end
+  local lv = math.floor(rec.lv)
+  local cur = (rec.xpm and rec.xpm > 0 and rec.xp) and (rec.xpm - rec.xp) or BR.LEVEL[lv]
+  if not cur then return nil end
+  for l = lv + 1, 59 do cur = cur + BR.LEVEL[l] end
+  return cur
+end
+
+----------------------------------------------------------------------
+-- the finale: what the patto does all together to ding (Er capo chooses it). nil: not chosen yet
+----------------------------------------------------------------------
+function BR.Finale()
+  if BR.TEST_FIN then return BR.TEST_FIN end
+  return nil
+end
+
+-- what the finale gives to rec (nil: no finale or unknown)
+function BR.FinaleXP(rec, fin)
+  fin = fin or BR.Finale()
+  if not fin or not rec or not rec.lv then return nil end
+  if fin.x then return fin.x end
+  if fin.a then
+    local a = AREA[fin.a] or (fin.a == BR.STORMWIND[1] and { fin.a, 0, BR.STORMWIND[2] })
+    return a and BR.ExploreXP(59, a[3]) or nil
+  end
+  return nil
+end
+
+-- where rec stands: "sixty", "low" (not 59 yet), "far" (more than the finale gives), "ready", "open" (no finale);
+-- and how much he lacks to 60
+function BR.Stand(rec, fx)
+  local miss = BR.ToSixty(rec)
+  if not miss then return nil end
+  if rec.lv >= 60 then return "sixty", 0 end
+  if rec.lv < 59 then return "low", miss end
+  if not fx then return "open", miss end
+  if fx > 0 and miss <= fx then return "ready", miss end
+  return "far", miss
+end
+
+-- one thing to do next, at 59: a single kill (with my rest) or one of my undiscovered areas that lands the XP
+-- between "ready" and the ding; nil when nothing alone does it
+function BR.NextStep(miss, fx, rest, open)
+  if not miss or not fx or fx <= 0 or miss <= fx then return nil end
+  local lo, hi = miss - fx, miss - 1
+  local best
+  local function Try(g, what)
+    if g < lo or g > hi then return end
+    -- the middle of the window: room both ways
+    local score = math.abs((miss - g) - (fx + 1) / 2)
+    if not best or score < best.score then best = { g = g, what = what, score = score } end
+  end
+  -- normal mobs, up to 60 (above: bosses and elites)
+  for ml = Gray(59) + 1, 60 do
+    local base = BR.KillXP(59, ml)
+    Try(base + math.min(rest or 0, base), { k = "mob", l = ml })
+  end
+  for _, id in ipairs(open or {}) do
+    local a = AREA[id]
+    if a then Try(BR.ExploreXP(59, a[3]), { k = "area", id = id }) end
+  end
+  return best
+end
+
+----------------------------------------------------------------------
+-- the areas I never discovered: the game's own map lookup, on a grid over each zone
+----------------------------------------------------------------------
+local GX, GY = 30, 20
+local lastScan = 0
+function BR.Explored()
+  local api = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredAreaIDsAtPosition
+  if type(api) ~= "function" then return nil end
+  local vec = CreateVector2D and CreateVector2D(0, 0) or { x = 0, y = 0 }
+  local seen, any = {}, false
+  for _, m in ipairs(BR.MAPS) do
+    for i = 0, GX - 1 do
+      for j = 0, GY - 1 do
+        vec.x, vec.y = (i + 0.5) / GX, (j + 0.5) / GY
+        local ok, ids = pcall(api, m[1], vec)
+        if ok and type(ids) == "table" then
+          for _, id in ipairs(ids) do
+            id = U.Plain(id, "number")
+            if id then seen[id] = true any = true end
+          end
+        end
+      end
+    end
+  end
+  -- nothing at all in five zones a 50 has crossed: the lookup doesn't answer here
+  if not any then return nil end
+  -- and what the chat said I discovered (an area with no piece of map of its own)
+  local mine = ns.db and ns.db.breccia and ns.db.breccia.seen
+  if mine then for id in pairs(mine) do seen[id] = true end end
+  return seen
+end
+
+-- my undiscovered areas into my record (bz), when they change
+function BR.Scan(force)
+  local now = U.Now()
+  if not force and now - lastScan < 30 then return end
+  lastScan = now
+  if not ns.state or ns.alt then return end
+  local rec = ns.MyRecord and ns.MyRecord()
+  if not rec then return end
+  local seen = BR.Explored()
+  if not seen then return end
+  local open = {}
+  for _, a in ipairs(BR.AREAS) do if not seen[a[1]] then open[#open + 1] = a[1] end end
+  local before = type(rec.bz) == "table" and table.concat(rec.bz, ",") or nil
+  if before ~= table.concat(open, ",") then
+    rec.bz = open
+    rec.up = now
+    ns.Fire("SelfChanged", ns.state, "xp")
+  end
+end
+
+----------------------------------------------------------------------
+-- the discoveries: "Discovered %s: %d experience gained" (or without XP), in my record (sc, the last three)
+----------------------------------------------------------------------
+local function Pat(fmt)
+  if type(fmt) ~= "string" or U.IsSecret(fmt) then return nil end
+  local order, n = {}, 0
+  local s = fmt:gsub("%%(%d*)%$?([sd])", function(pos, kind)
+    n = n + 1
+    order[n] = tonumber(pos) or n
+    return kind == "d" and "\001" or "\002"
+  end)
+  s = s:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+  s = s:gsub("\001", "(%%d+)"):gsub("\002", "(.+)")
+  return { p = "^" .. s .. "$", order = order }
+end
+local function Match(msg, pat)
+  if not pat then return nil end
+  local caps = { msg:match(pat.p) }
+  if #caps == 0 then return nil end
+  local out = {}
+  for i, pos in ipairs(pat.order) do out[pos] = caps[i] end
+  return out
+end
+local patXP, patNo
+-- the area of a name, among the ones I know (the game's name first)
+local function AreaByName(name)
+  for _, a in ipairs(BR.AREAS) do
+    local gn = C_Map and C_Map.GetAreaInfo and U.Plain(C_Map.GetAreaInfo(a[1]), "string")
+    if name == gn or name == a[4] then return a end
+  end
+  if name == "Stormwind City" or (C_Map and C_Map.GetAreaInfo and name == U.Plain(C_Map.GetAreaInfo(BR.STORMWIND[1]), "string")) then
+    return { BR.STORMWIND[1], 1453, BR.STORMWIND[2], "Stormwind City" }
+  end
+end
+
+function BR.OnSystem(msg)
+  msg = U.Plain(msg, "string")
+  if not msg then return end
+  patXP = patXP or Pat(ERR_ZONE_EXPLORED_XP or "Discovered %s: %d experience gained")
+  patNo = patNo or Pat(ERR_ZONE_EXPLORED or "Discovered %s")
+  local a = Match(msg, patXP)
+  local name, xp = a and a[1], a and tonumber(a[2])
+  if not a then
+    a = Match(msg, patNo)
+    name, xp = a and a[1], 0
+  end
+  if not name then return end
+  local lv = U.Plain(UnitLevel and UnitLevel("player"), "number")
+  local area = AreaByName(name)
+  ns.db.breccia = ns.db.breccia or {}
+  local b = ns.db.breccia
+  if area then b.seen = b.seen or {} b.seen[area[1]] = true end
+  local e = { n = name:sub(1, 40), x = xp, l = lv, a = area and area[1] or nil, at = U.Now() }
+  b.log = b.log or {}
+  table.insert(b.log, 1, e)
+  while #b.log > 20 do table.remove(b.log) end
+  if ns.state and not ns.alt and ns.MyRecord and ns.MyRecord() then
+    local rec = ns.MyRecord()
+    local sc = { e }
+    for i = 1, 2 do if type(rec.sc) == "table" and rec.sc[i] then sc[#sc + 1] = rec.sc[i] end end
+    rec.sc = sc
+    rec.up = U.Now()
+    ns.Fire("SelfChanged", ns.state, "xp")
+  end
+  BR.Scan(true)
+end
+
+local ev = CreateFrame("Frame")
+pcall(ev.RegisterEvent, ev, "CHAT_MSG_SYSTEM")
+ev:SetScript("OnEvent", function(_, e, a)
+  if e == "CHAT_MSG_SYSTEM" then pcall(BR.OnSystem, a) end
+end)
+ns.On("Login", function()
+  if C_Timer and C_Timer.After then C_Timer.After(15, function() pcall(BR.Scan, true) end) end
+end)
+
+----------------------------------------------------------------------
+-- the page (Cap, "La breccia")
+----------------------------------------------------------------------
+local function AreaName(id)
+  local gn = C_Map and C_Map.GetAreaInfo and U.Plain(C_Map.GetAreaInfo(id), "string")
+  return gn or (AREA[id] and AREA[id][4]) or tostring(id)
+end
+local function MapName(map)
+  local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+  local n = info and U.Plain(info.name, "string")
+  if n then return n end
+  for _, m in ipairs(BR.MAPS) do if m[1] == map then return m[2] end end
+  return tostring(map)
+end
+BR.AreaName, BR.MapName = AreaName, MapName
+
+-- rec's undiscovered areas that still give XP at his level, by zone: { map, list of { id, xp } }, and the total
+function BR.OpenByZone(rec)
+  if not rec or type(rec.bz) ~= "table" then return nil end
+  local lv = math.floor(rec.lv or 0)
+  local by, total = {}, 0
+  for _, id in ipairs(rec.bz) do
+    local a = AREA[id]
+    local xp = a and BR.ExploreXP(lv, a[3]) or 0
+    if xp > 0 then
+      by[a[2]] = by[a[2]] or {}
+      table.insert(by[a[2]], { id = id, xp = xp })
+      total = total + xp
+    end
+  end
+  for _, l in pairs(by) do table.sort(l, function(x, y) return x.xp > y.xp end) end
+  return by, total
+end
+
+local function N(n) return U.Thousands(n) end
+
+local function StandText(st, miss, fx)
+  if st == "sixty" then return GREY .. "ar 60|r" end
+  if st == "low" then return GOLD .. "ancora sotto|r" end
+  if st == "open" then return WHITE .. "ar 59|r" end
+  if st == "ready" then return GREEN .. "pronto|r" end
+  if st == "far" then return GOLD .. "fà ancora " .. N(miss - fx) .. "|r" end
+  return GREY .. "?|r"
+end
+BR.StandText = StandText
+
+local COLS = { { "Nome", 140 }, { "Liv.", 34, "RIGHT" }, { "Ar 60", 76, "RIGHT" }, { "Riposo", 60, "RIGHT" }, { "Strada", 52, "RIGHT" }, { "", 104 } }
+
+function BR.Build(v)
+  local f = CreateFrame("Frame", nil, v)
+  f:SetPoint("TOPLEFT", 0, -28)
+  f:SetSize(744, 424)
+  v.breccia = f
+
+  local me = H.Box(f, 744, 116)
+  me:SetPoint("TOPLEFT", 0, 0)
+  f.title = H.Text(me, "GameFontNormal", "La breccia de Stormwind", 400)
+  f.title:SetPoint("TOPLEFT", 14, -10)
+  f.fin = H.Text(me, "GameFontHighlightSmall", "", 320, "RIGHT")
+  f.fin:SetPoint("TOPRIGHT", -14, -12)
+  f.l1 = H.Text(me, "GameFontHighlight", "", 716)
+  f.l1:SetPoint("TOPLEFT", 14, -32)
+  f.l2 = H.Text(me, "GameFontHighlightSmall", "", 716)
+  f.l2:SetPoint("TOPLEFT", 14, -54)
+  f.l3 = H.Text(me, "GameFontHighlightSmall", "", 716)
+  f.l3:SetPoint("TOPLEFT", 14, -70)
+  f.l4 = H.Text(me, "GameFontHighlightSmall", "", 716)
+  f.l4:SetPoint("TOPLEFT", 14, -86)
+
+  -- everyone
+  local tb = H.Box(f, 500, 300)
+  tb:SetPoint("TOPLEFT", 0, -124)
+  f.tb = tb
+  local t = H.Text(tb, "GameFontNormal", "Er patto")
+  t:SetPoint("TOPLEFT", 14, -10)
+  local x = 14
+  f.head = {}
+  for i, c in ipairs(COLS) do
+    local h = H.Text(tb, "GameFontNormalSmall", c[1], c[2] - 6, c[3])
+    h:SetPoint("TOPLEFT", x, -30)
+    f.head[i] = h
+    x = x + c[2]
+  end
+  local scroll = CreateFrame("ScrollFrame", "ErPattoBrecciaScroll", tb, "UIPanelScrollFrameTemplate")
+  H.VanillaScroll(scroll)
+  scroll:SetPoint("TOPLEFT", 10, -46)
+  scroll:SetPoint("BOTTOMRIGHT", -30, 8)
+  local body = CreateFrame("Frame", nil, scroll)
+  body:SetSize(460, 10)
+  scroll:SetScrollChild(body)
+  f.body, f.rows = body, {}
+
+  -- my way there
+  local wb = H.Box(f, 236, 146)
+  wb:SetPoint("TOPLEFT", 508, -124)
+  local wt = H.Text(wb, "GameFontNormal", "La strada tua")
+  wt:SetPoint("TOPLEFT", 12, -10)
+  f.way = {}
+  for i = 1, #BR.MAPS do
+    local b = CreateFrame("Button", nil, wb)
+    b:SetSize(212, 18)
+    b:SetPoint("TOPLEFT", 12, -28 - (i - 1) * 20)
+    b.text = H.Text(b, "GameFontHighlightSmall", "", 212)
+    b.text:SetPoint("LEFT", 0, 0)
+    b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
+    b:SetScript("OnLeave", H.HideTip)
+    f.way[i] = b
+  end
+
+  -- what the patto discovered, with what it gave
+  local db = H.Box(f, 236, 146)
+  db:SetPoint("TOPLEFT", 508, -278)
+  local dt = H.Text(db, "GameFontNormal", "Scoperte")
+  dt:SetPoint("TOPLEFT", 12, -10)
+  f.disc = {}
+  for i = 1, 6 do
+    local b = CreateFrame("Button", nil, db)
+    b:SetSize(212, 16)
+    b:SetPoint("TOPLEFT", 12, -28 - (i - 1) * 18)
+    b.text = H.Text(b, "GameFontHighlightSmall", "", 212)
+    b.text:SetPoint("LEFT", 0, 0)
+    b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
+    b:SetScript("OnLeave", H.HideTip)
+    f.disc[i] = b
+  end
+end
+
+local function RowTip(rec, fx)
+  local lines = { H.Colored(rec, true) }
+  local st, miss = BR.Stand(rec, fx)
+  if rec.lv then lines[#lines + 1] = "Livello " .. math.floor(rec.lv) .. (rec.xp and rec.xpm and rec.lv < 60 and (", " .. N(rec.xp) .. " / " .. N(rec.xpm)) or "") end
+  if miss and miss > 0 then lines[#lines + 1] = "Je mancano " .. N(miss) .. " XP ar 60." end
+  if fx and st == "far" then lines[#lines + 1] = "Pe' er finale: tra " .. N(miss - fx) .. " e " .. N(miss - 1) .. " XP." end
+  if fx and st == "ready" then lines[#lines + 1] = "Nun deve pijà più de " .. N(miss - 1) .. " XP." end
+  if rec.rest and rec.rest > 0 and (rec.lv or 60) < 60 then lines[#lines + 1] = "Riposo: " .. N(rec.rest) .. " (li mob je danno er doppio)." end
+  local by = BR.OpenByZone(rec)
+  if by then
+    for _, m in ipairs(BR.MAPS) do
+      local l = by[m[1]]
+      if l then
+        local parts = {}
+        for _, x in ipairs(l) do parts[#parts + 1] = AreaName(x.id) .. " +" .. x.xp end
+        lines[#lines + 1] = GOLD .. MapName(m[1]) .. ":|r " .. table.concat(parts, ", ")
+      end
+    end
+  elseif (rec.lv or 0) >= 50 then
+    lines[#lines + 1] = GREY .. "Le aree che nun ha scoperto nun se sanno (addon vecchio).|r"
+  end
+  if rec.zone then lines[#lines + 1] = GREY .. "Sta a " .. rec.zone .. ".|r" end
+  return lines
+end
+
+local function Row(f, i)
+  local r = f.rows[i]
+  if r then return r end
+  r = CreateFrame("Button", nil, f.body)
+  r:SetSize(460, 18)
+  r:SetPoint("TOPLEFT", 0, -(i - 1) * 18)
+  r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+  r.hl:SetAllPoints()
+  r.hl:SetTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
+  r.hl:SetBlendMode("ADD")
+  r.me = r:CreateTexture(nil, "BACKGROUND")
+  r.me:SetAllPoints()
+  r.me:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar-Blue")
+  r.me:SetBlendMode("ADD")
+  r.cells = {}
+  local x = 4
+  for k, c in ipairs(COLS) do
+    local cell = H.Text(r, "GameFontHighlightSmall", "", c[2] - 6, c[3])
+    cell:SetPoint("LEFT", x, 0)
+    r.cells[k] = cell
+    x = x + c[2]
+  end
+  r:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
+  r:SetScript("OnLeave", H.HideTip)
+  f.rows[i] = r
+  return r
+end
+
+function BR.Refresh(v)
+  local f = v.breccia
+  if not f then return end
+  pcall(BR.Scan)
+  local fin = BR.Finale()
+  local rec = ns.MyRecord and ns.MyRecord()
+  local myFx = BR.FinaleXP(rec, fin)
+  f.fin:SetText(fin and (GREY .. "Er finale:|r " .. (fin.t or "") .. (myFx and (" " .. GOLD .. "+" .. N(myFx) .. "|r") or "")) or (GREY .. "Er finale nun l'ha ancora scerto er capo.|r"))
+
+  -- me
+  local st, miss = BR.Stand(rec, myFx)
+  local l1, l2, l3, l4 = "", "", "", ""
+  if not st then
+    l1 = GREY .. "Livello nun ancora noto.|r"
+  elseif st == "sixty" then
+    l1 = "Sei ar 60."
+  elseif st == "low" then
+    local lv = math.floor(rec.lv)
+    local to59 = (rec.xpm and rec.xp) and (rec.xpm - rec.xp) or 0
+    for l = lv + 1, 58 do to59 = to59 + BR.LEVEL[l] end
+    l1 = "Livello " .. lv .. ": te mancano " .. WHITE .. N(to59) .. "|r XP ar 59 (" .. N(miss) .. " ar 60)."
+  else
+    l1 = "Te mancano " .. WHITE .. N(miss) .. "|r XP ar 60."
+    if st == "ready" then
+      l2 = GREEN .. "Pronto pe' er finale.|r Da mo' nun pijà più de " .. N(miss - 1) .. " XP, sennò dinghi prima."
+    elseif st == "far" then
+      l2 = "Pe' er finale fai ancora tra " .. WHITE .. N(miss - myFx) .. "|r e " .. N(miss - 1) .. " XP."
+      local step = BR.NextStep(miss, myFx, rec.rest, rec.bz)
+      if step and step.what.k == "mob" then
+        l3 = "Pe' esempio 'n mob de livello " .. step.what.l .. " (+" .. step.g .. "): poi te mancano " .. N(miss - step.g) .. "."
+      elseif step and step.what.k == "area" then
+        l3 = "Pe' esempio scopri " .. AreaName(step.what.id) .. " (+" .. step.g .. "): poi te mancano " .. N(miss - step.g) .. "."
+      else
+        -- too far for one: how many level 58 mobs, more or less (with the rest, twice the XP while it lasts)
+        local one = BR.KillXP(59, 58)
+        local need, rest, n = miss - myFx, rec.rest or 0, 0
+        while need > 0 and n < 10000 do
+          local g = one + math.min(rest, one)
+          rest = rest - math.min(rest, one)
+          need, n = need - g, n + 1
+        end
+        l3 = "Più o meno " .. N(n) .. " mob de livello 58 (+" .. one .. (rec.rest and rec.rest > 0 and ", er doppio cor riposo" or "") .. "), poi 'n'occhiata qui."
+      end
+    elseif st == "open" and fin == nil then
+      l2 = ""
+    end
+  end
+  if rec and rec.rest and rec.rest > 0 and (rec.lv or 60) < 60 then
+    l4 = "Riposo: " .. N(rec.rest) .. " XP. Li mob te danno er doppio finché nun finisce (le scoperte no)."
+  end
+  f.l1:SetText(l1) f.l2:SetText(l2) f.l3:SetText(l3) f.l4:SetText(l4)
+
+  -- my way: by zone, what I never discovered and what it gives me
+  local by = BR.OpenByZone(rec)
+  for i, m in ipairs(BR.MAPS) do
+    local b = f.way[i]
+    local l = by and by[m[1]]
+    local txt, tip
+    if not by then
+      txt = GREY .. MapName(m[1]) .. ": ?|r"
+      tip = { MapName(m[1]), "Nun se sa: la mappa der gioco nun ha risposto." }
+    elseif not l then
+      txt = MapName(m[1]) .. ": " .. GREY .. "gnente|r"
+      tip = { MapName(m[1]), "Qui nun c'è gnente da scoprì che te dà XP." }
+    else
+      local sum = 0
+      tip = { MapName(m[1]) }
+      for _, x in ipairs(l) do
+        sum = sum + x.xp
+        tip[#tip + 1] = AreaName(x.id) .. " (livello " .. AREA[x.id][3] .. "): +" .. x.xp
+      end
+      txt = MapName(m[1]) .. ": " .. GOLD .. #l .. "|r (fino a +" .. N(sum) .. ")"
+    end
+    b.text:SetText(txt)
+    b.tip = tip
+  end
+
+  -- everyone: the ones nearest to 60 first
+  local list = UI.Members()
+  table.sort(list, function(a, b)
+    local ma, mb = BR.ToSixty(a), BR.ToSixty(b)
+    if (ma or 1e9) ~= (mb or 1e9) then return (ma or 1e9) < (mb or 1e9) end
+    return tostring(a.name) < tostring(b.name)
+  end)
+  for _, r in ipairs(f.rows) do r:Hide() end
+  local myGuid = rec and rec.guid
+  for i, m in ipairs(list) do
+    local r = Row(f, i)
+    local fx = BR.FinaleXP(m, fin)
+    local mst, mmiss = BR.Stand(m, fx)
+    local openBy, openTot = BR.OpenByZone(m)
+    local nOpen = 0
+    if openBy then for _, l in pairs(openBy) do nOpen = nOpen + #l end end
+    r.cells[1]:SetText(H.Colored(m, true))
+    r.cells[2]:SetText(m.lv and tostring(math.floor(m.lv)) or "?")
+    r.cells[3]:SetText(mmiss and (mmiss > 0 and N(mmiss) or GREY .. "0|r") or GREY .. "?|r")
+    r.cells[4]:SetText(m.rest and m.rest > 0 and (m.lv or 60) < 60 and N(m.rest) or GREY .. "0|r")
+    r.cells[5]:SetText(openBy and (nOpen > 0 and (GOLD .. nOpen .. "|r") or GREY .. "0|r") or GREY .. "?|r")
+    r.cells[6]:SetText(StandText(mst, mmiss, fx))
+    r.me:SetShown(m.guid == myGuid)
+    r.tip = RowTip(m, fx)
+    r:Show()
+  end
+  f.body:SetHeight(math.max(10, #list * 18))
+  UI.FitScroll(_G.ErPattoBrecciaScroll, #list * 18, 300 - 54)
+
+  -- the patto's discoveries, newest first
+  local all = {}
+  for _, m in ipairs(list) do
+    if type(m.sc) == "table" then
+      for _, e in ipairs(m.sc) do all[#all + 1] = { m = m, e = e } end
+    end
+  end
+  table.sort(all, function(a, b) return (a.e.at or 0) > (b.e.at or 0) end)
+  for i, b in ipairs(f.disc) do
+    local x = all[i]
+    if x then
+      local e = x.e
+      b.text:SetText(H.Colored(x.m, true) .. ": " .. e.n .. " " .. (e.x and e.x > 0 and (GOLD .. "+" .. e.x .. "|r") or (GREY .. "+0|r")))
+      local tip = { e.n, H.Colored(x.m, true) .. (e.l and (" ar " .. e.l) or "") .. ", " .. U.Ago(U.Now() - (e.at or 0)) .. ": " .. (e.x or 0) .. " XP." }
+      local a = e.a and (AREA[e.a] or (e.a == BR.STORMWIND[1] and { e.a, 1453, BR.STORMWIND[2] }))
+      if a and e.l then
+        local want = BR.ExploreXP(e.l, a[3])
+        tip[#tip + 1] = "Livello de l'area: " .. a[3] .. ". Co' la formula classica: " .. want .. (want == (e.x or 0) and " (uguale)." or (RED .. " (diverso)|r."))
+      end
+      b.tip = tip
+      b:Show()
+    else
+      b.text:SetText(i == 1 and (GREY .. "Nessuno, pe' mo'.|r") or "")
+      b.tip = nil
+      b:SetShown(i == 1)
+    end
+  end
+end

@@ -26,6 +26,7 @@ Botteghino.lua
 Sfide.lua
 Sfizi.lua
 Cellulare.lua
+Breccia.lua
 Lunario.lua
 Bollettino.lua
 Guardia.lua

@@ -1222,9 +1222,25 @@ end
 ----------------------------------------------------------------------
 -- Cap tab
 ----------------------------------------------------------------------
+-- two pages: er calendario de li cap, and la breccia (Breccia.lua: everybody to 60 together)
+local capPage = "cal"
+function UI.CapPage() return capPage end
+function UI.ShowCap(which)
+  capPage = which or capPage
+  UI.Show("cap")
+end
 local function BuildCap()
   local v = NewView("cap")
-  local top = Box(v, 744, 150)
+  v.tabCal = TopTab(v, "Calendario", function() capPage = "cal" end)
+  v.tabCal:SetPoint("TOPLEFT", 0, 0)
+  v.tabBreccia = TopTab(v, "La breccia", function() capPage = "breccia" end)
+  v.tabBreccia:SetPoint("LEFT", v.tabCal, "RIGHT", 2, 0)
+  local cal = CreateFrame("Frame", nil, v)
+  cal:SetPoint("TOPLEFT", 0, -28)
+  cal:SetSize(744, 424)
+  v.cal = cal
+  if ns.Breccia then Safe(ns.Breccia.Build, v) end
+  local top = Box(cal, 744, 150)
   top:SetPoint("TOPLEFT", 0, 0)
   v.title = Text(top, "GameFontNormal", "", 520)
   v.title:SetPoint("TOPLEFT", 14, -12)
@@ -1245,7 +1261,7 @@ local function BuildCap()
   v.hours = Text(top, "GameFontHighlightSmall", "", 716)
   v.hours:SetPoint("TOPLEFT", 14, -120)
 
-  local tb = Box(v, 744, 294)
+  local tb = Box(cal, 744, 266)
   tb:SetPoint("TOPLEFT", 0, -158)
   v.tableTitle = Text(tb, "GameFontNormal", "Er calendario de li cap")
   v.tableTitle:SetPoint("TOPLEFT", 14, -10)
@@ -1282,6 +1298,14 @@ local function CapHeaders(v, settings, myTeam)
 end
 
 local function RefreshCap(v)
+  v.tabCal:SetSelected(capPage == "cal")
+  v.tabBreccia:SetSelected(capPage == "breccia")
+  v.cal:SetShown(capPage == "cal")
+  if v.breccia then v.breccia:SetShown(capPage == "breccia") end
+  if capPage == "breccia" then
+    if ns.Breccia then Safe(ns.Breccia.Refresh, v) end
+    return
+  end
   local state = ns.state
   local s = state.settings
   local rec = ns.MyRecord()
@@ -1390,7 +1414,7 @@ local function RefreshCap(v)
     row:Show()
   end
   v.body:SetHeight(math.max(10, sched.n * 18))
-  UI.FitScroll(_G.ErPattoCapScroll, sched.n * 18, 217 - 58)
+  UI.FitScroll(_G.ErPattoCapScroll, sched.n * 18, 266 - 58)
 end
 
 ----------------------------------------------------------------------
@@ -2088,7 +2112,8 @@ local function Build()
     local info = ns.Extras and ns.Extras.INFO
     if not info then return end
     -- a page with tabs of its own (the Botteghino) has one text per tab
-    local sub = current == "botteghino" and ns.Botteghino and ns.Botteghino.Page and ns.Botteghino.Page()
+    local sub = (current == "botteghino" and ns.Botteghino and ns.Botteghino.Page and ns.Botteghino.Page())
+      or (current == "cap" and UI.CapPage())
     local lines = (sub and info[current .. ":" .. sub]) or info[current]
     if lines then Tip(self, lines) end
   end)
