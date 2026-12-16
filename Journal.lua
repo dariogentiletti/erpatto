@@ -112,50 +112,9 @@ local function InMyGroup(guid)
   return false
 end
 
--- the enemy players my group kills: by race and by class (mine: the killing blow is mine; all: my group's), and
--- the ones killed the most, by name (the 40 most). Cost: one lookup of the player's race and class per kill
-local HORDE = { Orc = true, Scourge = true, Tauren = true, Troll = true, Goblin = true, BloodElf = true }
-local ALLIANCE = { Human = true, Dwarf = true, NightElf = true, Gnome = true, Draenei = true, Worgen = true }
-function J.OnPlayerKill(attacker, target)
-  if not (GetPlayerInfoByGUID and InMyGroup(attacker)) or InMyGroup(target) then return end
-  local _, cls, _, race, _, name = Safe(GetPlayerInfoByGUID, target)
-  cls, race, name = Plain(cls, "string"), Plain(race, "string"), Plain(name, "string")
-  if not race then return end
-  local mine = Plain(UnitFactionGroup and Safe(UnitFactionGroup, "player"), "string")
-  -- one of my own side: not an enemy (a duel ends with no kill)
-  if (mine == "Horde" and HORDE[race]) or (mine == "Alliance" and ALLIANCE[race]) then return end
-  local j = J.Get()
-  if not j then return end
-  j.pk = j.pk or { r = {}, c = {}, v = {}, since = U.Now() }
-  local pk = j.pk
-  local me = attacker == ns.me
-  local function Bump(t, k)
-    if not k then return end
-    local x = t[k] or { m = 0, a = 0 }
-    x.a = x.a + 1
-    if me then x.m = x.m + 1 end
-    t[k] = x
-  end
-  Bump(pk.r, race)
-  Bump(pk.c, cls)
-  if name then
-    Bump(pk.v, name)
-    local n = 0
-    for _ in pairs(pk.v) do n = n + 1 end
-    if n > 40 then
-      local low, lowK
-      for k, x in pairs(pk.v) do if k ~= name and (not low or x.a < low) then low, lowK = x.a, k end end
-      if lowK then pk.v[lowK] = nil end
-    end
-  end
-  pk.last = U.Now()
-end
-
 function J.OnPartyKill(attacker, target)
   attacker, target = Plain(attacker, "string"), Plain(target, "string")
-  if not (attacker and target) then return end
-  if target:find("^Player%-") then J.OnPlayerKill(attacker, target) return end
-  if not NpcOf(target) then return end
+  if not (attacker and target and NpcOf(target)) then return end
   if InMyGroup(attacker) then CountKill(target) end
 end
 
