@@ -6,3 +6,8 @@ ignore:
   - README.md
   - CONTRIBUTING.md
   - CLAUDE.md
+
+# the changelog on CurseForge is this file (not the list of commits)
+manual-changelog:
+  filename: CHANGES.md
+  markup-type: markdown
