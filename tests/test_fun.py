@@ -223,6 +223,22 @@ _k = A.ns.J.Get().counters.kills or 0
 A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Creature-0-1-2-3-99-777')
 A.g.FIRE('PARTY_KILL', 'Player-9-ZZZ', 'Creature-0-1-2-3-99-778')
 check((A.ns.J.Get().counters.kills or 0) == _k + 1, 'PARTY_KILL: my kill counted, a stranger\'s not')
+# enemy players killed: by race and class, mine and my group's; my own side never
+A.lua.execute("""
+PINFO = { ['Player-5-G1'] = { 'Gnome', 'MAGE', 'Pippetto' }, ['Player-5-G2'] = { 'Gnome', 'WARRIOR', 'Bullone' },
+  ['Player-5-H1'] = { 'Human', 'PALADIN', 'Arturo' }, ['Player-5-O1'] = { 'Orc', 'WARRIOR', 'Grunt' } }
+GetPlayerInfoByGUID = function(g) local p = PINFO[g] if p then return 'x', p[2], 'x', p[1], 2, p[3] end end
+UnitFactionGroup = function() return 'Horde', 'Horde' end
+""")
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Player-5-G1')
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Player-5-G1')
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Player-5-H1')
+A.g.FIRE('PARTY_KILL', 'Player-9-ZZZ', 'Player-5-G2')
+A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Player-5-O1')
+pk = A.ns.J.Get().pk
+check(pk is not None and int(pk.r.Gnome.m) == 2 and int(pk.r.Gnome.a) == 2 and int(pk.r.Human.m) == 1, 'enemy players: two gnomes and a human, mine')
+check(pk.r.Orc is None, 'one of my own side: not counted')
+check(int(pk.c.MAGE.m) == 2 and int(pk.v.Pippetto.a) == 2, 'by class and by name too')
 A.lua.eval("function() C_EventUtils = nil end")()
 
 # ---- famous kills, travel, hearthstone
