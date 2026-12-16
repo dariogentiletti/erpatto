@@ -140,6 +140,21 @@ S.Epic = Epic
 ----------------------------------------------------------------------
 -- my book: what I paid in and got back
 ----------------------------------------------------------------------
+-- What was already announced matters only in this session: the first pass after the login learns again, quietly,
+-- what is already there. Only the pegni shown ("y:") must never come back. Kept from session to session it only
+-- grew: in test mode (the fake friends die all the time) a quarter of a million keys in a few days, more than the
+-- game can read back from the saved file (a Lua file with too many different values): the whole addon's saved data
+-- was lost on the next login. So it starts again at each login, and a session that piles up too many starts over.
+S.TOLD_MAX = 5000
+local toldClean = {}
+function S.TrimTold(s, key, force)
+  if toldClean[key] and not force then return end
+  toldClean[key] = true
+  for k in pairs(s.told) do
+    if type(k) ~= "string" or k:sub(1, 2) ~= "y:" then s.told[k] = nil end
+  end
+  s.toldN = 0
+end
 local function Store()
   if not (ns.db and ns.state) then return nil end
   ns.db.sfide = type(ns.db.sfide) == "table" and ns.db.sfide or {}
@@ -150,6 +165,7 @@ local function Store()
   s.res = s.res or {}     -- id -> the result, once known
   s.book = s.book or {}   -- id -> { s = paid, got = back }
   s.told = s.told or {}   -- what we already announced
+  S.TrimTold(s, key)
   s.asked = s.asked or {} -- sfide already shown in a dialog
   s.bets = s.bets or {}   -- my bets on duels
   return s
@@ -1274,6 +1290,7 @@ end
 local function Tell(st, key, fn)
   if st.told[key] then return end
   st.told[key] = true
+  st.toldN = (st.toldN or 0) + 1
   fn()
 end
 local function Name(all, guid) return Short(all[guid]) end
@@ -1369,6 +1386,11 @@ local quiet = true -- the first pass after login only learns what is already the
 function S.Update()
   local st = Store()
   if not st or not P.HasSettings(ns.state) then return end
+  -- too many announced in one session: start over, and this pass only learns again what's there
+  if (st.toldN or 0) > S.TOLD_MAX then
+    S.TrimTold(st, ns.Tombola and ns.Tombola.BookKey and ns.Tombola.BookKey() or ns.state.code, true)
+    quiet = true
+  end
   Rebuild()
   local all = Members()
   local News = ns.News

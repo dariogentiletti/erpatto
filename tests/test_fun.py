@@ -1950,6 +1950,17 @@ SZ.CB_SINCE = 0
 check(SZ.Active('cb') is None, 'one of 100 after it: not good')
 A.ns.state.members['Player-1-CCC'].sz = None
 
+# what was announced is kept for the session only (the pegni shown for good): kept for days it grew past what the
+# game can read back from the saved file, and the whole saved data was lost
+S_ = A.ns.Sfide
+st_ = S_.Store()
+for i in range(6001): st_.told['rip:FAKE-1:%d' % i] = True
+st_.told['y:ABC:1797000000:3'] = True
+st_.toldN = 6001
+S_.Update()
+nt = len(list(st_.told.keys()))
+check(nt < 500 and st_.told['y:ABC:1797000000:3'] == True, 'too many announced in a session: starts over, the pegni shown stay (%d left)' % nt)
+
 # the game's own numbers into the record (whole: the game keeps them from the creation of the character)
 F = A.ns.Fun
 check(F.Money('203|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 2|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 30|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t') == 2030230,
