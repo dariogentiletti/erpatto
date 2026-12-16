@@ -175,6 +175,26 @@ end
 -- hw honorable kills out in the world ("pe' strada"), hb honorable kills in battlegrounds and arenas (hk: all of them),
 -- gv copper given to the others of the patto (Tracker: generosity; it goes down when they give back), db copper
 -- got from them (debts; it goes down when given back), qt quests turned in together with a friend next to me
+-- the game's own numbers, kept from the character's creation (so whole even when read today): code -> the
+-- statistic's English name ("$" in front: money, kept in copper). Fun.lua reads them at the login and at each ding;
+-- "mx" is the pieces of map discovered (Kalimdor and the Eastern Kingdoms)
+P.GS = { lol = "Total times LOL'd", wv = "Total waves", hg = "Number of hugs", ch = "Total cheers", fp = "Total facepalms",
+  vn = "Total times playing world's smallest violin", dt = "Total deaths", dp = "Total deaths from other players",
+  df = "Deaths from falling", dd = "Deaths from drowning", dl = "Deaths from fire and lava",
+  dn = "Total deaths in 5-player dungeons", dr = "Total deaths in 10-player raids", dw = "Deaths in Warsong Gulch",
+  kc = "Creatures killed", kr = "Critters killed", kb = "Total Killing Blows", hk = "Total Honorable Kills",
+  wk = "World Honorable Kills", bp = "Battlegrounds played", bw = "Battlegrounds won", fc = "Warsong Gulch flags captured",
+  fr = "Warsong Gulch flags returned", uw = "Duels won", ul = "Duels lost", fe = "Food eaten", bd = "Beverages consumed",
+  hp = "Health potions consumed", mp = "Mana potions consumed", hs = "Healthstones used", bu = "Bandages used",
+  el = "Elixirs consumed", fl = "Flight paths taken", ht = "Number of times hearthed", pt = "Mage Portals taken",
+  sa = "Summons accepted", ca = "Times camped", ap = "Auction purchases", as = "Auctions posted",
+  mg = "$Most gold ever owned", ga = "$Total gold acquired", gp = "$Gold spent on postage", gt = "$Gold spent on travel",
+  qc = "Quests completed", qa = "Quests abandoned", rp = "Resurrected by priests", rs = "Spirit returned to body by shamans",
+  rd = "Revived by druids", rb = "Rebirthed by druids", rl = "Redeemed by paladins", ss = "Resurrected by soulstones",
+  de = "Total 5-player dungeons entered", re = "Total 10-player raids entered", mo = "Mounts owned",
+  ex = "Most Horde factions at Exalted", ep = "Epic items looted", fs = "Fishing skill", ck = "Cooking skill",
+  fa = "First Aid skill" }
+
 local STAT_KEYS = { "q", "dg", "dw", "dl", "bw", "bl", "ding", "g", "dt", "pt", "rk", "hk", "hn",
   "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt", "dv", "qp", "cu" }
 local STAT_MAX = { g = 1e11, ga = 1e11, pt = 1e8, hn = 1e8, tr = 1e9, gp = 1e8, gv = 1e11, db = 1e11 }
@@ -382,6 +402,16 @@ function P.CleanMember(r)
     return { n = n, x = math.floor(Num(x.x, 0, 1e5) or 0), l = l and math.floor(l) or nil, a = a and math.floor(a) or nil, at = math.floor(at) }
   end)
   if #c.sc == 0 then c.sc = nil end
+  -- the game's own numbers (P.GS, and the pieces of map)
+  if type(r.gs) == "table" then
+    c.gs = {}
+    for k in pairs(P.GS) do
+      local v = r.gs[k]
+      if type(v) == "number" and v >= 0 and v <= 1e12 then c.gs[k] = math.floor(v) end
+    end
+    if type(r.gs.mx) == "number" and r.gs.mx >= 0 and r.gs.mx <= 1e5 then c.gs.mx = math.floor(r.gs.mx) end
+    if not next(c.gs) then c.gs = nil end
+  end
   -- the Stormwind guard seen (level, elite) and the raid's XP penalty measured (what one keeps, per thousand)
   if type(r.gd) == "table" and Num(r.gd.l, 1, 100) and Num(r.gd.at, 0, 4e9) then
     c.gd = { l = math.floor(Num(r.gd.l, 1, 100)), e = Num(r.gd.e, 0, 1) == 1 and 1 or 0, at = math.floor(Num(r.gd.at, 0, 4e9)) }

@@ -1946,6 +1946,24 @@ SZ.CB_SINCE = 0
 check(SZ.Active('cb') is None, 'one of 100 after it: not good')
 A.ns.state.members['Player-1-CCC'].sz = None
 
+# the game's own numbers into the record (whole: the game keeps them from the creation of the character)
+F = A.ns.Fun
+check(F.Money('203|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 2|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 30|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t') == 2030230,
+      'a money statistic back to copper: 203g 2s 30c')
+A.lua.execute('''
+C_Map.GetMapChildrenInfo = function(id) if id == 1414 then return { { mapID = 1 }, { mapID = 2 } } end return { { mapID = 3 } } end
+C_MapExplorationInfo = { GetExploredMapTextures = function(id) if id == 1 then return { {}, {}, {} } elseif id == 3 then return { {} } end return {} end }
+''')
+g = A.lua.table_from({"Total times LOL'd": 1462, 'Number of hugs': 1, 'Total deaths': 442})
+raw = A.lua.table_from({'Most gold ever owned': '372|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t'})
+gs = F.Lifetime(g, raw)
+check(int(gs.lol) == 1462 and int(gs.hg) == 1 and int(gs.dt) == 442 and int(gs.mg) == 3720000 and int(gs.mx) == 4,
+      'the lifetime numbers: /lol, hugs, deaths, the most gold (in copper), 4 pieces of map')
+P = A.ns.P
+cl = P.CleanMember(A.lua.table_from({'guid': 'Player-1-ZZZ', 'name': 'X', 'up': 5,
+    'gs': A.lua.table_from({'lol': 1462, 'zz': 5, 'dt': -3, 'mx': 4})}))
+check(int(cl.gs.lol) == 1462 and cl.gs.zz is None and cl.gs.dt is None and int(cl.gs.mx) == 4, 'the cleaner keeps the known ones only')
+
 bad = [e for c in clients for e in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:4]))
 unk = dict(A.g.UNKNOWN)

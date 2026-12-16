@@ -334,7 +334,7 @@ function F.ReadGameStats()
   if not (GetStatisticsCategoryList and GetCategoryNumAchievements and GetAchievementInfo and GetStatistic) then return nil end
   local cats = { Safe(GetStatisticsCategoryList) }
   if type(cats[1]) == "table" then cats = cats[1] end
-  local out, n = {}, 0
+  local out, n, raw = {}, 0, {}
   for _, cat in ipairs(cats) do
     local num = Plain(Safe(GetCategoryNumAchievements, cat), "number") or 0
     for i = 1, num do
@@ -345,12 +345,52 @@ function F.ReadGameStats()
         local v = Plain(Safe(GetStatistic, id), "string")
         local num2 = v and tonumber((v:gsub("[^%d]", "")))
         if num2 then out[name] = num2 n = n + 1 end
+        if v then raw[name] = v end
       end
     end
   end
   local j = Journal()
   if j then j.gstats = out j.gstatsAt = U.Now() end
-  return out, n
+  return out, n, raw
+end
+
+-- a money statistic, written with the coins' icons: back to copper
+function F.Money(s)
+  if type(s) ~= "string" then return nil end
+  local function coin(k) local x = s:match("([%d,%.]+)%s*|TInterface\\MoneyFrame\\UI%-" .. k .. "Icon") return x and tonumber((x:gsub("[,%.]", ""))) or 0 end
+  local g, sv, cp = coin("Gold"), coin("Silver"), coin("Copper")
+  if g + sv + cp == 0 then return tonumber((s:gsub("[^%d]", ""))) end
+  return g * 10000 + sv * 100 + cp
+end
+
+-- the pieces of map discovered, Kalimdor and the Eastern Kingdoms (the zones the game lists under them)
+function F.MapPieces()
+  local E = C_MapExplorationInfo
+  if not (E and E.GetExploredMapTextures and C_Map and C_Map.GetMapChildrenInfo) then return nil end
+  local n = 0
+  for _, cont in ipairs({ 1414, 1415 }) do
+    local kids = Safe(C_Map.GetMapChildrenInfo, cont, 3, false)
+    for _, z in ipairs(type(kids) == "table" and kids or {}) do
+      local id = type(z) == "table" and Plain(z.mapID, "number")
+      local t = id and Safe(E.GetExploredMapTextures, id)
+      if type(t) == "table" then n = n + #t end
+    end
+  end
+  return n
+end
+
+-- the game's own numbers for the record (P.GS): from the creation of the character, so whole even read today
+function F.Lifetime(g, raw)
+  local out = {}
+  for code, name in pairs(P.GS) do
+    local money = name:sub(1, 1) == "$"
+    local nm = money and name:sub(2) or name
+    local v
+    if money then v = F.Money(raw and raw[nm]) else v = g[nm] end
+    if v then out[code] = v end
+  end
+  out.mx = F.MapPieces()
+  return out
 end
 
 -- only for a character of the patto's range (a level 80 test character would bring years of history)
@@ -360,9 +400,18 @@ function F.RaiseFromGame()
   if lv > 60 then return end
   local st = ns.MyStatus and ns.MyStatus()
   if st and not st.started then return end
-  local g = F.ReadGameStats()
+  local g, _, raw = F.ReadGameStats()
   if not g then return end
   local rec = Rec()
+  -- the game's own numbers into the record, when they changed (read at the login and at each ding)
+  local gs = F.Lifetime(g, raw)
+  local same = type(rec.gs) == "table"
+  if same then
+    for k, v in pairs(gs) do if rec.gs[k] ~= v then same = false break end end
+    for k in pairs(rec.gs) do if gs[k] == nil then same = false break end end
+  end
+  local gsChanged = not same and next(gs) ~= nil
+  if gsChanged then rec.gs = gs end
   rec.stats = rec.stats or { t = {}, w = {} }
   local t = rec.stats.t
   local changed = false
@@ -375,7 +424,7 @@ function F.RaiseFromGame()
   local silly = 0
   for _, name in ipairs(SILLY_GAME) do silly = silly + (g[name] or 0) end
   if silly > 0 then raise("em", silly) end
-  if changed then
+  if changed or gsChanged then
     rec.up = U.Now()
     ns.Fire("SelfChanged", ns.state, "fun")
   end
