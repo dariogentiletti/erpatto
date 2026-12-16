@@ -169,13 +169,16 @@ fin = str(f.fin.GetText(f.fin))
 check('prima guardia' in fin and 'stimato' in fin, 'the finale: the first guard, estimated (%s)' % fin)
 # the default: a 55 elite (510 at 59) split among 6 at least, half kept: 42
 check(BR.Share(None) == 42, 'a share: 510 / 6 / 2 = 42 (%s)' % BR.Share(None))
-check('500' in str(f.l1.GetText(f.l1)), 'my line: 500 XP to 60 (%s)' % f.l1.GetText(f.l1))
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and '209.758' in steps[1] and '209.799' in steps[1], 'er piano: 59 done, then stop the bar between 209.758 and 209.799 (%s)' % steps[:2])
+check(any("Pe' Stormwind" in x for x in steps) and any('Er giorno' in x for x in steps), 'the way and the day in the plan')
 rows = [r for r in f.rows.values() if r.IsShown(r)]
 check(len(rows) == 2, 'one row each')
 txt = str(rows[0].cells[1].GetText(rows[0].cells[1]))
 check('Dario' in txt, 'the nearest to 60 first (%s)' % txt)
-way = [str(b.text.GetText(b.text)) for b in f.way.values()]
-check(any('Deadwind' in w and '2' in w for w in way), 'my way: two areas in Deadwind Pass (%s)' % way)
+way = [(str(b.text.GetText(b.text)), str(b.sub.GetText(b.sub))) for b in f.way.values()]
+check('la mejo' in way[0][0] and 'gnente da scoprì' in way[0][1], 'the ways: the summon, nothing to discover, the best (%s)' % (way[0],))
+check('Stonard' in way[2][0] and '+376' in way[2][1], 'by Stonard: Sleeping Gorge never discovered, +376 (%s)' % (way[2],))
 disc = [str(b.text.GetText(b.text)) for b in f.disc.values()]
 check('Thunder Falls' in disc[0], 'the discoveries, newest first (%s)' % disc[0])
 
@@ -183,13 +186,28 @@ check('Thunder Falls' in disc[0], 'the discoveries, newest first (%s)' % disc[0]
 BR.TEST_FIN = lua.table_from({'a': 2561, 't': 'The Vice'})
 A.ns.UI.Refresh()
 check('600' in str(f.fin.GetText(f.fin)), 'the finale and what it gives (%s)' % f.fin.GetText(f.fin))
-check('Pronto' in str(f.l2.GetText(f.l2)), 'missing 500, the finale gives 600: ready (%s)' % f.l2.GetText(f.l2))
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+check('Ce sei' in steps[1], 'missing 500, the finale gives 600: there already (%s)' % steps[1])
 A.g.P_XP = 208000
 A.ns.T.RefreshSelf('xp')
 A.ns.UI.Refresh()
-l2, l3 = str(f.l2.GetText(f.l2)), str(f.l3.GetText(f.l3))
-check('1.200' in l2 or '1.200' in str(f.l1.GetText(f.l1)), 'missing 1.800: do 1.200 more (%s)' % l2)
-check('mob de livello 58' in l3 and 'Più o meno 4 ' in l3, 'and how: about 4 level 58 mobs (%s)' % l3)
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+check("Mo'" in steps[2] and '1.200' in steps[2] and 'mob de livello 58' in steps[2], 'missing 1.800: now do 1.200 more, about 4 level 58 mobs (%s)' % steps[2])
+# the quests in the plan: at 58 what they give towards the 59; at 59 the ones that would ding (with the game's XP)
+qs = lua.table_from([lua.table_from({'t': 'Tutti in cucina', 'xp': 9000}), lua.table_from({'t': 'Er gatto', 'xp': 300})])
+pl = BR.Plan(rec(lv=58, xp=190000, xpm=202300), BR.TEST_FIN, qs)
+check('12.300' in str(pl[1].t) and '9.300' in str(pl[1].t), 'at 58: 12.300 to the 59, the quests give 9.300 (%s)' % pl[1].t)
+pl = BR.Plan(rec(lv=59, xp=201000, xpm=209800), BR.TEST_FIN, qs)
+txt = ' | '.join(str(x.t) for x in pl.values())
+check("Nun consegnà: Tutti in cucina" in txt and 'Er gatto' not in txt.split('Nun consegnà')[1].split('|')[0], 'at 59: keep the quest that would ding (%s)' % txt)
+A.lua.execute('''
+QLOG = { { "Er gatto", 58, nil, false, false, 0, nil, 77 }, { "Zona", 0, nil, true }, { "Tutti in cucina", 59, nil, false, false, 1, nil, 78 } }
+GetNumQuestLogEntries = function() return #QLOG end
+GetQuestLogTitle = function(i) local q = QLOG[i] return q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8] end
+GetQuestLogRewardXP = function(id) return id == 78 and 9000 or 300 end
+''')
+mq = BR.MyQuests()
+check(len(list(mq.values())) == 2 and str(mq[1].t) == 'Tutti in cucina' and int(mq[1].xp) == 9000 and mq[1].done, 'my quest log: two quests, the biggest first, with the game\'s XP')
 BR.TEST_FIN = None
 
 # --- the guard seen, the raid's penalty measured: the estimate becomes the real thing, for the patto too

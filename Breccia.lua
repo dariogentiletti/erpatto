@@ -534,6 +534,144 @@ local function StandText(st, miss, fx)
 end
 BR.StandText = StandText
 
+----------------------------------------------------------------------
+-- the ways to Stormwind for the Horde, and the areas of level 34 or more on each (the ones that can give XP at 59)
+----------------------------------------------------------------------
+BR.ROUTES = {
+  { n = "Evocato da 'n warlock a Elwynn", short = "Evocazione", areas = {} },
+  { n = "Zeppelin pe' Grom'gol, poi Duskwood e Elwynn", short = "Grom'gol", areas = { 117, 123 } },
+  { n = "Volo a Stonard, poi Deadwind Pass e Duskwood", short = "Stonard", areas = { 75, 1780, 2697, 2938 } },
+  { n = "Volo a Flame Crest, poi Redridge", short = "Flame Crest", areas = { 249, 2418 } },
+}
+-- what each way would give rec (the areas he never discovered on it, at 59)
+function BR.RouteXP(rec, route)
+  if not rec or type(rec.bz) ~= "table" then return nil end
+  local open = {}
+  for _, id in ipairs(rec.bz) do open[id] = true end
+  local sum, list = 0, {}
+  for _, id in ipairs(route.areas) do
+    local a = AREA[id]
+    if a and open[id] then
+      local xp = BR.ExploreXP(59, a[3])
+      if xp > 0 then sum = sum + xp list[#list + 1] = { id = id, xp = xp } end
+    end
+  end
+  return sum, list
+end
+
+-- the quests in my log, with the XP they give when the game says it (nil: it doesn't)
+function BR.MyQuests()
+  local out = {}
+  local n
+  if C_QuestLog and C_QuestLog.GetNumQuestLogEntries then n = select(1, pcall(C_QuestLog.GetNumQuestLogEntries)) and C_QuestLog.GetNumQuestLogEntries() end
+  if not n and GetNumQuestLogEntries then n = GetNumQuestLogEntries() end
+  n = U.Plain(n, "number") or 0
+  for i = 1, n do
+    local title, isHeader, id, done
+    if GetQuestLogTitle then
+      local t, _, _, hdr, _, comp, _, qid = GetQuestLogTitle(i)
+      title, isHeader, id, done = t, hdr, qid, comp
+    elseif C_QuestLog and C_QuestLog.GetInfo then
+      local info = C_QuestLog.GetInfo(i)
+      if info then title, isHeader, id = info.title, info.isHeader, info.questID end
+    end
+    title, id = U.Plain(title, "string"), U.Plain(id, "number")
+    if title and not isHeader then
+      local xp
+      local fn = (C_QuestLog and C_QuestLog.GetQuestLogRewardXP) or GetQuestLogRewardXP
+      if fn and id then local ok, x = pcall(fn, id) xp = ok and U.Plain(x, "number") or nil end
+      out[#out + 1] = { t = title, id = id, xp = (xp and xp > 0) and xp or nil, done = (U.Plain(done, "number") or 0) > 0 }
+    end
+  end
+  table.sort(out, function(a, b) return (a.xp or 0) > (b.xp or 0) end)
+  return out
+end
+
+-- the plan, step by step, for rec (mine: with my quest log): { { t = text, tip = lines, done = bool, now = bool } }
+function BR.Plan(rec, fin, quests)
+  local steps = {}
+  local function add(t, tip, done) steps[#steps + 1] = { t = t, tip = tip, done = done } end
+  if not rec or not rec.lv then return steps end
+  local lv = math.floor(rec.lv)
+  local share = BR.Share(fin) or 0
+  local fx = BR.FinaleXP(rec, fin) or share
+  local top = BR.LEVEL[59]
+  local lo, hi = top - fx, top - 1
+  quests = quests or {}
+  local qxp = 0
+  for _, q in ipairs(quests) do qxp = qxp + (q.xp or 0) end
+  -- 1. to 59
+  if lv < 59 then
+    local to59 = (rec.xpm and rec.xp) and (rec.xpm - rec.xp) or BR.LEVEL[lv]
+    for l = lv + 1, 58 do to59 = to59 + BR.LEVEL[l] end
+    local how
+    if qxp > 0 then
+      how = qxp >= to59 and " Le quest che c'hai bastano." or (" Le quest che c'hai ne danno " .. N(qxp) .. ", er resto co' li mob.")
+    end
+    local tip = { "Arriva ar 59", "Te mancano " .. N(to59) .. " XP." }
+    for i, q in ipairs(quests) do if i <= 12 and q.xp then tip[#tip + 1] = q.t .. ": +" .. N(q.xp) end end
+    add("Arriva ar 59: te mancano " .. WHITE .. N(to59) .. "|r XP." .. (how or ""), tip, false)
+  else
+    add("Arriva ar 59.", nil, true)
+  end
+  -- 2. stop at the right point of the bar
+  local ready = lv == 59 and rec.xp and rec.xp >= lo and rec.xp <= hi
+  if lv >= 60 then
+    add("Sei già ar 60.", nil, true)
+    return steps
+  end
+  add("Ar 59 fermate co' la barra tra " .. WHITE .. N(lo) .. "|r e " .. WHITE .. N(hi) .. "|r (su " .. N(top) .. ")." .. (ready and (" " .. GREEN .. "Ce sei: " .. N(rec.xp) .. ".|r") or ""),
+    { "La parte de la guardia", "Quanno casca la prima guardia, a te arivano " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (cor riposo)" or "") .. ".",
+      "Si te ne mancano da 1 a " .. N(fx) .. ", dinghi lì, co' tutti l'antri." }, ready)
+  -- 3. what to do now, at 59 and not there yet
+  if lv == 59 and rec.xp and rec.xp < lo then
+    local miss = top - rec.xp
+    local step = BR.NextStep(miss, fx, rec.rest or 0, rec.bz, fin and fin.k == "guardia" and share or nil)
+    local function Say(x)
+      if x.what.k == "mob" then return "ammazza 'n mob de livello " .. x.what.l .. " (+" .. x.g .. ")" end
+      return "scopri " .. AreaName(x.what.id) .. " (+" .. x.g .. ")"
+    end
+    local fits = {}
+    for _, q in ipairs(quests) do if q.xp and q.xp <= hi - rec.xp then fits[#fits + 1] = q end end
+    if step then
+      local t = "Mo': " .. Say(step.steps[1]) .. (step.steps[2] and (", poi " .. Say(step.steps[2])) or "") .. "."
+      add(t, { "Er prossimo passo", "Dopo, te ne mancano " .. N(step.left) .. ": sei pronto." }, false)
+    elseif fits[1] and fits[1].xp >= (lo - rec.xp) then
+      add("Mo': consegna " .. fits[1].t .. " (+" .. N(fits[1].xp) .. ").", nil, false)
+    else
+      local one = BR.KillXP(59, 58)
+      local need, rest, n = lo - rec.xp, rec.rest or 0, 0
+      while need > 0 and n < 10000 do local g = one + math.min(rest, one) rest = rest - math.min(rest, one) need, n = need - g, n + 1 end
+      add("Mo': fai ancora " .. WHITE .. N(lo - rec.xp) .. "|r XP, più o meno " .. N(n) .. " mob de livello 58 o quarche quest.", nil, false)
+    end
+  elseif lv == 59 and rec.xp and rec.xp > hi then
+    add(RED .. "Troppo vicino: " .. N(top - rec.xp) .. " XP e dinghi. Gnente mob, gnente quest.|r", nil, false)
+  end
+  -- 4. the quests that would ding him early, once at 59
+  if lv == 59 and rec.xp then
+    local bad = {}
+    for _, q in ipairs(quests) do if q.xp and rec.xp + q.xp >= top then bad[#bad + 1] = q.t end end
+    if #bad > 0 then
+      add("Nun consegnà: " .. table.concat(bad, ", ", 1, math.min(3, #bad)) .. (#bad > 3 and "..." or "") .. " (te fanno dingà).", { "Tienile pe' dopo", unpack(bad) }, false)
+    end
+  end
+  -- 5. the way to Stormwind
+  local best, bestXP
+  for _, r in ipairs(BR.ROUTES) do
+    local x = BR.RouteXP(rec, r)
+    if x and (not best or x < bestXP) then best, bestXP = r, x end
+  end
+  if best then
+    add("Pe' Stormwind: " .. best.n .. (bestXP == 0 and (" " .. GREEN .. "(gnente da scoprì)|r") or (" (+" .. N(bestXP) .. " de scoperte)")) .. ".",
+      { "La strada", "Le aree che nun hai mai scoperto te danno XP la prima vorta: su 'sta strada " .. N(bestXP) .. "." }, false)
+  else
+    add("Pe' Stormwind: evocato da 'n warlock a Elwynn, o da Grom'gol pe' Duskwood.", nil, false)
+  end
+  -- 6. the day
+  add("Er giorno: tutti in raid ar cancello, la prima guardia. Gnente sessanta ner raid.", nil, false)
+  return steps
+end
+
 local COLS = { { "Nome", 140 }, { "Liv.", 34, "RIGHT" }, { "Ar 60", 76, "RIGHT" }, { "Riposo", 60, "RIGHT" }, { "Strada", 52, "RIGHT" }, { "", 104 } }
 
 function BR.Build(v)
@@ -542,29 +680,34 @@ function BR.Build(v)
   f:SetSize(744, 424)
   v.breccia = f
 
-  local me = H.Box(f, 744, 116)
+  local me = H.Box(f, 500, 196)
   me:SetPoint("TOPLEFT", 0, 0)
-  f.title = H.Text(me, "GameFontNormal", "La breccia de Stormwind", 400)
+  f.title = H.Text(me, "GameFontNormal", "Er piano tuo", 160)
   f.title:SetPoint("TOPLEFT", 14, -10)
   f.finBtn = CreateFrame("Button", nil, me)
-  f.finBtn:SetSize(330, 16)
+  f.finBtn:SetSize(300, 16)
   f.finBtn:SetPoint("TOPRIGHT", -14, -10)
-  f.fin = H.Text(f.finBtn, "GameFontHighlightSmall", "", 330, "RIGHT")
+  f.fin = H.Text(f.finBtn, "GameFontHighlightSmall", "", 300, "RIGHT")
   f.fin:SetPoint("RIGHT", 0, 0)
   f.finBtn:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
   f.finBtn:SetScript("OnLeave", H.HideTip)
-  f.l1 = H.Text(me, "GameFontHighlight", "", 716)
-  f.l1:SetPoint("TOPLEFT", 14, -32)
-  f.l2 = H.Text(me, "GameFontHighlightSmall", "", 716)
-  f.l2:SetPoint("TOPLEFT", 14, -54)
-  f.l3 = H.Text(me, "GameFontHighlightSmall", "", 716)
-  f.l3:SetPoint("TOPLEFT", 14, -70)
-  f.l4 = H.Text(me, "GameFontHighlightSmall", "", 716)
-  f.l4:SetPoint("TOPLEFT", 14, -86)
+  f.steps = {}
+  for i = 1, 6 do
+    local b = CreateFrame("Button", nil, me)
+    b:SetSize(472, 26)
+    b:SetPoint("TOPLEFT", 14, -30 - (i - 1) * 27)
+    b.num = H.Text(b, "GameFontNormal", i .. ".", 18)
+    b.num:SetPoint("TOPLEFT", 0, -1)
+    b.text = H.Text(b, "GameFontHighlightSmall", "", 450)
+    b.text:SetPoint("TOPLEFT", 20, 0)
+    b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
+    b:SetScript("OnLeave", H.HideTip)
+    f.steps[i] = b
+  end
 
   -- everyone
-  local tb = H.Box(f, 500, 300)
-  tb:SetPoint("TOPLEFT", 0, -124)
+  local tb = H.Box(f, 500, 220)
+  tb:SetPoint("TOPLEFT", 0, -204)
   f.tb = tb
   local t = H.Text(tb, "GameFontNormal", "Er patto")
   t:SetPoint("TOPLEFT", 14, -10)
@@ -585,31 +728,33 @@ function BR.Build(v)
   scroll:SetScrollChild(body)
   f.body, f.rows = body, {}
 
-  -- my way there
-  local wb = H.Box(f, 236, 146)
-  wb:SetPoint("TOPLEFT", 508, -124)
-  local wt = H.Text(wb, "GameFontNormal", "La strada tua")
+  -- the ways to Stormwind, with what each would give me
+  local wb = H.Box(f, 236, 196)
+  wb:SetPoint("TOPLEFT", 508, 0)
+  local wt = H.Text(wb, "GameFontNormal", "Pe' Stormwind", 212)
   wt:SetPoint("TOPLEFT", 12, -10)
   f.way = {}
-  for i = 1, #BR.MAPS do
+  for i = 1, #BR.ROUTES do
     local b = CreateFrame("Button", nil, wb)
-    b:SetSize(212, 18)
-    b:SetPoint("TOPLEFT", 12, -28 - (i - 1) * 20)
+    b:SetSize(212, 36)
+    b:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 40)
     b.text = H.Text(b, "GameFontHighlightSmall", "", 212)
-    b.text:SetPoint("LEFT", 0, 0)
+    b.text:SetPoint("TOPLEFT", 0, 0)
+    b.sub = H.Text(b, "GameFontDisableSmall", "", 212)
+    b.sub:SetPoint("TOPLEFT", 0, -14)
     b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
     b:SetScript("OnLeave", H.HideTip)
     f.way[i] = b
   end
 
   -- what the patto discovered, with what it gave
-  local db = H.Box(f, 236, 146)
-  db:SetPoint("TOPLEFT", 508, -278)
+  local db = H.Box(f, 236, 220)
+  db:SetPoint("TOPLEFT", 508, -204)
   local dt = H.Text(db, "GameFontNormal", "Scoperte")
   f.discTitle = dt
   dt:SetPoint("TOPLEFT", 12, -10)
   f.disc = {}
-  for i = 1, 6 do
+  for i = 1, 9 do
     local b = CreateFrame("Button", nil, db)
     b:SetSize(212, 16)
     b:SetPoint("TOPLEFT", 12, -28 - (i - 1) * 18)
@@ -697,78 +842,50 @@ function BR.Refresh(v)
     f.finBtn.tip = nil
   end
 
-  -- me
-  local st, miss = BR.Stand(rec, myFx)
-  local l1, l2, l3, l4 = "", "", "", ""
-  if not st then
-    l1 = GREY .. "Livello nun ancora noto.|r"
-  elseif st == "sixty" then
-    l1 = "Sei ar 60."
-  elseif st == "low" then
-    local lv = math.floor(rec.lv)
-    local to59 = (rec.xpm and rec.xp) and (rec.xpm - rec.xp) or 0
-    for l = lv + 1, 58 do to59 = to59 + BR.LEVEL[l] end
-    l1 = "Livello " .. lv .. ": te mancano " .. WHITE .. N(to59) .. "|r XP ar 59 (" .. N(miss) .. " ar 60)."
-  else
-    l1 = "Te mancano " .. WHITE .. N(miss) .. "|r XP ar 60."
-    if st == "ready" then
-      l2 = GREEN .. "Pronto pe' la breccia.|r Da mo' nun pijà più de " .. N(miss - 1) .. " XP: gnente mob verdi, gnente quest."
-    elseif st == "far" then
-      l2 = "Pe' esse pronto fai ancora tra " .. WHITE .. N(miss - myFx) .. "|r e " .. N(miss - 1) .. " XP."
-      local step = BR.NextStep(miss, myFx, rec.rest or 0, rec.bz, fin and fin.k == "guardia" and share or nil)
-      local function Say(x)
-        if x.what.k == "mob" then return "'n mob de livello " .. x.what.l .. " (+" .. x.g .. ")" end
-        return "scopri " .. AreaName(x.what.id) .. " (+" .. x.g .. ")"
-      end
-      if step then
-        local a = Say(step.steps[1])
-        local first = a:sub(1, 1) == "'" and ("Ammazza " .. a) or (a:sub(1, 1):upper() .. a:sub(2))
-        if step.steps[2] then
-          local b = Say(step.steps[2])
-          l3 = first .. ", poi " .. (b:sub(1, 1) == "'" and ("ammazza " .. b) or b) .. ": te mancano " .. N(step.left) .. "."
-        else
-          l3 = first .. ": poi te mancano " .. N(step.left) .. "."
-        end
-      else
-        -- too far for one or two: how many level 58 mobs, more or less (with the rest, twice the XP while it lasts)
-        local one = BR.KillXP(59, 58)
-        local need, rest, n = miss - myFx, rec.rest or 0, 0
-        while need > 0 and n < 10000 do
-          local g = one + math.min(rest, one)
-          rest = rest - math.min(rest, one)
-          need, n = need - g, n + 1
-        end
-        l3 = "Più o meno " .. N(n) .. " mob de livello 58 (+" .. one .. (rec.rest and rec.rest > 0 and ", er doppio cor riposo" or "") .. "), poi 'n'occhiata qui."
-      end
-    end
-  end
-  if rec and rec.rest and rec.rest > 0 and (rec.lv or 60) < 60 then
-    l4 = "Riposo: " .. N(rec.rest) .. " XP. Li mob te danno er doppio finché nun finisce (le scoperte no)."
-  end
-  f.l1:SetText(l1) f.l2:SetText(l2) f.l3:SetText(l3) f.l4:SetText(l4)
-
-  -- my way: by zone, what I never discovered and what it gives me
-  local by = BR.OpenByZone(rec)
-  for i, m in ipairs(BR.MAPS) do
-    local b = f.way[i]
-    local l = by and by[m[1]]
-    local txt, tip
-    if not by then
-      txt = GREY .. MapName(m[1]) .. ": ?|r"
-      tip = { MapName(m[1]), "Nun se sa: la mappa der gioco nun ha risposto." }
-    elseif not l then
-      txt = MapName(m[1]) .. ": " .. GREY .. "gnente|r"
-      tip = { MapName(m[1]), "Qui nun c'è gnente da scoprì che te dà XP." }
+  -- me: the plan, step by step (the next one to do in white, the ones done in grey)
+  local steps = BR.Plan(rec, fin, BR.MyQuests())
+  local cur
+  for i, b in ipairs(f.steps) do
+    local x = steps[i]
+    if x then
+      if not x.done and not cur then cur = i end
+      b.text:SetText(x.done and (GREY .. x.t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r") or x.t)
+      b.num:SetTextColor(x.done and 0.6 or 1, x.done and 0.6 or 0.82, x.done and 0.6 or 0)
+      b.tip = x.tip
+      b:Show()
     else
-      local sum = 0
-      tip = { MapName(m[1]) }
-      for _, x in ipairs(l) do
-        sum = sum + x.xp
-        tip[#tip + 1] = AreaName(x.id) .. " (livello " .. AREA[x.id][3] .. "): +" .. x.xp
-      end
-      txt = MapName(m[1]) .. ": " .. GOLD .. #l .. "|r (fino a +" .. N(sum) .. ")"
+      b:Hide()
     end
-    b.text:SetText(txt)
+  end
+  if not rec or not rec.lv then
+    f.steps[1].text:SetText(GREY .. "Livello nun ancora noto.|r")
+    f.steps[1]:Show()
+  end
+
+  -- the ways to Stormwind: what each would give me (areas never discovered on it)
+  local bestI, bestX
+  for i, r in ipairs(BR.ROUTES) do
+    local x = BR.RouteXP(rec, r)
+    if x and (not bestX or x < bestX) then bestI, bestX = i, x end
+  end
+  for i, r in ipairs(BR.ROUTES) do
+    local b = f.way[i]
+    local x, list = BR.RouteXP(rec, r)
+    b.text:SetText((i == bestI and GREEN or WHITE) .. r.short .. "|r" .. (i == bestI and (GREY .. ", la mejo|r") or ""))
+    if not x then
+      b.sub:SetText("nun se sa (addon vecchio)")
+    elseif x == 0 then
+      b.sub:SetText("gnente da scoprì: nessun ding a sorpresa")
+    else
+      b.sub:SetText("+" .. N(x) .. " XP de aree nove")
+    end
+    local tip = { r.n }
+    if list and #list > 0 then
+      tip[#tip + 1] = "Aree che nun hai mai scoperto, e quanto te danno ar 59:"
+      for _, z in ipairs(list) do tip[#tip + 1] = AreaName(z.id) .. ": +" .. z.xp end
+    elseif x == 0 then
+      tip[#tip + 1] = "Su 'sta strada nun c'è gnente che te dà XP."
+    end
     b.tip = tip
   end
 
@@ -799,7 +916,7 @@ function BR.Refresh(v)
     r:Show()
   end
   f.body:SetHeight(math.max(10, #list * 18))
-  UI.FitScroll(_G.ErPattoBrecciaScroll, #list * 18, 300 - 54)
+  UI.FitScroll(_G.ErPattoBrecciaScroll, #list * 18, 220 - 54)
 
   -- er sacco, once the guards start falling: who killed the most of them
   local sack = {}
