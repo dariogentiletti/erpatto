@@ -797,16 +797,18 @@ local pendingTitle
 function T.OnQuestComplete()
   pendingTitle = GetTitleText and U.Plain(GetTitleText(), "string") or nil
   local cap = T.MyCap()
-  if not cap then return end
   local lv = U.Plain(UnitLevel("player"), "number")
   local xp, xpm = U.Plain(UnitXP("player"), "number"), U.Plain(UnitXPMax("player"), "number")
   local reward = GetRewardXP and U.Plain(GetRewardXP(), "number")
   if not (lv and xp and xpm and reward) then return end
   local text
-  if lv > cap then
+  if cap and lv > cap then
     text = "Stai già sopra er cap (" .. cap .. "). Questa quest te dà altri " .. U.Thousands(reward) .. " XP."
-  elseif lv == cap and xp + reward >= xpm then
+  elseif cap and lv == cap and xp + reward >= xpm then
     text = "Se consegni 'sta quest fai ding ar " .. (lv + 1) .. ", sopra er cap " .. cap .. "! Tienila pe' la settimana dopo."
+  elseif lv == 59 and reward > 0 and xp + reward >= xpm and ns.Breccia then
+    -- the 60 is for la breccia de Stormwind, all together
+    text = "Se consegni 'sta quest fai ding ar 60 prima de la breccia de Stormwind! Tienila."
   end
   if text then
     Alert(text, nil, true)

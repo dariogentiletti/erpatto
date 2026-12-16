@@ -382,6 +382,13 @@ function P.CleanMember(r)
     return { n = n, x = math.floor(Num(x.x, 0, 1e5) or 0), l = l and math.floor(l) or nil, a = a and math.floor(a) or nil, at = math.floor(at) }
   end)
   if #c.sc == 0 then c.sc = nil end
+  -- the Stormwind guard seen (level, elite) and the raid's XP penalty measured (what one keeps, per thousand)
+  if type(r.gd) == "table" and Num(r.gd.l, 1, 100) and Num(r.gd.at, 0, 4e9) then
+    c.gd = { l = math.floor(Num(r.gd.l, 1, 100)), e = Num(r.gd.e, 0, 1) == 1 and 1 or 0, at = math.floor(Num(r.gd.at, 0, 4e9)) }
+  end
+  if type(r.rp) == "table" and Num(r.rp.f, 1, 1000) and Num(r.rp.at, 0, 4e9) then
+    c.rp = { f = math.floor(Num(r.rp.f, 1, 1000)), n = Num(r.rp.n, 1, 40) and math.floor(Num(r.rp.n, 1, 40)) or nil, at = math.floor(Num(r.rp.at, 0, 4e9)) }
+  end
   -- the gufate on him he lived through, said at the end of the five minutes
   c.gz = List(r.gz, 4, function(x)
     if not (Str(x.id, 40) and Num(x.at, 0, 4e9)) then return nil end

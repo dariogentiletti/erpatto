@@ -101,6 +101,11 @@ s = BR.NextStep(900, 600, 0, None)
 check(s is not None and s.what.k == 'mob' and 300 <= s.g <= 899 and s.what.l <= 60, 'missing 900, finale 600: a kill gets there (%s, +%s)' % (s and s.what.l, s and s.g))
 s = BR.NextStep(1000, 600, 5000, None)
 check(s is not None and s.g == 2 * BR.KillXP(59, s.what.l), 'with rest the kill counts twice')
+# a guard finale: the share doubles with what rest is left after the kills
+s = BR.NextStep(500, 40, 0, None, 20)
+check(s is not None and 1 <= s.left <= 40, 'two kills land it when one does not (%s)' % (s and [(x.what.l, x.g) for x in s.steps.values()]))
+s = BR.NextStep(400, 40, 300, None, 20)
+check(s is not None and 1 <= s.left <= 20 + min(300 - sum(min(300, BR.KillXP(59, x.what.l)) for x in []), 20), 'with rest: lands under what the finale will give')
 s = BR.NextStep(140, 40, 0, lua.table_from([129]))
 check(s is not None and s.what.k == 'mob' and s.what.l in (48, 49) and 1 <= 140 - s.g <= 40, 'missing 140, finale 40: a level 48 or 49 mob (%s)' % (s and s.g))
 s = BR.NextStep(60, 40, 0, lua.table_from([129]))
@@ -160,7 +165,10 @@ A.ns.UI.ShowCap('breccia')
 v = A.ns.UI._views.cap
 f = v.breccia
 check(f is not None and f.IsShown(f) and not v.cal.IsShown(v.cal), 'Cap, La breccia: the page shows, the calendar hides')
-check('nun l\'ha ancora scerto' in str(f.fin.GetText(f.fin)), 'no finale yet: said so')
+fin = str(f.fin.GetText(f.fin))
+check('prima guardia' in fin and 'stimato' in fin, 'the finale: the first guard, estimated (%s)' % fin)
+# the default: a 55 elite (510 at 59) split among 6 at least, half kept: 42
+check(BR.Share(None) == 42, 'a share: 510 / 6 / 2 = 42 (%s)' % BR.Share(None))
 check('500' in str(f.l1.GetText(f.l1)), 'my line: 500 XP to 60 (%s)' % f.l1.GetText(f.l1))
 rows = [r for r in f.rows.values() if r.IsShown(r)]
 check(len(rows) == 2, 'one row each')
@@ -183,6 +191,48 @@ l2, l3 = str(f.l2.GetText(f.l2)), str(f.l3.GetText(f.l3))
 check('1.200' in l2 or '1.200' in str(f.l1.GetText(f.l1)), 'missing 1.800: do 1.200 more (%s)' % l2)
 check('mob de livello 58' in l3 and 'Più o meno 4 ' in l3, 'and how: about 4 level 58 mobs (%s)' % l3)
 BR.TEST_FIN = None
+
+# --- the guard seen, the raid's penalty measured: the estimate becomes the real thing, for the patto too
+A.lua.execute('''
+UNITS.target = { guid = "Creature-0-4372-0-12-68-0000AB12CD", level = 58, class = "elite" }
+''')
+A.g.FIRE('PLAYER_TARGET_CHANGED')
+gd = A.ns.MyRecord().gd
+check(gd is not None and int(gd.l) == 58 and int(gd.e) == 1, 'a Stormwind City Guard on my target: level 58, elite')
+A.lua.execute('UNITS.target = { guid = "Creature-0-4372-0-12-69-0000AB12CD", level = 30, class = "normal" }')
+A.g.FIRE('PLAYER_TARGET_CHANGED')
+check(int(A.ns.MyRecord().gd.l) == 58, 'another creature: nothing')
+A.lua.execute('IsInRaid = function() return true end GetNumGroupMembers = function() return 10 end')
+A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Blackrock Soldier dies, you gain 20 experience. (+10 exp Rested bonus, -30 raid penalty)')
+rp = A.ns.MyRecord().rp
+check(rp is not None and int(rp.f) == 250 and int(rp.n) == 10, 'a kill in raid: keeps a quarter (10 of 40), in 10')
+A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Blackrock Soldier dies, you gain 340 experience.')
+check(int(A.ns.MyRecord().rp.f) == 250, 'a kill out of raid: nothing')
+fin = BR.Finale()
+check(int(fin.l) == 58 and fin.e and abs(float(fin.f) - 0.25) < 1e-9 and int(fin.n) == 10 and fin.live, 'the finale: 58 elite, a quarter, the raid of 10')
+check(BR.Share(fin) == (2 * BR.KillXP(59, 58)) * 25 // 1000, 'the share: 636 / 10 / 4 = 15 (%s)' % BR.Share(fin))
+A.ns.UI.Refresh()
+check('stimato' not in str(f.fin.GetText(f.fin)), 'measured: no "estimated" any more')
+tip = [str(x) for x in f.finBtn.tip.values()]
+check(any('58' in x for x in tip) and any('25%' in x for x in tip), 'the tooltip says the guard and the penalty (%s)' % tip)
+secs(70)
+fb = B.ns.Breccia.Finale()
+check(int(fb.l) == 58 and abs(float(fb.f) - 0.25) < 1e-9, 'my friend takes the guard and the penalty from me')
+A.lua.execute('IsInRaid = function() return false end')
+
+# --- a quest that would ding 60 before the breccia: the warning
+A.ns.db.opts.questWarn = True
+A.g.P_LEVEL, A.g.P_XP, A.g.P_XPMAX = 59, 209000, 209800
+A.lua.execute('GetRewardXP = function() return 900 end')
+A.ns.T.MyCap = lambda: None   # the calendar is over: no cap
+said = []
+A.ns.On('QuestWarning', lambda t: said.append(t))
+A.g.FIRE('QUEST_COMPLETE')
+check(said and said[-1] and 'breccia' in str(said[-1]), 'a quest that dings 60: warned (%s)' % (said and said[-1]))
+A.lua.execute('GetRewardXP = function() return 500 end')
+A.g.FIRE('QUEST_COMPLETE')
+check(said and said[-1] is None, 'a quest that does not: no warning')
+
 A.ns.UI.ShowCap('cal')
 check(v.cal.IsShown(v.cal) and not f.IsShown(f), 'back to the calendar')
 

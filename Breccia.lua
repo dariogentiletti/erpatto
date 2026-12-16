@@ -1,12 +1,16 @@
--- Er Patto: la breccia (Cap, "La breccia"): the patto dings 60 all together at the end, going into Stormwind.
---   - how much XP each one still lacks to 60, his rest, and where he stands against the finale (what it gives)
+-- Er Patto: la breccia (Cap, "La breccia"): the patto dings 60 all together at the end, going into Stormwind. Er
+-- finale: the first Stormwind City Guard the raid kills at the gate; its XP is split among the raid, so each one
+-- comes with less than his share still missing to 60, and dings when the guard falls.
+--   - how much XP each one still lacks to 60, his rest, where he stands against the finale, and what to kill next
+--   - the guard's level (anyone who targets one, or the game's data: 55, elite) and the raid's XP penalty (read in
+--     the chat line of a kill in raid: "(-N raid penalty)"; a half until someone measures it)
 --   - the high areas near Stormwind he never discovered: at 59 an area of level 35 or more gives XP the first time
---     (below 35 nothing), so the way there can make him ding early
+--     (below 35 nothing; Stormwind City is level 10), so the way there can make him ding early
 --   - the discoveries of the patto, with the XP the game gave: Forever's real numbers
--- The XP is the classic one (the curve is the same on Forever): an area gives the base XP of its level, less 5% for
--- each level past 5 under yours; Stormwind City is level 10, so at 59 it gives nothing.
+-- The XP is the classic one (the curve is the same on Forever).
 -- Cost: a scan of five zone maps (30 x 20 points each, the game's own map lookup) at the login, after a discovery
--- and when the page opens, at most once in 30 seconds; a match on the system lines; the page is drawn only when shown.
+-- and when the page opens, at most once in 30 seconds; a match on the system lines and the XP lines; a check of the
+-- creature id on a new target or mouseover; the page is drawn only when shown.
 local ADDON, ns = ...
 local U, UI = ns.U, ns.UI
 local H = UI.H
@@ -110,23 +114,76 @@ function BR.ToSixty(rec)
 end
 
 ----------------------------------------------------------------------
--- the finale: what the patto does all together to ding (Er capo chooses it). nil: not chosen yet
+-- the finale: the first guard of Stormwind, killed by the raid at the gate
 ----------------------------------------------------------------------
-function BR.Finale()
-  if BR.TEST_FIN then return BR.TEST_FIN end
-  return nil
+-- Stormwind City Guard, Stormwind City Patroller (creature ids); the level and elite from the game's data until
+-- somebody of the patto sees one
+BR.GUARD_IDS = { [68] = true, [1976] = true }
+BR.GUARD = { l = 55, e = true }
+-- the raid's XP penalty: what a member keeps of his share. A guess until a kill in raid shows it
+BR.RAID_F = 0.5
+BR.PARTY_RATE = { 1, 1, 1.166, 1.3, 1.4 }
+
+-- the newest of a field among my record, my own note and the patto's records
+local function Newest(field, mine)
+  local best = mine
+  if ns.state then
+    for _, r in pairs(ns.state.members) do
+      local x = r[field]
+      if type(x) == "table" and x.at and (not best or x.at > (best.at or 0)) then best = x end
+    end
+  end
+  return best
 end
 
--- what the finale gives to rec (nil: no finale or unknown)
-function BR.FinaleXP(rec, fin)
+-- who goes: in a raid, the raid; otherwise the patto's mains at 58 or more (at least 6: it's a raid)
+function BR.RaidSize()
+  if IsInRaid and IsInRaid() and GetNumGroupMembers then
+    local n = U.Plain(GetNumGroupMembers(), "number")
+    if n and n > 0 then return n, true end
+  end
+  local n = 0
+  if ns.state then for _, r in pairs(ns.state.members) do if (r.lv or 0) >= 58 then n = n + 1 end end end
+  return math.max(6, n), false
+end
+
+function BR.Finale()
+  if BR.TEST_FIN then return BR.TEST_FIN end
+  local b = ns.db and ns.db.breccia or {}
+  local gd = Newest("gd", b.guard)
+  local rp = Newest("rp", b.raid)
+  local n, live = BR.RaidSize()
+  return { k = "guardia", l = gd and gd.l or BR.GUARD.l, e = gd and (gd.e == 1 or gd.e == true) or (not gd and BR.GUARD.e),
+    f = rp and rp.f and rp.f / 1000 or BR.RAID_F, n = n, live = live, seenL = gd ~= nil, seenF = rp ~= nil, rpN = rp and rp.n,
+    t = "la prima guardia de Stormwind" }
+end
+
+-- one member's share of the finale (without his rest): the kill split among the raid, less the raid's penalty
+function BR.Share(fin)
   fin = fin or BR.Finale()
-  if not fin or not rec or not rec.lv then return nil end
+  if not fin then return nil end
   if fin.x then return fin.x end
   if fin.a then
     local a = AREA[fin.a] or (fin.a == BR.STORMWIND[1] and { fin.a, 0, BR.STORMWIND[2] })
     return a and BR.ExploreXP(59, a[3]) or nil
   end
+  if fin.k == "guardia" then
+    local xp = BR.KillXP(59, fin.l, fin.e)
+    local n = math.max(1, fin.n or 1)
+    if n <= 5 then return math.floor(xp * BR.PARTY_RATE[n] / n) end
+    return math.floor(xp / n * (fin.f or BR.RAID_F))
+  end
   return nil
+end
+
+-- what the finale gives to rec: his share, twice while his rest lasts (a kill; an area takes no rest)
+function BR.FinaleXP(rec, fin, rest)
+  fin = fin or BR.Finale()
+  if not fin or not rec then return nil end
+  local sh = BR.Share(fin)
+  if not sh then return nil end
+  if fin.k == "guardia" then sh = sh + math.min(rest or rec.rest or 0, sh) end
+  return sh
 end
 
 -- where rec stands: "sixty", "low" (not 59 yet), "far" (more than the finale gives), "ready", "open" (no finale);
@@ -141,27 +198,47 @@ function BR.Stand(rec, fx)
   return "far", miss
 end
 
--- one thing to do next, at 59: a single kill (with my rest) or one of my undiscovered areas that lands the XP
--- between "ready" and the ding; nil when nothing alone does it
-function BR.NextStep(miss, fx, rest, open)
+-- what to do next, at 59: one or two kills (with my rest: a kill takes from it what it doubles) or undiscovered areas
+-- that leave the XP between "ready" and the ding. share: the finale's share without rest (a kill finale: it doubles
+-- with what rest is left; nil: an area or a fixed amount, fx as it is)
+function BR.NextStep(miss, fx, rest, open, share)
   if not miss or not fx or fx <= 0 or miss <= fx then return nil end
-  local lo, hi = miss - fx, miss - 1
-  local best
-  local function Try(g, what)
-    if g < lo or g > hi then return end
-    -- the middle of the window: room both ways
-    local score = math.abs((miss - g) - (fx + 1) / 2)
-    if not best or score < best.score then best = { g = g, what = what, score = score } end
-  end
+  local opts = {}
   -- normal mobs, up to 60 (above: bosses and elites)
-  for ml = Gray(59) + 1, 60 do
-    local base = BR.KillXP(59, ml)
-    Try(base + math.min(rest or 0, base), { k = "mob", l = ml })
-  end
+  for ml = Gray(59) + 1, 60 do opts[#opts + 1] = { k = "mob", l = ml, base = BR.KillXP(59, ml) } end
   for _, id in ipairs(open or {}) do
     local a = AREA[id]
-    if a then Try(BR.ExploreXP(59, a[3]), { k = "area", id = id }) end
+    local g = a and BR.ExploreXP(59, a[3]) or 0
+    if g > 0 then opts[#opts + 1] = { k = "area", id = id, g = g } end
   end
+  local function Apply(o, m, r)
+    if o.k == "mob" then local b = math.min(r, o.base) return o.base + b, m - o.base - b, r - b end
+    return o.g, m - o.g, r
+  end
+  local function Fin(r) return share and (share + math.min(r, share)) or fx end
+  local best
+  local function Consider(steps, m, r, n)
+    local f = Fin(r)
+    if m < 1 or m > f then return end
+    local score = math.abs(m - (f + 1) / 2) + (n - 1) * 1000
+    if not best or score < best.score then best = { steps = steps, left = m, score = score } end
+  end
+  for _, o in ipairs(opts) do
+    local g, m, r = Apply(o, miss, rest or 0)
+    if m >= 1 then
+      Consider({ { what = o, g = g } }, m, r, 1)
+      if m > Fin(r) then
+        for _, o2 in ipairs(opts) do
+          if o2 ~= o then
+            local g2, m2, r2 = Apply(o2, m, r)
+            Consider({ { what = o, g = g }, { what = o2, g = g2 } }, m2, r2, 2)
+          end
+        end
+      end
+    end
+  end
+  if not best then return nil end
+  best.g, best.what = best.steps[1].g, best.steps[1].what
   return best
 end
 
@@ -284,10 +361,66 @@ function BR.OnSystem(msg)
   BR.Scan(true)
 end
 
+-- a note of mine (the guard, the raid's penalty) into my record too, for the patto
+local function Share(field, note)
+  if not (ns.state and not ns.alt and ns.MyRecord and ns.MyRecord()) then return end
+  local rec = ns.MyRecord()
+  local c = {}
+  for k, v in pairs(note) do c[k] = v end
+  rec[field] = c
+  rec.up = U.Now()
+  ns.Fire("SelfChanged", ns.state, "xp")
+end
+
+-- a Stormwind guard on my target or under the mouse: his level and whether he's elite
+local function NpcId(guid)
+  guid = U.Plain(guid, "string")
+  return guid and tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")) or nil
+end
+function BR.SeeUnit(unit)
+  if not UnitGUID then return end
+  local id = NpcId(UnitGUID(unit))
+  if not (id and BR.GUARD_IDS[id]) then return end
+  local lv = U.Plain(UnitLevel and UnitLevel(unit), "number")
+  if not lv or lv < 1 then return end
+  local cls = U.Plain(UnitClassification and UnitClassification(unit), "string")
+  local e = (cls == "elite" or cls == "rareelite" or cls == "worldboss") and 1 or 0
+  ns.db.breccia = ns.db.breccia or {}
+  local old = ns.db.breccia.guard
+  -- the same as known, seen in the last day: nothing new
+  if old and old.l == lv and old.e == e and U.Now() - (old.at or 0) < 86400 then return end
+  ns.db.breccia.guard = { l = lv, e = e, at = U.Now() }
+  Share("gd", ns.db.breccia.guard)
+end
+
+-- a kill in raid: "X dies, you gain N experience. (+R exp Rested bonus, -P raid penalty)": what a member keeps
+function BR.OnXP(msg)
+  msg = U.Plain(msg, "string")
+  if not msg then return end
+  local pen = tonumber(msg:match("%-(%d+) raid penalty"))
+  local gained = tonumber(msg:match("[Gg]ain (%d+) experience"))
+  if not (pen and gained) then return end
+  local bonus = tonumber(msg:match("%+(%d+) exp [^,%)]- bonus")) or 0
+  local base = gained - bonus
+  if base < 0 or base + pen <= 0 then return end
+  local f = math.max(1, math.min(1000, math.floor(base / (base + pen) * 1000 + 0.5)))
+  local n = U.Plain(GetNumGroupMembers and GetNumGroupMembers(), "number")
+  ns.db.breccia = ns.db.breccia or {}
+  local old = ns.db.breccia.raid
+  if old and old.f == f and old.n == n and U.Now() - (old.at or 0) < 3600 then return end
+  ns.db.breccia.raid = { f = f, n = n, at = U.Now() }
+  Share("rp", ns.db.breccia.raid)
+end
+
 local ev = CreateFrame("Frame")
-pcall(ev.RegisterEvent, ev, "CHAT_MSG_SYSTEM")
+for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }) do
+  pcall(ev.RegisterEvent, ev, e)
+end
 ev:SetScript("OnEvent", function(_, e, a)
-  if e == "CHAT_MSG_SYSTEM" then pcall(BR.OnSystem, a) end
+  if e == "CHAT_MSG_SYSTEM" then pcall(BR.OnSystem, a)
+  elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then pcall(BR.OnXP, a)
+  elseif e == "PLAYER_TARGET_CHANGED" then pcall(BR.SeeUnit, "target")
+  elseif e == "UPDATE_MOUSEOVER_UNIT" then pcall(BR.SeeUnit, "mouseover") end
 end)
 ns.On("Login", function()
   if C_Timer and C_Timer.After then C_Timer.After(15, function() pcall(BR.Scan, true) end) end
@@ -351,8 +484,13 @@ function BR.Build(v)
   me:SetPoint("TOPLEFT", 0, 0)
   f.title = H.Text(me, "GameFontNormal", "La breccia de Stormwind", 400)
   f.title:SetPoint("TOPLEFT", 14, -10)
-  f.fin = H.Text(me, "GameFontHighlightSmall", "", 320, "RIGHT")
-  f.fin:SetPoint("TOPRIGHT", -14, -12)
+  f.finBtn = CreateFrame("Button", nil, me)
+  f.finBtn:SetSize(330, 16)
+  f.finBtn:SetPoint("TOPRIGHT", -14, -10)
+  f.fin = H.Text(f.finBtn, "GameFontHighlightSmall", "", 330, "RIGHT")
+  f.fin:SetPoint("RIGHT", 0, 0)
+  f.finBtn:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
+  f.finBtn:SetScript("OnLeave", H.HideTip)
   f.l1 = H.Text(me, "GameFontHighlight", "", 716)
   f.l1:SetPoint("TOPLEFT", 14, -32)
   f.l2 = H.Text(me, "GameFontHighlightSmall", "", 716)
@@ -479,8 +617,22 @@ function BR.Refresh(v)
   pcall(BR.Scan)
   local fin = BR.Finale()
   local rec = ns.MyRecord and ns.MyRecord()
+  local share = BR.Share(fin)
   local myFx = BR.FinaleXP(rec, fin)
-  f.fin:SetText(fin and (GREY .. "Er finale:|r " .. (fin.t or "") .. (myFx and (" " .. GOLD .. "+" .. N(myFx) .. "|r") or "")) or (GREY .. "Er finale nun l'ha ancora scerto er capo.|r"))
+  local guess = fin and fin.k == "guardia" and not (fin.seenL and fin.seenF)
+  if fin and fin.k == "guardia" then
+    f.fin:SetText(GREY .. "Er finale:|r " .. fin.t .. " " .. GOLD .. "+" .. N(share) .. "|r" .. (guess and (GREY .. " (stimato)|r") or ""))
+    f.finBtn.tip = {
+      "Er finale: " .. fin.t,
+      "Guardia: livello " .. fin.l .. (fin.e and ", élite" or "") .. (fin.seenL and "." or (GREY .. " (dai dati der gioco: nun l'ha ancora vista nessuno).|r")),
+      "Raid: " .. fin.n .. (fin.live and " (er raid de mo')." or (GREY .. " (quelli der patto ar 58 o più).|r")),
+      "Penale der raid: se tiene er " .. math.floor(fin.f * 100 + 0.5) .. "%" .. (fin.seenF and (fin.rpN and (" (misurata in " .. fin.rpN .. ").") or " (misurata).") or (GREY .. " (stimata: 'n mob ammazzato in raid la misura).|r")),
+      "A testa: " .. N(share) .. " XP, er doppio cor riposo.",
+    }
+  else
+    f.fin:SetText(fin and (GREY .. "Er finale:|r " .. (fin.t or "") .. (myFx and (" " .. GOLD .. "+" .. N(myFx) .. "|r") or "")) or "")
+    f.finBtn.tip = nil
+  end
 
   -- me
   local st, miss = BR.Stand(rec, myFx)
@@ -497,16 +649,25 @@ function BR.Refresh(v)
   else
     l1 = "Te mancano " .. WHITE .. N(miss) .. "|r XP ar 60."
     if st == "ready" then
-      l2 = GREEN .. "Pronto pe' er finale.|r Da mo' nun pijà più de " .. N(miss - 1) .. " XP, sennò dinghi prima."
+      l2 = GREEN .. "Pronto pe' la breccia.|r Da mo' nun pijà più de " .. N(miss - 1) .. " XP: gnente mob verdi, gnente quest."
     elseif st == "far" then
-      l2 = "Pe' er finale fai ancora tra " .. WHITE .. N(miss - myFx) .. "|r e " .. N(miss - 1) .. " XP."
-      local step = BR.NextStep(miss, myFx, rec.rest, rec.bz)
-      if step and step.what.k == "mob" then
-        l3 = "Pe' esempio 'n mob de livello " .. step.what.l .. " (+" .. step.g .. "): poi te mancano " .. N(miss - step.g) .. "."
-      elseif step and step.what.k == "area" then
-        l3 = "Pe' esempio scopri " .. AreaName(step.what.id) .. " (+" .. step.g .. "): poi te mancano " .. N(miss - step.g) .. "."
+      l2 = "Pe' esse pronto fai ancora tra " .. WHITE .. N(miss - myFx) .. "|r e " .. N(miss - 1) .. " XP."
+      local step = BR.NextStep(miss, myFx, rec.rest or 0, rec.bz, fin and fin.k == "guardia" and share or nil)
+      local function Say(x)
+        if x.what.k == "mob" then return "'n mob de livello " .. x.what.l .. " (+" .. x.g .. ")" end
+        return "scopri " .. AreaName(x.what.id) .. " (+" .. x.g .. ")"
+      end
+      if step then
+        local a = Say(step.steps[1])
+        local first = a:sub(1, 1) == "'" and ("Ammazza " .. a) or (a:sub(1, 1):upper() .. a:sub(2))
+        if step.steps[2] then
+          local b = Say(step.steps[2])
+          l3 = first .. ", poi " .. (b:sub(1, 1) == "'" and ("ammazza " .. b) or b) .. ": te mancano " .. N(step.left) .. "."
+        else
+          l3 = first .. ": poi te mancano " .. N(step.left) .. "."
+        end
       else
-        -- too far for one: how many level 58 mobs, more or less (with the rest, twice the XP while it lasts)
+        -- too far for one or two: how many level 58 mobs, more or less (with the rest, twice the XP while it lasts)
         local one = BR.KillXP(59, 58)
         local need, rest, n = miss - myFx, rec.rest or 0, 0
         while need > 0 and n < 10000 do
@@ -516,8 +677,6 @@ function BR.Refresh(v)
         end
         l3 = "Più o meno " .. N(n) .. " mob de livello 58 (+" .. one .. (rec.rest and rec.rest > 0 and ", er doppio cor riposo" or "") .. "), poi 'n'occhiata qui."
       end
-    elseif st == "open" and fin == nil then
-      l2 = ""
     end
   end
   if rec and rec.rest and rec.rest > 0 and (rec.lv or 60) < 60 then
