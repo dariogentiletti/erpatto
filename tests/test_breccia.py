@@ -170,8 +170,7 @@ check('prima guardia' in fin and 'stimato' in fin, 'the finale: the first guard,
 # the default: a 55 elite (510 at 59) split among 6 at least, half kept: 42
 check(BR.Share(None) == 42, 'a share: 510 / 6 / 2 = 42 (%s)' % BR.Share(None))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
-bar = [x for x in steps if '209.758' in x and '209.799' in x]
-check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and bar, 'er piano: 59 done, then stop the bar between 209.758 and 209.799 (%s)' % steps[:3])
+check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and any(x.startswith("Mo'") for x in steps), 'er piano: 59 done, then what to do now (%s)' % steps[:4])
 check(any("nun c'hai gnente da scoprì" in x for x in steps) and any("Grom'gol" in x and 'prima guardia' in x for x in steps[-1:]), 'the way: nothing to discover; the day: Grom\'gol, the first guard (%s)' % steps[-1])
 rows = [r for r in f.rows.values() if r.IsShown(r)]
 check(len(rows) == 2, 'one row each')
@@ -193,13 +192,49 @@ BR.TEST_FIN = lua.table_from({'a': 2561, 't': 'The Vice'})
 A.ns.UI.Refresh()
 check('600' in str(f.fin.GetText(f.fin)), 'the finale and what it gives (%s)' % f.fin.GetText(f.fin))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
-check(any('Ce sei' in x for x in steps), 'missing 500, the finale gives 600: there already (%s)' % steps)
+check(any('Pronto.' in x for x in steps), 'missing 500, the finale gives 600: ready (%s)' % steps)
 A.g.P_XP = 208000
 A.ns.T.RefreshSelf('xp')
 A.ns.UI.Refresh()
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
 now = [x for x in steps if x.startswith("Mo'")]
-check(now and '1.200' in now[0] and 'mob de livello 58' in now[0], 'missing 1.800: now do 1.200 more, about 4 level 58 mobs (%s)' % now)
+check(now and 'ammazza' in now[0] and 'Poi fermo' in now[0], 'missing 1.800: the exact count (%s)' % now)
+# the exact count: the kills (and the rest, as long as it lasts) land with 1 to r XP left
+def total(plan, rest):
+    base = sum(int(plan[i].n) * int(plan[i].x) for i in range(1, len(plan) + 1))
+    return base + min(rest, base)
+for miss, rest in ((9797, 0), (5000, 1000), (8000, 300), (3333, 0), (1800, 0)):
+    p_ = BR.Exact(miss, rest, 3)
+    check(p_ is not None and miss - total(p_, rest) == int(p_.r) and 1 <= int(p_.r) <= 3, 'exact from %d (rest %d): %s' % (miss, rest, p_ and [(int(p_[i].n), int(p_[i].l)) for i in range(1, len(p_) + 1)]))
+# alone, a normal mob of a known level: what it really gives at 59 is learned, and the count uses it
+A.lua.execute('GetNumGroupMembers = function() return 0 end IsInRaid = function() return false end local _un = UnitName UnitName = function(u) if UNITS[u] and UNITS[u].name then return UNITS[u].name end return _un(u) end')
+A.g.P_LEVEL = 59
+A.lua.execute('UNITS.target = { guid = "Creature-0-4372-0-12-9999-0000AB12EE", level = 57, class = "normal", name = "Ghoul Ravener" }')
+A.g.FIRE('PLAYER_TARGET_CHANGED')
+A.lua.execute('UNITS.target = nil')
+A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Ghoul Ravener dies, you gain 301 experience.')
+check(int(A.ns.db.breccia.kxp[59][57]) == 301 and int(BR.Kill59(57)[0]) == 301 and int(BR.Kill59(56)[0]) == BR.KillXP(59, 56), 'a level 57 mob gave 301 (not 297): learned; the others from the formula')
+A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Ghoul Ravener dies, you gain 602 experience. (+301 exp Rested bonus)')
+check(int(A.ns.db.breccia.kxp[59][57]) == 301, 'with the rest: the base is still 301')
+A.ns.db.breccia.kxp = None
+BR.kxpV = (BR.kxpV or 0) + 1
+
+# far away: up to the parking point as one likes; then the count; the page follows each mob
+A.g.P_XP = 150000
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+import re as _re
+plain = [_re.sub(r'\|c[0-9a-f]{8}|\|r', '', x) for x in steps]
+check(any('fino a 199.800' in x and 'come te pare' in x for x in plain), 'far: up to 199.800 as you like (%s)' % plain)
+A.g.P_XP = 200500
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+cnt = [x for x in steps if x.startswith("Mo', da solo")]
+check(cnt and 'Poi fermo' in cnt[0], 'at 200.500: the count of mobs, at once (%s)' % cnt)
+A.g.P_XP = 208000
+A.ns.T.RefreshSelf('xp')
+A.ns.UI.Refresh()
+
 # the quests in the plan: at 58 what they give towards the 59; at 59 the ones that would ding (with the game's XP)
 qs = lua.table_from([lua.table_from({'t': 'Tutti in cucina', 'xp': 9000}), lua.table_from({'t': 'Er gatto', 'xp': 300})])
 pl = BR.Plan(rec(lv=58, xp=190000, xpm=202300), BR.TEST_FIN, qs)
@@ -234,7 +269,7 @@ check(rp is not None and int(rp.f) == 250 and int(rp.n) == 10, 'a kill in raid: 
 A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Blackrock Soldier dies, you gain 340 experience.')
 check(int(A.ns.MyRecord().rp.f) == 250, 'a kill out of raid: nothing')
 xl = A.ns.db.breccia.xlog
-check(xl is not None and len(list(xl.values())) == 2 and str(xl[2].m).startswith('Blackrock Soldier dies, you gain 20') and xl[2].raid == True and int(xl[2].n) == 10,
+check(xl is not None and len(list(xl.values())) >= 2 and str(xl[2].m).startswith('Blackrock Soldier dies, you gain 20') and xl[2].raid == True and int(xl[2].n) == 10,
       'la prova: every XP line in the log, with the raid round it')
 fin = BR.Finale()
 check(int(fin.l) == 58 and fin.e and abs(float(fin.f) - 0.25) < 1e-9 and int(fin.n) == 10 and fin.live, 'the finale: 58 elite, a quarter, the raid of 10')

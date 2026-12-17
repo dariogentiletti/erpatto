@@ -380,6 +380,8 @@ end
 -- la prova: the creatures seen round Stormwind (id, name, level, elite), and every XP line with what was round
 -- it (my level and XP, the rest, the group: raid or not, how many, how many near, their levels; the target), for
 -- er capo to read in his saved file and check the numbers before the day
+local seenMob = {}   -- this session: the level and kind of the creatures seen, by name
+BR.seenMob = seenMob
 local NEAR_ZONES = { ["Stormwind City"] = true, ["Elwynn Forest"] = true }
 local function NoteNpc(unit, id)
   local z = U.Plain(GetRealZoneText and GetRealZoneText(), "string")
@@ -416,6 +418,17 @@ function BR.LogXP(msg)
   if tn and msg:find(tn, 1, true) then
     e.tn, e.tl, e.tc = tn, U.Plain(UnitLevel("target"), "number"), U.Plain(UnitClassification and UnitClassification("target"), "string")
   end
+  local victim = msg:match("^(.-) dies, you gain")
+  if not e.tl and victim and seenMob[victim] then e.tn, e.tl, e.tc = victim, seenMob[victim].l, seenMob[victim].c end
+  -- alone, a normal mob: what a mob of that level gives at my level, measured (the count uses it)
+  local gained = tonumber(msg:match("[Gg]ain (%d+) experience"))
+  if gained and e.tl and e.lv and n == 0 and not msg:find("penalty", 1, true) and not msg:find("group bonus", 1, true)
+    and (e.tc == nil or e.tc == "normal" or e.tc == "trivial" or e.tc == "minus") then
+    local base = gained - (tonumber(msg:match("%+(%d+) exp [^,%)]- bonus")) or 0)
+    b.kxp = b.kxp or {}
+    b.kxp[e.lv] = b.kxp[e.lv] or {}
+    if b.kxp[e.lv][e.tl] ~= base then b.kxp[e.lv][e.tl] = base BR.kxpV = (BR.kxpV or 0) + 1 end
+  end
   table.insert(b.xlog, 1, e)
   while #b.xlog > 300 do table.remove(b.xlog) end
 end
@@ -424,6 +437,9 @@ function BR.SeeUnit(unit)
   if not UnitGUID then return end
   local id = NpcId(UnitGUID(unit))
   if not id then return end
+  local nm = U.Plain(UnitName and UnitName(unit), "string")
+  local ml = U.Plain(UnitLevel and UnitLevel(unit), "number")
+  if nm and ml and ml > 0 then seenMob[nm] = { l = ml, c = U.Plain(UnitClassification and UnitClassification(unit), "string") } end
   ns.db.breccia = ns.db.breccia or {}
   pcall(NoteNpc, unit, id)
   if not BR.GUARD_IDS[id] then return end
@@ -474,7 +490,7 @@ function BR.OnKill(attacker, target)
   Share("bk", { m = b.sack.m, a = b.sack.a, at = U.Now() })
 end
 
-for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PARTY_KILL" }) do
+for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PARTY_KILL", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, e, a, ...)
@@ -482,7 +498,12 @@ ev:SetScript("OnEvent", function(_, e, a, ...)
   elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then pcall(BR.OnXP, a)
   elseif e == "PLAYER_TARGET_CHANGED" then pcall(BR.SeeUnit, "target")
   elseif e == "UPDATE_MOUSEOVER_UNIT" then pcall(BR.SeeUnit, "mouseover")
-  elseif e == "PARTY_KILL" then pcall(BR.OnKill, a, select(1, ...)) end
+  elseif e == "PARTY_KILL" then pcall(BR.OnKill, a, select(1, ...))
+  elseif e == "PLAYER_XP_UPDATE" or e == "UPDATE_EXHAUSTION" then
+    -- the page open on la breccia: the count follows each mob
+    local v = UI._views and UI._views.cap
+    if v and v.breccia and v.breccia:IsShown() and v:IsShown() then pcall(BR.Refresh, v) end
+  end
 end)
 ns.On("Login", function()
   if C_Timer and C_Timer.After then C_Timer.After(15, function() pcall(BR.Scan, true) end) end
@@ -590,6 +611,72 @@ function BR.MyQuests()
   return out
 end
 
+----------------------------------------------------------------------
+-- landing on the exact point: kills give an exact XP (level of the mob against 59, alone, no group), and the rest
+-- adds to them the same as it goes (in all: the kills' XP plus the rest, as long as it lasts, whatever the order).
+-- So from a few thousand XP away, a count of mobs of two levels lands exactly with 1 to `r` XP left.
+----------------------------------------------------------------------
+BR.PARK = 10000          -- from this far from the 60, the counting; before, as one likes
+BR.LEVELS = { 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48 }
+local exactCache = {}
+-- the base XP needed (without the rest) for a gain of t with rest r: nil when it can't be exact
+local function BaseFor(t, rest)
+  if t <= 0 then return nil end
+  if t >= 2 * rest then return t - rest end
+  if t % 2 == 0 then return t / 2 end
+  return nil
+end
+-- what a mob of level l gives at 59, alone: measured on my kills when there are, else the formula
+function BR.Kill59(l)
+  local m = ns.db and ns.db.breccia and ns.db.breccia.kxp and ns.db.breccia.kxp[59]
+  return (m and m[l]) or BR.KillXP(59, l), m and m[l] ~= nil
+end
+-- two levels (l1 >= l2) and how many of each, for exactly s of base XP: the fewest kills, then levels close together
+local function Two(s)
+  local best
+  for i, l1 in ipairs(BR.LEVELS) do
+    local x1 = BR.Kill59(l1)
+    for j = i, #BR.LEVELS do
+      local l2 = BR.LEVELS[j]
+      if l1 - l2 <= 12 then
+        local x2 = BR.Kill59(l2)
+        local a = math.floor(s / x1)
+        local tries = 0
+        while a >= 0 and tries <= x2 do
+          local rem = s - a * x1
+          if rem % x2 == 0 then
+            local b = rem / x2
+            if l1 == l2 then a, b = a + b, 0 end
+            local score = (a + b) * 100 + (l1 - l2)
+            if not best or score < best.score then best = { score = score, { l = l1, n = a, x = x1 }, { l = l2, n = b, x = x2 } } end
+            break
+          end
+          a, tries = a - 1, tries + 1
+        end
+      end
+    end
+  end
+  return best
+end
+-- the count from miss XP away, with rest: { r = XP left at the end, { l, n, x }, { l, n, x } } (nil: none)
+function BR.Exact(miss, rest, rmax)
+  rest = rest or 0
+  local key = miss .. ":" .. rest .. ":" .. rmax .. ":" .. (BR.kxpV or 0)
+  if exactCache[key] ~= nil then return exactCache[key] or nil end
+  local found
+  for r = 1, math.max(1, rmax) do
+    local s = BaseFor(miss - r, rest)
+    local two = s and Two(s)
+    if two then
+      found = { r = r }
+      for _, k in ipairs(two) do if k.n > 0 then found[#found + 1] = k end end
+      break
+    end
+  end
+  exactCache[key] = found or false
+  return found
+end
+
 -- the plan, step by step, for rec (mine: with my quest log): { { t = text, tip = lines, done = bool, now = bool } }
 function BR.Plan(rec, fin, quests)
   local steps = {}
@@ -631,34 +718,50 @@ function BR.Plan(rec, fin, quests)
   elseif rx then
     add("Su la strada pe' Stormwind nun c'hai gnente da scoprì.", nil, true)
   end
-  -- 3. stop at the right point of the bar
+  -- 3. at 59: up to the parking point as one likes, then the count of mobs, then still
   local ready = lv == 59 and rec.xp and rec.xp >= lo and rec.xp <= hi
-  add("Ar 59 fermate co' la barra tra " .. WHITE .. N(lo) .. "|r e " .. WHITE .. N(hi) .. "|r (su " .. N(top) .. ")." .. (ready and (" " .. GREEN .. "Ce sei: " .. N(rec.xp) .. ".|r") or ""),
-    { "La parte de la guardia", "Quanno casca la prima guardia, a te arivano " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (cor riposo)" or "") .. ".",
-      "Si te ne mancano da 1 a " .. N(fx) .. ", dinghi lì, co' tutti l'antri." }, ready)
-  -- 3. what to do now, at 59 and not there yet
-  if lv == 59 and rec.xp and rec.xp < lo then
-    local miss = top - rec.xp
-    local step = BR.NextStep(miss, fx, rec.rest or 0, rec.bz, fin and fin.k == "guardia" and share or nil)
-    local function Say(x)
-      if x.what.k == "mob" then return "ammazza 'n mob de livello " .. x.what.l .. " (+" .. x.g .. ")" end
-      return "scopri " .. AreaName(x.what.id) .. " (+" .. x.g .. ")"
-    end
-    local fits = {}
-    for _, q in ipairs(quests) do if q.xp and q.xp <= hi - rec.xp then fits[#fits + 1] = q end end
-    if step then
-      local t = "Mo': " .. Say(step.steps[1]) .. (step.steps[2] and (", poi " .. Say(step.steps[2])) or "") .. "."
-      add(t, { "Er prossimo passo", "Dopo, te ne mancano " .. N(step.left) .. ": sei pronto." }, false)
-    elseif fits[1] and fits[1].xp >= (lo - rec.xp) then
-      add("Mo': consegna " .. fits[1].t .. " (+" .. N(fits[1].xp) .. ").", nil, false)
-    else
-      local one = BR.KillXP(59, 58)
-      local need, rest, n = lo - rec.xp, rec.rest or 0, 0
-      while need > 0 and n < 10000 do local g = one + math.min(rest, one) rest = rest - math.min(rest, one) need, n = need - g, n + 1 end
-      add("Mo': fai ancora " .. WHITE .. N(lo - rec.xp) .. "|r XP, più o meno " .. N(n) .. " mob de livello 58 o quarche quest.", nil, false)
-    end
-  elseif lv == 59 and rec.xp and rec.xp > hi then
+  local rmax = math.max(1, math.min(5, fx))
+  local function Count(plan)
+    local parts = {}
+    for _, k in ipairs(plan) do parts[#parts + 1] = WHITE .. k.n .. "|r de livello " .. k.l .. " (+" .. k.x .. " l'uno)" end
+    return table.concat(parts, " e ")
+  end
+  if lv < 59 then
+    add("Ar 59: fino a " .. WHITE .. N(top - BR.PARK) .. "|r fai come te pare. Da lì te dico io quanti mob, uno pe' uno.",
+      { "Come se fa", "Ar 59, fino a " .. N(top - BR.PARK) .. " su " .. N(top) .. ": quest, mob, come te pare.",
+        "Poi l'addon te conta li mob da ammazzà, de che livello, e li aggiorna a ogni mob." }, false)
+  elseif ready then
+    add(GREEN .. "Pronto.|r Te ne mancano " .. N(top - rec.xp) .. ": la prima guardia te fa dingà. Da mo' gnente mob verdi, gnente quest.",
+      { "La parte de la guardia", "Quanno casca la prima guardia, a te arivano " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (cor riposo)" or "") .. ".",
+        "Te ne mancano " .. N(top - rec.xp) .. ": dinghi lì, co' tutti l'antri." }, true)
+  elseif rec.xp and rec.xp > hi then
     add(RED .. "Troppo vicino: " .. N(top - rec.xp) .. " XP e dinghi. Gnente mob, gnente quest.|r", nil, false)
+  elseif rec.xp and top - rec.xp > BR.PARK then
+    add("Mo': fino a " .. WHITE .. N(top - BR.PARK) .. "|r fai come te pare (te ne mancano " .. N(top - BR.PARK - rec.xp) .. "). Da lì te dico io quanti mob.",
+      { "Come se fa", "Quest, mob, come te pare, fino a " .. N(top - BR.PARK) .. " su " .. N(top) .. ".", "Poi la conta: mob de du' livelli, da solo." }, false)
+  elseif rec.xp then
+    local miss = top - rec.xp
+    local plan = BR.Exact(miss, rec.rest or 0, rmax)
+    if plan then
+      add("Mo', da solo e senza gruppo, ammazza " .. Count(plan) .. ". Poi fermo: te ne mancherà " .. plan.r .. ".",
+        { "La conta", "Solo mob normali (no élite) de quer livello, da solo: in gruppo l'XP se divide.",
+          (rec.rest and rec.rest > 0) and ("Cor riposo (" .. N(rec.rest) .. ") li primi valgono de più: già contato.") or "Senza riposo: ogni mob vale esatto quanto scritto.",
+          "A ogni mob li numeri s'aggiornano: si ne sbagli uno, la conta se rifà.",
+          "Li primi mob: guarda in chat quanto te danno. Si nun torna, l'addon impara er numero vero e rifà la conta." }, false)
+    else
+      -- none exact from here: one more mob, then the count
+      local one
+      for _, l in ipairs(BR.LEVELS) do
+        local x = BR.Kill59(l)
+        local g = x + math.min(rec.rest or 0, x)
+        if miss - g > rmax and BR.Exact(miss - g, math.max(0, (rec.rest or 0) - math.min(rec.rest or 0, x)), rmax) then one = { l = l, x = g } break end
+      end
+      if one then
+        add("Mo': ammazza " .. WHITE .. "1|r mob de livello " .. one.l .. " (+" .. one.x .. "), poi te do la conta.", nil, false)
+      else
+        add("Mo': da qui la conta nun torna esatta. Fai 'na quest piccola o 'n par de mob, poi riguarda qui.", nil, false)
+      end
+    end
   end
   -- 4. the quests that would ding him early, once at 59
   if lv == 59 and rec.xp then
@@ -809,7 +912,13 @@ function BR.Refresh(v)
   end
 
   -- me: the plan, step by step (the next one to do in white, the ones done in grey)
-  local steps = BR.Plan(rec, fin, BR.MyQuests())
+  -- (my numbers straight from the game: the count moves at each mob, not at each minute)
+  local live = rec
+  local lv0, xp0, xpm0 = U.Plain(UnitLevel and UnitLevel("player"), "number"), U.Plain(UnitXP and UnitXP("player"), "number"), U.Plain(UnitXPMax and UnitXPMax("player"), "number")
+  if rec and lv0 and xp0 and xpm0 and xpm0 > 0 and not ns.alt then
+    live = setmetatable({ lv = lv0, xp = xp0, xpm = xpm0, rest = U.Plain(GetXPExhaustion and GetXPExhaustion(), "number") or 0 }, { __index = rec })
+  end
+  local steps = BR.Plan(live, fin, BR.MyQuests())
   local cur
   for i, b in ipairs(f.steps) do
     local x = steps[i]
