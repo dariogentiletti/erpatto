@@ -543,6 +543,9 @@ BR.ROUTES = {
   { n = "Volo a Stonard, poi Deadwind Pass e Duskwood", short = "Stonard", areas = { 75, 1780, 2697, 2938 } },
   { n = "Volo a Flame Crest, poi Redridge", short = "Flame Crest", areas = { 249, 2418 } },
 }
+-- the way the patto takes: the zeppelin to Grom'gol, then on foot through Duskwood and Elwynn (the areas of level
+-- 34 or more on it: Grom'gol Base Camp, Lake Nazferiti; everything after is too low to give XP at 59)
+BR.ROUTE = { n = "zeppelin pe' Grom'gol, poi a piedi pe' Duskwood e Elwynn fino ar cancello de Stormwind", areas = { 117, 37 } }
 -- what each way would give rec (the areas he never discovered on it, at 59)
 function BR.RouteXP(rec, route)
   if not rec or type(rec.bz) ~= "table" then return nil end
@@ -614,12 +617,22 @@ function BR.Plan(rec, fin, quests)
   else
     add("Arriva ar 59.", nil, true)
   end
-  -- 2. stop at the right point of the bar
-  local ready = lv == 59 and rec.xp and rec.xp >= lo and rec.xp <= hi
   if lv >= 60 then
     add("Sei già ar 60.", nil, true)
     return steps
   end
+  -- 2. the areas on the way he never discovered: before stopping the bar, or they'd ding him on the way
+  local rx, rlist = BR.RouteXP(rec, BR.ROUTE)
+  if rx and rx > 0 then
+    local names = {}
+    for _, z in ipairs(rlist) do names[#names + 1] = AreaName(z.id) .. " (+" .. z.xp .. ")" end
+    add("Prima de fermà la barra, vai a scoprì: " .. table.concat(names, ", ") .. ".",
+      { "Su la strada pe' Stormwind", "Nun l'hai mai scoperte: la prima vorta te danno XP, e er giorno te farebbero dingà pe' strada." }, false)
+  elseif rx then
+    add("Su la strada pe' Stormwind nun c'hai gnente da scoprì.", nil, true)
+  end
+  -- 3. stop at the right point of the bar
+  local ready = lv == 59 and rec.xp and rec.xp >= lo and rec.xp <= hi
   add("Ar 59 fermate co' la barra tra " .. WHITE .. N(lo) .. "|r e " .. WHITE .. N(hi) .. "|r (su " .. N(top) .. ")." .. (ready and (" " .. GREEN .. "Ce sei: " .. N(rec.xp) .. ".|r") or ""),
     { "La parte de la guardia", "Quanno casca la prima guardia, a te arivano " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (cor riposo)" or "") .. ".",
       "Si te ne mancano da 1 a " .. N(fx) .. ", dinghi lì, co' tutti l'antri." }, ready)
@@ -655,24 +668,13 @@ function BR.Plan(rec, fin, quests)
       add("Nun consegnà: " .. table.concat(bad, ", ", 1, math.min(3, #bad)) .. (#bad > 3 and "..." or "") .. " (te fanno dingà).", { "Tienile pe' dopo", unpack(bad) }, false)
     end
   end
-  -- 5. the way to Stormwind
-  local best, bestXP
-  for _, r in ipairs(BR.ROUTES) do
-    local x = BR.RouteXP(rec, r)
-    if x and (not best or x < bestXP) then best, bestXP = r, x end
-  end
-  if best then
-    add("Pe' Stormwind: " .. best.n .. (bestXP == 0 and (" " .. GREEN .. "(gnente da scoprì)|r") or (" (+" .. N(bestXP) .. " de scoperte)")) .. ".",
-      { "La strada", "Le aree che nun hai mai scoperto te danno XP la prima vorta: su 'sta strada " .. N(bestXP) .. "." }, false)
-  else
-    add("Pe' Stormwind: evocato da 'n warlock a Elwynn, o da Grom'gol pe' Duskwood.", nil, false)
-  end
   -- 6. the day
-  add("Er giorno: tutti in raid ar cancello, la prima guardia. Gnente sessanta ner raid.", nil, false)
+  add("Er giorno: " .. BR.ROUTE.n .. ". Lì, tutti in raid, la prima guardia.",
+    { "Er giorno", "Er raid ammazza la prima guardia ar cancello: chi è pronto dinga lì.", "Gnente sessanta ner raid: se pijano 'na parte de l'XP." }, false)
   return steps
 end
 
-local COLS = { { "Nome", 140 }, { "Liv.", 34, "RIGHT" }, { "Ar 60", 76, "RIGHT" }, { "Riposo", 60, "RIGHT" }, { "Strada", 52, "RIGHT" }, { "", 104 } }
+local COLS = { { "Nome", 170 }, { "Liv.", 40, "RIGHT" }, { "Je manca ar 60", 110, "RIGHT" }, { "Riposo", 80, "RIGHT" }, { "Da scoprì", 90, "RIGHT" }, { "", 200 } }
 
 function BR.Build(v)
   local f = CreateFrame("Frame", nil, v)
@@ -680,34 +682,35 @@ function BR.Build(v)
   f:SetSize(744, 424)
   v.breccia = f
 
-  local me = H.Box(f, 500, 196)
+  -- er piano tuo: what to do, step by step
+  local me = H.Box(f, 744, 238)
   me:SetPoint("TOPLEFT", 0, 0)
-  f.title = H.Text(me, "GameFontNormal", "Er piano tuo", 160)
+  f.title = H.Text(me, "GameFontNormal", "Er piano tuo", 200)
   f.title:SetPoint("TOPLEFT", 14, -10)
   f.finBtn = CreateFrame("Button", nil, me)
-  f.finBtn:SetSize(300, 16)
+  f.finBtn:SetSize(400, 16)
   f.finBtn:SetPoint("TOPRIGHT", -14, -10)
-  f.fin = H.Text(f.finBtn, "GameFontHighlightSmall", "", 300, "RIGHT")
+  f.fin = H.Text(f.finBtn, "GameFontHighlightSmall", "", 400, "RIGHT")
   f.fin:SetPoint("RIGHT", 0, 0)
   f.finBtn:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
   f.finBtn:SetScript("OnLeave", H.HideTip)
   f.steps = {}
   for i = 1, 6 do
     local b = CreateFrame("Button", nil, me)
-    b:SetSize(472, 26)
-    b:SetPoint("TOPLEFT", 14, -30 - (i - 1) * 27)
-    b.num = H.Text(b, "GameFontNormal", i .. ".", 18)
-    b.num:SetPoint("TOPLEFT", 0, -1)
-    b.text = H.Text(b, "GameFontHighlightSmall", "", 450)
-    b.text:SetPoint("TOPLEFT", 20, 0)
+    b:SetSize(716, 32)
+    b:SetPoint("TOPLEFT", 14, -32 - (i - 1) * 34)
+    b.num = H.Text(b, "GameFontNormal", i .. ".", 22)
+    b.num:SetPoint("TOPLEFT", 0, 0)
+    b.text = H.Text(b, "GameFontHighlight", "", 690)
+    b.text:SetPoint("TOPLEFT", 24, 0)
     b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
     b:SetScript("OnLeave", H.HideTip)
     f.steps[i] = b
   end
 
-  -- everyone
-  local tb = H.Box(f, 500, 220)
-  tb:SetPoint("TOPLEFT", 0, -204)
+  -- everyone: who's ready
+  local tb = H.Box(f, 744, 178)
+  tb:SetPoint("TOPLEFT", 0, -246)
   f.tb = tb
   local t = H.Text(tb, "GameFontNormal", "Er patto")
   t:SetPoint("TOPLEFT", 14, -10)
@@ -724,46 +727,9 @@ function BR.Build(v)
   scroll:SetPoint("TOPLEFT", 10, -46)
   scroll:SetPoint("BOTTOMRIGHT", -30, 8)
   local body = CreateFrame("Frame", nil, scroll)
-  body:SetSize(460, 10)
+  body:SetSize(704, 10)
   scroll:SetScrollChild(body)
   f.body, f.rows = body, {}
-
-  -- the ways to Stormwind, with what each would give me
-  local wb = H.Box(f, 236, 196)
-  wb:SetPoint("TOPLEFT", 508, 0)
-  local wt = H.Text(wb, "GameFontNormal", "Pe' Stormwind", 212)
-  wt:SetPoint("TOPLEFT", 12, -10)
-  f.way = {}
-  for i = 1, #BR.ROUTES do
-    local b = CreateFrame("Button", nil, wb)
-    b:SetSize(212, 36)
-    b:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 40)
-    b.text = H.Text(b, "GameFontHighlightSmall", "", 212)
-    b.text:SetPoint("TOPLEFT", 0, 0)
-    b.sub = H.Text(b, "GameFontDisableSmall", "", 212)
-    b.sub:SetPoint("TOPLEFT", 0, -14)
-    b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
-    b:SetScript("OnLeave", H.HideTip)
-    f.way[i] = b
-  end
-
-  -- what the patto discovered, with what it gave
-  local db = H.Box(f, 236, 220)
-  db:SetPoint("TOPLEFT", 508, -204)
-  local dt = H.Text(db, "GameFontNormal", "Scoperte")
-  f.discTitle = dt
-  dt:SetPoint("TOPLEFT", 12, -10)
-  f.disc = {}
-  for i = 1, 9 do
-    local b = CreateFrame("Button", nil, db)
-    b:SetSize(212, 16)
-    b:SetPoint("TOPLEFT", 12, -28 - (i - 1) * 18)
-    b.text = H.Text(b, "GameFontHighlightSmall", "", 212)
-    b.text:SetPoint("LEFT", 0, 0)
-    b:SetScript("OnEnter", function(self) if self.tip then H.Tip(self, self.tip) end end)
-    b:SetScript("OnLeave", H.HideTip)
-    f.disc[i] = b
-  end
 end
 
 local function RowTip(rec, fx)
@@ -795,7 +761,7 @@ local function Row(f, i)
   local r = f.rows[i]
   if r then return r end
   r = CreateFrame("Button", nil, f.body)
-  r:SetSize(460, 18)
+  r:SetSize(704, 18)
   r:SetPoint("TOPLEFT", 0, -(i - 1) * 18)
   r.hl = r:CreateTexture(nil, "HIGHLIGHT")
   r.hl:SetAllPoints()
@@ -862,33 +828,6 @@ function BR.Refresh(v)
     f.steps[1]:Show()
   end
 
-  -- the ways to Stormwind: what each would give me (areas never discovered on it)
-  local bestI, bestX
-  for i, r in ipairs(BR.ROUTES) do
-    local x = BR.RouteXP(rec, r)
-    if x and (not bestX or x < bestX) then bestI, bestX = i, x end
-  end
-  for i, r in ipairs(BR.ROUTES) do
-    local b = f.way[i]
-    local x, list = BR.RouteXP(rec, r)
-    b.text:SetText((i == bestI and GREEN or WHITE) .. r.short .. "|r" .. (i == bestI and (GREY .. ", la mejo|r") or ""))
-    if not x then
-      b.sub:SetText("nun se sa (addon vecchio)")
-    elseif x == 0 then
-      b.sub:SetText("gnente da scoprì: nessun ding a sorpresa")
-    else
-      b.sub:SetText("+" .. N(x) .. " XP de aree nove")
-    end
-    local tip = { r.n }
-    if list and #list > 0 then
-      tip[#tip + 1] = "Aree che nun hai mai scoperto, e quanto te danno ar 59:"
-      for _, z in ipairs(list) do tip[#tip + 1] = AreaName(z.id) .. ": +" .. z.xp end
-    elseif x == 0 then
-      tip[#tip + 1] = "Su 'sta strada nun c'è gnente che te dà XP."
-    end
-    b.tip = tip
-  end
-
   -- everyone: the ones nearest to 60 first
   local list = UI.Members()
   table.sort(list, function(a, b)
@@ -909,61 +848,13 @@ function BR.Refresh(v)
     r.cells[2]:SetText(m.lv and tostring(math.floor(m.lv)) or "?")
     r.cells[3]:SetText(mmiss and (mmiss > 0 and N(mmiss) or GREY .. "0|r") or GREY .. "?|r")
     r.cells[4]:SetText(m.rest and m.rest > 0 and (m.lv or 60) < 60 and N(m.rest) or GREY .. "0|r")
-    r.cells[5]:SetText(openBy and (nOpen > 0 and (GOLD .. nOpen .. "|r") or GREY .. "0|r") or GREY .. "?|r")
+    local wx = BR.RouteXP(m, BR.ROUTE)
+    r.cells[5]:SetText(wx and (wx > 0 and (GOLD .. "+" .. N(wx) .. "|r") or (GREY .. "gnente|r")) or (GREY .. "?|r"))
     r.cells[6]:SetText(StandText(mst, mmiss, fx))
     r.me:SetShown(m.guid == myGuid)
     r.tip = RowTip(m, fx)
     r:Show()
   end
   f.body:SetHeight(math.max(10, #list * 18))
-  UI.FitScroll(_G.ErPattoBrecciaScroll, #list * 18, 220 - 54)
-
-  -- er sacco, once the guards start falling: who killed the most of them
-  local sack = {}
-  for _, m in ipairs(list) do
-    if type(m.bk) == "table" and (m.bk.a or 0) > 0 then sack[#sack + 1] = m end
-  end
-  if #sack > 0 then
-    table.sort(sack, function(a, b) if (a.bk.m or 0) ~= (b.bk.m or 0) then return (a.bk.m or 0) > (b.bk.m or 0) end return tostring(a.name) < tostring(b.name) end)
-    f.discTitle:SetText("Er sacco")
-    for i, b in ipairs(f.disc) do
-      local m = sack[i]
-      if m then
-        b.text:SetText(H.Colored(m, true) .. ": " .. GOLD .. (m.bk.m or 0) .. "|r " .. ((m.bk.m or 0) == 1 and "guardia" or "guardie"))
-        b.tip = { H.Colored(m, true), "Guardie de Stormwind: " .. (m.bk.m or 0) .. " sue, " .. m.bk.a .. " cor gruppo." }
-        b:Show()
-      else
-        b.text:SetText("") b.tip = nil b:Hide()
-      end
-    end
-    return
-  end
-  f.discTitle:SetText("Scoperte")
-  -- the patto's discoveries, newest first
-  local all = {}
-  for _, m in ipairs(list) do
-    if type(m.sc) == "table" then
-      for _, e in ipairs(m.sc) do all[#all + 1] = { m = m, e = e } end
-    end
-  end
-  table.sort(all, function(a, b) return (a.e.at or 0) > (b.e.at or 0) end)
-  for i, b in ipairs(f.disc) do
-    local x = all[i]
-    if x then
-      local e = x.e
-      b.text:SetText(H.Colored(x.m, true) .. ": " .. e.n .. " " .. (e.x and e.x > 0 and (GOLD .. "+" .. e.x .. "|r") or (GREY .. "+0|r")))
-      local tip = { e.n, H.Colored(x.m, true) .. (e.l and (" ar " .. e.l) or "") .. ", " .. U.Ago(U.Now() - (e.at or 0)) .. ": " .. (e.x or 0) .. " XP." }
-      local a = e.a and (AREA[e.a] or (e.a == BR.STORMWIND[1] and { e.a, 1453, BR.STORMWIND[2] }))
-      if a and e.l then
-        local want = BR.ExploreXP(e.l, a[3])
-        tip[#tip + 1] = "Livello de l'area: " .. a[3] .. ". Co' la formula classica: " .. want .. (want == (e.x or 0) and " (uguale)." or (RED .. " (diverso)|r."))
-      end
-      b.tip = tip
-      b:Show()
-    else
-      b.text:SetText(i == 1 and (GREY .. "Nessuno, pe' mo'.|r") or "")
-      b.tip = nil
-      b:SetShown(i == 1)
-    end
-  end
+  UI.FitScroll(_G.ErPattoBrecciaScroll, #list * 18, 178 - 54)
 end

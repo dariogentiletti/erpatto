@@ -170,29 +170,36 @@ check('prima guardia' in fin and 'stimato' in fin, 'the finale: the first guard,
 # the default: a 55 elite (510 at 59) split among 6 at least, half kept: 42
 check(BR.Share(None) == 42, 'a share: 510 / 6 / 2 = 42 (%s)' % BR.Share(None))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
-check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and '209.758' in steps[1] and '209.799' in steps[1], 'er piano: 59 done, then stop the bar between 209.758 and 209.799 (%s)' % steps[:2])
-check(any("Pe' Stormwind" in x for x in steps) and any('Er giorno' in x for x in steps), 'the way and the day in the plan')
+bar = [x for x in steps if '209.758' in x and '209.799' in x]
+check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and bar, 'er piano: 59 done, then stop the bar between 209.758 and 209.799 (%s)' % steps[:3])
+check(any("nun c'hai gnente da scoprì" in x for x in steps) and any("Grom'gol" in x and 'prima guardia' in x for x in steps[-1:]), 'the way: nothing to discover; the day: Grom\'gol, the first guard (%s)' % steps[-1])
 rows = [r for r in f.rows.values() if r.IsShown(r)]
 check(len(rows) == 2, 'one row each')
 txt = str(rows[0].cells[1].GetText(rows[0].cells[1]))
 check('Dario' in txt, 'the nearest to 60 first (%s)' % txt)
-way = [(str(b.text.GetText(b.text)), str(b.sub.GetText(b.sub))) for b in f.way.values()]
-check('la mejo' in way[0][0] and 'gnente da scoprì' in way[0][1], 'the ways: the summon, nothing to discover, the best (%s)' % (way[0],))
-check('Stonard' in way[2][0] and '+376' in way[2][1], 'by Stonard: Sleeping Gorge never discovered, +376 (%s)' % (way[2],))
-disc = [str(b.text.GetText(b.text)) for b in f.disc.values()]
-check('Thunder Falls' in disc[0], 'the discoveries, newest first (%s)' % disc[0])
+check(f.way is None and f.disc is None, 'no ways and no discoveries on the page: the plan and the patto only')
+# an area on the way never discovered: discover it first, before stopping the bar
+me_ = A.ns.MyRecord()
+saved_bz = me_.bz
+me_.bz = lua.table_from([37, 2938])
+A.ns.UI.Refresh()
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+check('Prima de fermà la barra' in steps[1] and '+28' in steps[1], 'Lake Nazferiti never discovered: go and discover it first (+28) (%s)' % steps[1])
+me_.bz = saved_bz
+A.ns.UI.Refresh()
 
 # a finale: an area of level 57 (600 at 59)
 BR.TEST_FIN = lua.table_from({'a': 2561, 't': 'The Vice'})
 A.ns.UI.Refresh()
 check('600' in str(f.fin.GetText(f.fin)), 'the finale and what it gives (%s)' % f.fin.GetText(f.fin))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
-check('Ce sei' in steps[1], 'missing 500, the finale gives 600: there already (%s)' % steps[1])
+check(any('Ce sei' in x for x in steps), 'missing 500, the finale gives 600: there already (%s)' % steps)
 A.g.P_XP = 208000
 A.ns.T.RefreshSelf('xp')
 A.ns.UI.Refresh()
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
-check("Mo'" in steps[2] and '1.200' in steps[2] and 'mob de livello 58' in steps[2], 'missing 1.800: now do 1.200 more, about 4 level 58 mobs (%s)' % steps[2])
+now = [x for x in steps if x.startswith("Mo'")]
+check(now and '1.200' in now[0] and 'mob de livello 58' in now[0], 'missing 1.800: now do 1.200 more, about 4 level 58 mobs (%s)' % now)
 # the quests in the plan: at 58 what they give towards the 59; at 59 the ones that would ding (with the game's XP)
 qs = lua.table_from([lua.table_from({'t': 'Tutti in cucina', 'xp': 9000}), lua.table_from({'t': 'Er gatto', 'xp': 300})])
 pl = BR.Plan(rec(lv=58, xp=190000, xpm=202300), BR.TEST_FIN, qs)
@@ -268,7 +275,6 @@ A.g.FIRE('PARTY_KILL', 'Player-1-AAA', 'Creature-0-4372-0-12-69-0000AB12D0')
 bk = A.ns.MyRecord().bk
 check(bk is not None and int(bk.m) == 2 and int(bk.a) == 3, 'er sacco: 2 guards mine, 3 with the group (another creature: nothing)')
 A.ns.UI.Refresh()
-check(str(f.discTitle.GetText(f.discTitle)) == 'Er sacco' and '2' in str(f.disc[1].text.GetText(f.disc[1].text)), 'the page: er sacco, who killed the most')
 secs(70)
 check(B.ns.state.members['Player-1-AAA'].bk is not None and int(B.ns.state.members['Player-1-AAA'].bk.m) == 2, 'my friend sees it')
 
