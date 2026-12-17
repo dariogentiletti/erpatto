@@ -82,9 +82,10 @@ check(BR.ExploreXP(59, 34) == 0 and BR.ExploreXP(59, 35) == 13, 'at 59: level 34
 check(BR.ExploreXP(59, 50) == 376 and BR.ExploreXP(59, 57) == 600 and BR.ExploreXP(59, 60) == 660, 'at 59: level 50 376, 57 600, 60 660')
 check(BR.ExploreXP(20, 30) == 200, 'an area far above you: the base XP of your level + 5')
 check(BR.ExploreXP(60, 60) == 0, 'at 60 nothing')
-check(BR.KillXP(59, 58) == 318 and BR.KillXP(59, 59) == 340 and BR.KillXP(59, 60) == 357, 'kills at 59: 58 318, 59 340, 60 357')
-check(BR.KillXP(59, 47) == 0 and BR.KillXP(59, 48) == 106, 'kills at 59: 47 grey, 48 106')
-check(BR.KillXP(59, 55, True) == 510, 'an elite twice')
+check(BR.KillXP(59, 58) == 314 and BR.KillXP(59, 59) == 340 and BR.KillXP(59, 60) == 357, 'kills at 59: 58 314, 59 340, 60 357')
+check(BR.KillXP(58, 52) == 190 and BR.KillXP(58, 54) == 236, 'a lower mob, its own base: Forever gave 190 for a 52 and 236 for a 54 at 58')
+check(BR.KillXP(59, 47) == 0 and BR.KillXP(59, 48) == 89, 'kills at 59: 47 grey, 48 89')
+check(BR.KillXP(59, 55, True) == 480, 'an elite twice')
 lua = A.lua
 rec = lambda **k: lua.table_from(k)
 check(BR.ToSixty(rec(lv=59, xp=147060, xpm=209800)) == 62740, 'to 60 from 59: the rest of the bar')
@@ -107,7 +108,7 @@ check(s is not None and 1 <= s.left <= 40, 'two kills land it when one does not 
 s = BR.NextStep(400, 40, 300, None, 20)
 check(s is not None and 1 <= s.left <= 20 + min(300 - sum(min(300, BR.KillXP(59, x.what.l)) for x in []), 20), 'with rest: lands under what the finale will give')
 s = BR.NextStep(140, 40, 0, lua.table_from([129]))
-check(s is not None and s.what.k == 'mob' and s.what.l in (48, 49) and 1 <= 140 - s.g <= 40, 'missing 140, finale 40: a level 48 or 49 mob (%s)' % (s and s.g))
+check(s is not None and s.what.k == 'mob' and s.what.l in (49, 50) and 1 <= 140 - s.g <= 40, 'missing 140, finale 40: a level 49 or 50 mob (%s)' % (s and s.g))
 s = BR.NextStep(60, 40, 0, lua.table_from([129]))
 check(s is not None and s.what.k == 'area' and s.g == 42, 'missing 60, finale 40: Mizjah Ruins (+42) does it')
 check(BR.NextStep(500, 600, 0, None) is None, 'already ready: nothing to do')
@@ -167,8 +168,8 @@ f = v.breccia
 check(f is not None and f.IsShown(f) and not v.cal.IsShown(v.cal), 'Cap, La breccia: the page shows, the calendar hides')
 fin = str(f.fin.GetText(f.fin))
 check('prima guardia' in fin and 'stimato' in fin, 'the finale: the first guard, estimated (%s)' % fin)
-# the default: a 55 elite (510 at 59) split among 6 at least, half kept: 42
-check(BR.Share(None) == 42, 'a share: 510 / 6 / 2 = 42 (%s)' % BR.Share(None))
+# the default: a 55 elite (480 at 59) split among 6 at least, half kept: 40
+check(BR.Share(None) == 40, 'a share: 480 / 6 / 2 = 40 (%s)' % BR.Share(None))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
 check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and any(x.startswith("Mo'") for x in steps), 'er piano: 59 done, then what to do now (%s)' % steps[:4])
 check(any("nun c'hai gnente da scoprì" in x for x in steps) and any("Grom'gol" in x and 'prima guardia' in x for x in steps[-1:]), 'the way: nothing to discover; the day: Grom\'gol, the first guard (%s)' % steps[-1])
@@ -231,6 +232,66 @@ A.g.FIRE('PLAYER_XP_UPDATE', 'player')
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
 cnt = [x for x in steps if x.startswith("Mo', da solo")]
 check(cnt and 'Poi fermo' in cnt[0], 'at 200.500: the count of mobs, at once (%s)' % cnt)
+
+# --- er piano on the screen: the steps with their check, the mobs as objectives; the count stays put from mob to mob
+A.lua.execute('local WM = getmetatable(UIParent) WM.SetTextColor = function(self, r, g, b) self.tc = { r, g, b } end')
+A.ns.db.breccia.conta = None
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
+ov = BR.Overlay()
+check(ov is not None and ov.IsShown(ov) and str(ov.title.GetText(ov.title)) == 'La breccia de Stormwind', 'er piano on the screen, at 59, without opening anything')
+def ovlines():
+    out = []
+    for l in ov.lines.values():
+        if l.IsShown(l):
+            chk = 'x' if (l.check.IsShown(l.check) and l.check.checked) else ('o' if l.check.IsShown(l.check) else '-')
+            out.append((_re.sub(r'\|c[0-9a-f]{8}|\|r', '', str(l.text.GetText(l.text))), chk, str(l.val.GetText(l.val) or '')))
+    return out
+ls = ovlines()
+c = A.ns.db.breccia.conta
+l1, n1, x1 = int(c[1].l), int(c[1].n), int(c[1].x)
+check(('Ar 59', 'x', '') in ls and ('Fino a 199.800', 'x', '') in ls and ('Ammazza da solo', 'o', '-9.300') in ls, 'the checklist: 59 and the parking done, the count to do (%s)' % ls)
+check(any(t == '- Mob de livello %d: 0/%d' % (l1, n1) and k == '-' for t, k, v in ls), 'the mobs as objectives: 0/%d of level %d (%s)' % (n1, l1, ls))
+check(ls[-1][0] == 'Er giorno: la prima guardia' and ls[-1][1] == 'o', 'the day last, to do')
+cur = [l for l in ov.lines.values() if l.IsShown(l) and 'Ammazza' in str(l.text.GetText(l.text))][0]
+check(cur.text.tc is not None and abs(cur.text.tc[1] - 1) < 0.01 and abs(cur.text.tc[3] - 1) < 0.01, 'the step to do in white')
+# one mob of the list: one less of it, the same levels, the objective moves
+A.g.P_XP = 200500 + x1
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
+c2 = A.ns.db.breccia.conta
+check(int(c2[1].l) == l1 and int(c2[1].n) == n1 - 1 and int(c2[1].n0) == n1, 'a mob of level %d: %d left of %d, same count' % (l1, int(c2[1].n), n1))
+check(any(t == '- Mob de livello %d: 1/%d' % (l1, n1) for t, k, v in ovlines()), 'the objective: 1/%d (%s)' % (n1, ovlines()))
+steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
+cnt = [x for x in steps if x.startswith("Mo', da solo")]
+check(cnt and ('%d|r de livello %d' % (n1 - 1, l1)) in cnt[0], 'the page says the same (%s)' % cnt)
+# a mob of a level not in the list: a new count from here
+A.g.P_XP = 200500 + x1 + BR.KillXP(59, 48)
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
+c3 = A.ns.db.breccia.conta
+check(c3 is not None and all(int(c3[i].n) == int(c3[i].n0) for i in range(1, len(c3) + 1)), 'another level: a new count')
+tot = sum(int(c3[i].n) * int(c3[i].x) for i in range(1, len(c3) + 1))
+check(209800 - (200500 + x1 + BR.KillXP(59, 48)) - tot == int(c3.r) and 1 <= int(c3.r) <= 5, 'the new count lands exact too')
+# the X takes it away, the page's check puts it back; nothing at 60, nothing for an alt
+ov.x.Click(ov.x)
+check(not ov.IsShown(ov) and A.ns.db.opts.breccia == False, 'the X: off the screen, remembered')
+A.ns.UI.Refresh()
+check(not f.onScreen.checked, 'the page: the check off')
+f.onScreen.Click(f.onScreen)
+check(ov.IsShown(ov) and A.ns.db.opts.breccia == True, 'the page\'s check: back on the screen')
+A.g.P_LEVEL = 60
+A.g.FIRE('PLAYER_LEVEL_UP', 60); secs(1)
+check(not ov.IsShown(ov), 'at 60: gone')
+A.g.P_LEVEL = 45
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
+check(not ov.IsShown(ov), 'at 45: not yet')
+A.g.P_LEVEL = 58
+A.g.P_XP = 190000
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
+ls = ovlines()
+check(ls[0][0] == 'Arriva ar 59' and ls[0][1] == 'o' and ls[0][2].startswith('-'), 'at 58: first the 59, with what it lacks (%s)' % ls)
+check(('Ar 59, fino a 199.800', 'o', '') in ls and ('La conta de li mob', 'o', '') in ls, 'at 58: the parking and the count still to come')
+A.g.P_LEVEL = 59
+A.g.P_XP = 200500
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
 A.g.P_XP = 208000
 A.ns.T.RefreshSelf('xp')
 A.ns.UI.Refresh()
