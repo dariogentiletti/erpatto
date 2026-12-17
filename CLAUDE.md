@@ -67,4 +67,6 @@ The Diario page (Progress.lua) is the reference: boxes with a GameFontNormal tit
 
 ## Text
 Addon text in Romanesco; game names (zones, items, professions) in English as the client writes them.
+The one exception, as the user asked: la breccia's list on the screen (Breccia.lua, by the cap bar) is in plain,
+clear Italian that says what to do, with the title "La breccia de Stormwind" as it is.
 No "·" separators.

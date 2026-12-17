@@ -244,22 +244,23 @@ def ovlines():
     for l in ov.lines.values():
         if l.IsShown(l):
             chk = 'x' if (l.check.IsShown(l.check) and l.check.checked) else ('o' if l.check.IsShown(l.check) else '-')
-            out.append((_re.sub(r'\|c[0-9a-f]{8}|\|r', '', str(l.text.GetText(l.text))), chk, str(l.val.GetText(l.val) or '')))
+            out.append((_re.sub(r'\|c[0-9a-f]{8}|\|r', '', str(l.text.GetText(l.text))), chk))
     return out
 ls = ovlines()
 c = A.ns.db.breccia.conta
 l1, n1, x1 = int(c[1].l), int(c[1].n), int(c[1].x)
-check(('Ar 59', 'x', '') in ls and ('Fino a 199.800', 'x', '') in ls and ('Ammazza da solo', 'o', '-9.300') in ls, 'the checklist: 59 and the parking done, the count to do (%s)' % ls)
-check(any(t == '- Mob de livello %d: 0/%d' % (l1, n1) and k == '-' for t, k, v in ls), 'the mobs as objectives: 0/%d of level %d (%s)' % (n1, l1, ls))
-check(ls[-1][0] == 'Er giorno: la prima guardia' and ls[-1][1] == 'o', 'the day last, to do')
-cur = [l for l in ov.lines.values() if l.IsShown(l) and 'Ammazza' in str(l.text.GetText(l.text))][0]
+check(('Livello 59 raggiunto', 'x') in ls and ('Arrivato a 199.800 XP', 'x') in ls and ('Uccidi da solo questi mob (niente gruppo, niente élite):', 'o') in ls, 'the list, in plain Italian: 59 and the parking done, the mobs to kill (%s)' % ls)
+check(any(t == '- Mob di livello %d (%d XP l\'uno): uccisi 0 su %d' % (l1, x1, n1) and k == '-' for t, k in ls), 'the mobs as objectives: 0 of %d of level %d (%s)' % (n1, l1, ls))
+check(any(t.startswith('Poi fermati: ti mancher') and t.endswith('XP al 60') for t, k in ls), 'then stop, with what will be left')
+check(ls[-1][0] == 'Il giorno della breccia: in raid, uccidete la prima guardia di Stormwind' and ls[-1][1] == 'o', 'the day last, to do')
+cur = [l for l in ov.lines.values() if l.IsShown(l) and 'Uccidi da solo' in str(l.text.GetText(l.text))][0]
 check(cur.text.tc is not None and abs(cur.text.tc[1] - 1) < 0.01 and abs(cur.text.tc[3] - 1) < 0.01, 'the step to do in white')
 # one mob of the list: one less of it, the same levels, the objective moves
 A.g.P_XP = 200500 + x1
 A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
 c2 = A.ns.db.breccia.conta
 check(int(c2[1].l) == l1 and int(c2[1].n) == n1 - 1 and int(c2[1].n0) == n1, 'a mob of level %d: %d left of %d, same count' % (l1, int(c2[1].n), n1))
-check(any(t == '- Mob de livello %d: 1/%d' % (l1, n1) for t, k, v in ovlines()), 'the objective: 1/%d (%s)' % (n1, ovlines()))
+check(any(t == '- Mob di livello %d (%d XP l\'uno): uccisi 1 su %d' % (l1, x1, n1) for t, k in ovlines()), 'the objective: 1 of %d (%s)' % (n1, ovlines()))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
 cnt = [x for x in steps if x.startswith("Mo', da solo")]
 check(cnt and ('%d|r de livello %d' % (n1 - 1, l1)) in cnt[0], 'the page says the same (%s)' % cnt)
@@ -287,8 +288,14 @@ A.g.P_LEVEL = 58
 A.g.P_XP = 190000
 A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
 ls = ovlines()
-check(ls[0][0] == 'Arriva ar 59' and ls[0][1] == 'o' and ls[0][2].startswith('-'), 'at 58: first the 59, with what it lacks (%s)' % ls)
-check(('Ar 59, fino a 199.800', 'o', '') in ls and ('La conta de li mob', 'o', '') in ls, 'at 58: the parking and the count still to come')
+check(ls[0][0].startswith('Arriva al livello 59 (mancano ') and ls[0][0].endswith(' XP)') and ls[0][1] == 'o', 'at 58: first the 59, with what it lacks (%s)' % ls)
+check(('Al 59, sali fino a 199.800 XP come vuoi (quest e mob)', 'o') in ls, 'at 58: the parking still to come')
+check(('Arrivato a 199.800 XP, qui comparirà la lista dei mob da uccidere', 'o') in ls, 'at 58: the list of mobs, said when it will come')
+A.g.P_LEVEL = 59
+A.g.P_XP = 150000
+A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
+ls = ovlines()
+check(('Sali fino a 199.800 XP come vuoi, con quest e mob (mancano 49.800)', 'o') in ls and ('Arrivato a 199.800 XP, qui comparirà la lista dei mob da uccidere', 'o') in ls, 'at 59 far: up to 199.800, the list still to come (%s)' % ls)
 A.g.P_LEVEL = 59
 A.g.P_XP = 200500
 A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
