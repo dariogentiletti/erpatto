@@ -38,13 +38,22 @@ end
 -- the last ten, in the SavedVariables too (Main), so "it gives errors" can be read and fixed; /patto errori shows
 -- them. The handler before ours (the game's, or a bug catcher's) still gets every error.
 U.errors = {}
+-- the errors of the other addons: only counted, by addon, with the first one's words (so that "the game says the
+-- addons give a lot of errors" can be told: which one)
+U.others = {}
 do
   local prev = geterrorhandler and geterrorhandler()
   if prev and seterrorhandler then
     pcall(seterrorhandler, function(msg, ...)
       pcall(function()
         local m = tostring(msg)
-        if not m:find(ADDON, 1, true) then return end
+        if not m:find(ADDON, 1, true) then
+          local who = m:match("AddOns[/\\]([^/\\]+)[/\\]") or "?"
+          local x = U.others[who]
+          if x then x.n = x.n + 1 x.at = time and time() or 0
+          else U.others[who] = { n = 1, m = m:sub(1, 200), at = time and time() or 0 } end
+          return
+        end
         local key = m:sub(1, 240)
         local now = time and time() or 0
         for _, x in ipairs(U.errors) do

@@ -31,6 +31,8 @@ function ns.InitDB()
   while #errs > 10 do table.remove(errs) end
   U.errors = errs
   db.errors = errs
+  -- the other addons' errors: this session's (the ones before, kept to read them after a /reload)
+  db.others = U.others
   ns.db = db
   return db
 end
@@ -396,7 +398,7 @@ SlashCmdList.ERPATTO = function(raw)
   elseif msg == "errori" then
     -- the addon's own Lua errors, newest first, and where they came from
     local list = U.errors or {}
-    if #list == 0 then U.Say("nessun errore.") end
+    if #list == 0 then U.Say("nessun errore de Er Patto.") end
     for i = 1, math.min(3, #list) do
       local x = list[i]
       U.Say(U.When(x.at) .. " (" .. tostring(x.n or 1) .. " vorte, " .. tostring(x.v or "?") .. "): " .. tostring(x.m))
@@ -404,6 +406,13 @@ SlashCmdList.ERPATTO = function(raw)
         local short = l:match("AddOns[/\\](.-%:%d+)")
         if short then U.Say("   " .. short) end
       end
+    end
+    -- and the other addons', most first
+    local o = {}
+    for who, x in pairs(U.others or {}) do o[#o + 1] = { who = who, n = x.n, m = x.m } end
+    table.sort(o, function(a, b) return a.n > b.n end)
+    for i = 1, math.min(3, #o) do
+      U.Say("antro addon, " .. o[i].who .. ": " .. o[i].n .. " errori. Er primo: " .. tostring(o[i].m))
     end
   elseif msg == "bloccati" then
     -- what the game blocked, and from where (to find it and fix it)
