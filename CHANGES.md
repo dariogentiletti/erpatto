@@ -1,9 +1,9 @@
-# Er Patto 1.0.44
+# Er Patto 1.0.45
 
-- **La breccia de Stormwind** (Cap, scheda nova "La breccia"): tutti ar 60 assieme, entrando a Stormwind. Er finale è la prima guardia ar cancello: er raid l'ammazza e chi è pronto dinga quanno casca.
-  - Pe' ognuno: quanta XP je manca ar 60, er riposo, si è pronto, e che mob ammazzà pe' arrivà giusto.
-  - La strada tua: le aree attorno a Stormwind che nun hai mai scoperto, e quanta XP te danno (passandoce poi dingà prima).
-  - Scoperte: l'XP vera che dà er gioco pe' ogni area scoperta dar patto. Quanno cascano le guardie diventa Er sacco: chi n'ha ammazzate de più.
-  - Ar 59, si 'na quest te farebbe dingà prima de la breccia, l'addon t'avvisa.
-  - Er registro de la prova: l'XP de ogni mob, cor gruppo intorno, pe' misurà la penale der raid e er livello de le guardie prima der giorno.
-- Ner record de ognuno: li numeri che er gioco tiene da la creazione der personaggio, e quarcuno der diario.
+- **La breccia de Stormwind: er piano tuo** (Cap, scheda "La breccia"), passo pe' passo, pe' arrivà ar 60 giusto er giorno de la breccia.
+  - Ar 59 sali come te pare fino a 199.800 XP. Da lì l'addon fa la conta esatta de li mob da ammazzà da solo, quanti e de che livello, e la tiene ferma da 'n mob a l'antro.
+  - Impara quanto dà davero ogni livello de mob, e li mob più bassi der tuo contano giusto (misurato su Forever).
+  - Le quest da nun consegnà, perché te porterebbero ar 60 prima der giorno.
+  - Via le strade e le scoperte: la strada è una, Grom'gol.
+- **La lista su lo schermo**, accanto a la barretta der cap, come quella de le quest: li passi co' le spunte e li mob da ammazzà, in italiano chiaro, senza aprì /patto. Esce dar 50 ar 59; se leva co' la X o co' "Su lo schermo" ner piano tuo.
+- **Sfide:** sistemato 'n errore che faceva cresce senza fine er file salvato.
