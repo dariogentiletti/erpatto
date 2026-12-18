@@ -2796,9 +2796,11 @@ local function Refused(what) return ns.db and type(ns.db.refused) == "table" and
 ns.OnBlocked = function(x)
   if not ns.db then return end
   ns.db.refused = type(ns.db.refused) == "table" and ns.db.refused or {}
-  local fn = tostring(x and x.fn or "")
+  -- (the game names the function "UNKNOWN()": what it was is in the stack)
+  local fn = tostring(x and x.fn or "") .. "\n" .. tostring(x and x.st or "")
   if fn:find("Emote") then ns.db.refused.emote = Build() end
   if fn:find("SendChatMessage") then ns.db.refused.chat = Build() end
+  if fn:find("Lunario") and fn:find("Track") then ns.db.refused.cleu = Build() end
 end
 local function Emote(tok, target)
   local now = GetTime and GetTime() or 0

@@ -450,7 +450,10 @@ function L.Track()
     local e = L.Find(id)
     if (not e and tr.done) or (e and Now() > L.End(e) + L.KEEP) then tracks[id] = nil end
   end
-  -- the combat log only while one runs
+  -- the combat log only while one runs, and never where the game keeps it from addons (a fight, a boss, a
+  -- battleground: asking then is "forbidden", and the game opens its window to disable the addon); once refused on
+  -- this client, not again on it
+  if any and not cleu.on and L.CleuShut() then any = false end
   if any and not cleu.on then
     cleu.on = true
     myGUID = UnitGUID and U.Plain(UnitGUID("player"), "string")
@@ -460,6 +463,14 @@ function L.Track()
     cleu.on = false
     pcall(cleu.UnregisterEvent, cleu, "COMBAT_LOG_EVENT_UNFILTERED")
   end
+end
+function L.CleuShut()
+  if C_CombatLog and C_CombatLog.IsCombatLogRestricted then
+    local ok, r = pcall(C_CombatLog.IsCombatLogRestricted)
+    if ok and r == true then return true end
+  end
+  local build = GetBuildInfo and tostring(select(2, GetBuildInfo())) or "?"
+  return ns.db and type(ns.db.refused) == "table" and ns.db.refused.cleu == build or false
 end
 -- one line of the combat log: mine (or my pet's) only
 local DMG15 = { SPELL_DAMAGE = true, SPELL_PERIODIC_DAMAGE = true, RANGE_DAMAGE = true, DAMAGE_SHIELD = true }

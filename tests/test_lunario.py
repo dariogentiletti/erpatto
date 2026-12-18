@@ -218,6 +218,18 @@ check(okc and LB.State(LB.Find(str(e2.id))) == 'annullato', 'Dario calls the tor
 check(B.ns.Tombola.Balance() == balB1 + 6, 'Pietro\'s 6 piotte come back (%s)' % (B.ns.Tombola.Balance() - balB1))
 check(not R(LB.Cancel(str(e3.id)))[0], 'Pietro can\'t call off Gina\'s')
 
+# the combat log: never asked where the game keeps it from addons (that is "forbidden": the game's window to disable
+# the addon), nor again on a client that refused it once
+A.lua.execute('C_CombatLog = { IsCombatLogRestricted = function() return RESTRICTED end } RESTRICTED = true')
+check(LA.CleuShut() is True, 'in a fight (restricted): the combat log not asked for')
+A.lua.execute('RESTRICTED = false')
+check(LA.CleuShut() is False, 'out of it: asked for')
+A.ns.OnBlocked(A.lua.table_from({'fn': 'UNKNOWN()', 'st': "[C]: in function 'pcall'\n[Interface/AddOns/ErPatto/Lunario.lua]:461: in function 'Track'"}))
+check(LA.CleuShut() is True, 'the game refused it once: not again on this client')
+A.ns.OnBlocked(A.lua.table_from({'fn': 'UNKNOWN()', 'st': "[C]: in function 'PerformEmote'\n"}))
+check(str(A.ns.db.refused.emote) == str(A.ns.db.refused.cleu), 'an emote blocked: known from the stack (the game says only UNKNOWN())')
+A.lua.execute('C_CombatLog = nil')
+
 bad = [x for c in clients for x in c.errors()]
 check(not bad, 'no errors: ' + str(bad[:3]))
 print('\n%d failures' % len(fails))
