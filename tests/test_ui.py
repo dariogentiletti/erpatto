@@ -138,6 +138,11 @@ A.g.ERRHANDLER('Interface/AddOns/Altro/Altro.lua:5: boom')
 errs_ = A.ns.db.errors
 check(errs_[1] and errs_[1].n == 2 and 'Tracker.lua:10' in str(errs_[1].m) and errs_[2] is None and len(list(A.g.GAME_ERRORS.values())) == 3,
       'Lua errors: the addon keeps its own (twice: once, n=2), not another addon\'s, and the game gets all three')
+A.g.ERRHANDLER('Interface/AddOns/Altro/Altro.lua:9: boom again')
+oth = A.ns.U.others
+check(oth.Altro is not None and int(oth.Altro.n) == 2 and 'boom' in str(oth.Altro.m), 'the other addons\' errors: only counted, by addon (Altro 2)')
+A.g.SlashCmdList.ERPATTO('errori')
+check(any('antro addon, Altro: 2 errori' in str(x) for x in A.g.CHAT.values()), '/patto errori names the other addon and how many')
 A.ns.db.errors = A.lua.table(); A.ns.U.errors = A.ns.db.errors
 A.ns.UI.Show('gruppi')
 check(A.has('Pietro è passato da Da sceglie a I Cesaroni') or A.has('Pietro è passato da Da sceglie a Carabinieri 8'), 'switch history visible')
