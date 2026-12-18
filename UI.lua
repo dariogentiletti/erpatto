@@ -771,6 +771,7 @@ local function MakeTab(i, key, label)
   b.key = key
   b.text = Text(b, "GameFontNormalSmall", label, nil, "CENTER")
   local tw = math.floor((b.text.GetStringWidth and b.text:GetStringWidth() or 60) + 0.5)
+  b.tw = tw
   b:SetSize(math.max(64, tw + 30), TAB_H)
   -- no glow on the mouse: the label turns white, nothing else
   b.hl = { SetShown = function() end }
@@ -833,6 +834,17 @@ end
 
 -- left to right from 20 px in, 2 px apart; the window border opens under the selected one
 local function LayoutTabs()
+  -- the row fits under the window: with more tabs, less room round each label (30 at most, 14 at least)
+  local pad = 30
+  while pad > 14 do
+    local sum = 20
+    for _, t in ipairs(tabs) do
+      if t:IsShown() then sum = sum + math.max(34 + pad, (t.tw or 60) + pad) + 2 end
+    end
+    if sum <= W - 18 then break end
+    pad = pad - 2
+  end
+  for _, t in ipairs(tabs) do t:SetWidth(math.max(34 + pad, (t.tw or 60) + pad)) end
   local x, a, b = 20, nil, nil
   for _, t in ipairs(tabs) do
     t:ClearAllPoints()
@@ -2139,9 +2151,11 @@ local function Build()
   BuildImp()
   BuildCapo()
   local order = {}
-  for _, x in ipairs(UI.extra) do if x.first then order[#order + 1] = { x.key, x.label } end end
+  for _, x in ipairs(UI.extra) do if x.first == true then order[#order + 1] = { x.key, x.label } end end
   for _, t in ipairs({ { "botteghino", "Botteghino" }, { "lunario", "Caciare" }, { "progresso", "Progresso" }, { "cap", "Cap" }, { "gruppi", "Squadre" }, { "imp", "Impostazioni" }, { "capo", "Capo" } }) do
     order[#order + 1] = t
+    -- a tab that asked to stand after this one
+    for _, x in ipairs(UI.extra) do if x.first == t[1] then order[#order + 1] = { x.key, x.label } end end
   end
   for i, t in ipairs(order) do MakeTab(i, t[1], t[2]) end
   f:SetScript("OnShow", function() f.Face() UI.Refresh() end)
@@ -2150,7 +2164,8 @@ end
 
 UI._views, UI._tabs = views, tabs
 
--- other files add their own tabs: build() runs when the window is first built, refresh(view) when it shows
+-- other files add their own tabs: build() runs when the window is first built, refresh(view) when it shows; first:
+-- true puts it before the others, the key of a tab puts it after that one
 UI.extra = {}
 function UI.AddView(key, label, build, refresh, first)
   UI.extra[#UI.extra + 1] = { key = key, label = label, build = build, first = first }
