@@ -161,7 +161,7 @@ local SILLY = {
 }
 
 local function Short(rec) return U.Short(rec and rec.name) end
-local function Hex(rec) return "|c" .. H.ClassHex(rec.cls) .. Short(rec) .. "|r" end
+local function Hex(rec) return "|c" .. H.ClassHex(rec.cls) .. Short(rec) .. "|r" .. (H.Mark and H.Mark(rec) or "") end
 local function T0(rec, k) return rec.stats and rec.stats.t and rec.stats.t[k] or 0 end
 
 local function Snapshot(rec)
@@ -225,7 +225,8 @@ function N.PlaceTop(f, fallback)
     local r = (hs > 0 and us > 0) and hs / us or 1
     -- (lower when the bar has the caciara line under it)
     local line = hud.cac and hud.cac.IsShown and hud.cac:IsShown()
-    if top * r > h * 0.6 then y = bottom * r - h - 56 - (line and 14 or 0) end
+    local deep = ns.Registro and ns.Registro.TrackDepth and ns.Registro.TrackDepth() or 0
+    if top * r > h * 0.6 then y = bottom * r - h - math.max(56 + (line and 14 or 0), deep + 10) end
   end
   -- under er cartellone and er paparazzo, when they're up at the top (in the middle: one dragged to a side doesn't
   -- count)

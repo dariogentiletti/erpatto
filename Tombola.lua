@@ -284,7 +284,8 @@ function TB.Questions(wk)
   wk = math.max(1, wk or Week() or 1)
   local qc = ns.state and ns.state.settings and ns.state.settings.qc
   local n = TB.QCount(wk)
-  local key = (ns.state and ns.state.code or "") .. ":q:" .. wk .. ":" .. (type(qc) == "table" and #qc or 0) .. ":" .. n
+  local key = (ns.state and ns.state.code or "") .. ":q:" .. wk .. ":" .. n
+  for _, x in ipairs(type(qc) == "table" and qc or {}) do if x.wk == wk then key = key .. ":" .. tostring(x.k) .. "=" .. tostring(x.id) end end
   if questions[key] then return questions[key] end
   local rnd = SeededFor(wk, (ns.state and ns.state.code or "") .. ":q:" .. wk)
   local pool = {}
@@ -717,9 +718,11 @@ local function TakePassed(b, quiet)
       for _, x in ipairs(type(r.pp) == "table" and r.pp or {}) do
         if x.to == me and x.id and not have[x.id] and (x.n or 0) >= 1 and x.n <= TB.PASS_MAX then
           have[x.id] = true
-          table.insert(b.got, 1, { id = x.id, at = x.at or U.Now(), o = g, n = math.floor(x.n), pre = quiet or nil })
+          -- (passed before I came into the patto on this PC, the game reinstalled: the piotte of my record have it)
+          local before = quiet or (x.at or 4e9) < (ns.state.joinedAt or 0)
+          table.insert(b.got, 1, { id = x.id, at = x.at or U.Now(), o = g, n = math.floor(x.n), pre = before or nil })
           took = true
-          if not quiet and ns.News then ns.News.Add(U.Short(r.name) .. " t'ha passato |cffffffff" .. TB.Piotte(math.floor(x.n)) .. "|r.") end
+          if not before and ns.News then ns.News.Add(U.Short(r.name) .. " t'ha passato |cffffffff" .. TB.Piotte(math.floor(x.n)) .. "|r.") end
         end
       end
     end
@@ -750,7 +753,8 @@ local function TakeCrown(b, quiet)
   for _, d in ipairs(ns.Sfide.CrownPaid() or {}) do
     if d.g == ns.recordGuid and not have[d.id] then
       have[d.id] = true
-      table.insert(b.cd, 1, { id = d.id, at = d.at, o = d.by, n = ns.Sfide.CROWN_PAY or 100, pre = quiet or nil })
+      local before = quiet or (d.at or 4e9) < (ns.state.joinedAt or 0)
+      table.insert(b.cd, 1, { id = d.id, at = d.at, o = d.by, n = ns.Sfide.CROWN_PAY or 100, pre = before or nil })
     end
   end
   while #b.cd > 100 do
@@ -1114,7 +1118,12 @@ Update = function()
   local list = UI.Members()
   if b.closed == nil then b.closed = math.max(0, wk - 2) end
   local closed = {}
-  for prev = b.closed + 1, wk - 1 do
+  -- just come in: the friends' last numbers of the week are still arriving (a minute and a half): closed on the copies
+  -- of before, a bet would be settled wrong, once and for all. The next look closes it
+  -- (the same for who is on when the week turns: the slow counters go out within a minute)
+  local early = not TB.Testing() and ((GetTime and ns.C and ns.C.startedAt and GetTime() - ns.C.startedAt < 90)
+    or U.Now() - TB.WeekStart(wk) < 180) or false
+  for prev = b.closed + 1, early and 0 or wk - 1 do
     if not b.weeks[prev] then
       local sc = TB.Score(rec, prev)
       local mine = TB.VotesOf(rec, prev)
@@ -1128,7 +1137,7 @@ Update = function()
       if res.total > 0 or mine then closed[#closed + 1] = res end
     end
   end
-  b.closed = math.max(b.closed, wk - 1)
+  if not early then b.closed = math.max(b.closed, wk - 1) end
   local bal = TB.Balance()
   if b.new then
     b.new = nil
@@ -1360,6 +1369,20 @@ local function SetVar(name, v)
   local set = (C_CVar and C_CVar.SetCVar) or SetCVar
   if set and v ~= nil then pcall(set, name, v) end
 end
+function TB.VolumeBack()
+  local v = ns.db and ns.db.volBack
+  if type(v) ~= "table" then return end
+  ns.db.volBack = nil
+  SetVar("Sound_MasterVolume", v.master)
+  SetVar("Sound_EnableSFX", v.sfx)
+  SetVar("Sound_EnableAllSound", v.all)
+end
+do
+  local out = CreateFrame("Frame")
+  pcall(out.RegisterEvent, out, "PLAYER_LOGOUT")
+  out:SetScript("OnEvent", function() pcall(TB.VolumeBack) end)
+  ns.On("Login", function() pcall(TB.VolumeBack) end)
+end
 ShowFaccione = function(name, tier, img, caption)
   local t = Spec(tier)
   if not t or not UIParent then return end
@@ -1402,7 +1425,10 @@ ShowFaccione = function(name, tier, img, caption)
   -- loud: the game's volume up to full for the time (and the sound on), put back after
   local saved
   if t.loud then
-    saved = { all = CVar("Sound_EnableAllSound"), sfx = CVar("Sound_EnableSFX"), master = CVar("Sound_MasterVolume") }
+    saved = true
+    -- (kept in the saved data too: a /reload or a logout in the middle would leave it at full)
+    ns.db.volBack = type(ns.db.volBack) == "table" and ns.db.volBack
+      or { all = CVar("Sound_EnableAllSound"), sfx = CVar("Sound_EnableSFX"), master = CVar("Sound_MasterVolume") }
     SetVar("Sound_EnableAllSound", "1")
     SetVar("Sound_EnableSFX", "1")
     SetVar("Sound_MasterVolume", "1")
@@ -1415,11 +1441,7 @@ ShowFaccione = function(name, tier, img, caption)
     face:Hide()
     if face.sound and StopSound then pcall(StopSound, face.sound, 300) end
     face.sound = nil
-    if saved then
-      SetVar("Sound_MasterVolume", saved.master)
-      SetVar("Sound_EnableSFX", saved.sfx)
-      SetVar("Sound_EnableAllSound", saved.all)
-    end
+    if saved then TB.VolumeBack() end
     FaceNext()
   end
   if C_Timer and C_Timer.After then C_Timer.After(t.s, Done) end
@@ -1692,9 +1714,20 @@ ns.On("StateChanged", function(state, kind) if kind ~= "M" then SwapsSeen(state)
 ns.On("MemberUpdated", function(rec) Remember(rec) end)
 -- my record came back from the friends (another computer was played on since): this PC's book is old; the piotte
 -- of the record are carried over again at the next update
-ns.On("SelfRestored", function()
+ns.On("SelfRestored", function(rec)
   local b = Book()
-  if b and not TB.Testing() then b.new = true end
+  if not b or TB.Testing() then return end
+  -- (only the deaths and the honor were missing: the piotte are right as they are)
+  if ns.P.whole == false then ns.P.whole = nil return end
+  -- (what the blank record had taken as new, and the old one had already: once)
+  local twice = 0
+  for _, l in ipairs({ b.got or {}, b.cd or {} }) do
+    for _, x in ipairs(l) do
+      if not x.pre and (x.at or 4e9) < (ns.state and ns.state.joinedAt or 0) then x.pre = true twice = twice + (x.n or 0) end
+    end
+  end
+  if twice > 0 and type(rec) == "table" and type(rec.pts) == "table" then rec.pts.t = math.max(0, (rec.pts.t or 0) - twice) end
+  b.new = true
 end)
 ns.On("SelfChanged", function(state, reason)
   if state ~= ns.state or reason == "pts" or reason == "vote" then return end

@@ -77,8 +77,8 @@ BR = A.ns.Breccia
 check(BR is not None and len(list(A.ns.state.members.keys())) == 2, 'two in the patto, la breccia loaded')
 
 # --- the numbers (classic): an area of level 10 (Stormwind) gives nothing at 59; 35 is the lowest that gives
-check(BR.ExploreXP(59, 10) == 0, 'Stormwind City (level 10) at 59: 0 XP')
-check(BR.ExploreXP(59, 34) == 0 and BR.ExploreXP(59, 35) == 13, 'at 59: level 34 nothing, level 35 gives 13')
+check(BR.ExploreXP(59, 10) == 8, 'Stormwind City (level 10) at 59: a tenth, 8 XP')
+check(BR.ExploreXP(59, 34) == 27 and BR.ExploreXP(59, 35) == 27 and BR.ExploreXP(58, 24) == 19 and BR.ExploreXP(58, 26) == 21, 'low areas: a tenth, as measured')
 check(BR.ExploreXP(59, 50) == 376 and BR.ExploreXP(59, 57) == 600 and BR.ExploreXP(59, 60) == 660, 'at 59: level 50 376, 57 600, 60 660')
 check(BR.ExploreXP(20, 30) == 200, 'an area far above you: the base XP of your level + 5')
 check(BR.ExploreXP(60, 60) == 0, 'at 60 nothing')
@@ -93,7 +93,8 @@ check(BR.ToSixty(rec(lv=58, xp=197000, xpm=202300)) == 5300 + 209800, 'to 60 fro
 check(BR.ToSixty(rec(lv=60)) == 0, 'at 60: nothing')
 st = lambda r, fx: tuple(BR.Stand(r, fx))
 check(st(rec(lv=59, xp=209300, xpm=209800), 600) == ('ready', 500), 'missing 500, the finale gives 600: ready')
-check(st(rec(lv=59, xp=209000, xpm=209800), 600) == ('far', 800), 'missing 800: not yet')
+check(st(rec(lv=59, xp=209295, xpm=209800), 26) == ('ready', 505) and st(rec(lv=59, xp=209200, xpm=209800), 26) == ('far', 600), 'ready from 500 (and the 5 of the count), not before')
+check(BR.Guards(1000, 13, 9000) == 39 and BR.Guards(50, 13, 0) == 4 and BR.Guards(50, 13, 30) == 2 and BR.STOP == 500, 'how many guards, the rest running out')
 check(st(rec(lv=58, xp=1, xpm=202300), 600)[0] == 'low', 'at 58: still under')
 check(st(rec(lv=59, xp=1, xpm=209800), None)[0] == 'open', 'no finale chosen: just the XP')
 
@@ -167,12 +168,12 @@ v = A.ns.UI._views.cap
 f = v.breccia
 check(f is not None and f.IsShown(f) and not v.cal.IsShown(v.cal), 'Cap, La breccia: the page shows, the calendar hides')
 fin = str(f.fin.GetText(f.fin))
-check('prima guardia' in fin and 'stimato' in fin, 'the finale: the first guard, estimated (%s)' % fin)
+check('le guardie de Stormwind' in fin and 'stimato' in fin, 'the finale: the first guard, estimated (%s)' % fin)
 # the default: a 55 elite (480 at 59) split among 6 at least, half kept: 40
 check(BR.Share(None) == 40, 'a share: 480 / 6 / 2 = 40 (%s)' % BR.Share(None))
 steps = [str(b.text.GetText(b.text)) for b in f.steps.values() if b.IsShown(b)]
-check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and any(x.startswith("Mo'") for x in steps), 'er piano: 59 done, then what to do now (%s)' % steps[:4])
-check(any("nun c'hai gnente da scoprì" in x for x in steps) and any("Grom'gol" in x and 'prima guardia' in x for x in steps[-1:]), 'the way: nothing to discover; the day: Grom\'gol, the first guard (%s)' % steps[-1])
+check(len(steps) >= 4 and 'Arriva ar 59' in steps[0] and any('Pronto' in x and 'guardie' in x for x in steps), 'er piano: 59 done, then what to do now (%s)' % steps[:4])
+check(any("nun c'hai gnente da scoprì" in x for x in steps) and any("Grom'gol" in x and 'le guardie' in x for x in steps[-1:]), 'the way: nothing to discover; the day: Grom\'gol, the first guard (%s)' % steps[-1])
 rows = [r for r in f.rows.values() if r.IsShown(r)]
 check(len(rows) == 2, 'one row each')
 txt = str(rows[0].cells[1].GetText(rows[0].cells[1]))
@@ -251,8 +252,8 @@ c = A.ns.db.breccia.conta
 l1, n1, x1 = int(c[1].l), int(c[1].n), int(c[1].x)
 check(('Livello 59 raggiunto', 'x') in ls and ('Arrivato a 199.800 XP', 'x') in ls and ('Uccidi da solo questi mob (niente gruppo, niente élite):', 'o') in ls, 'the list, in plain Italian: 59 and the parking done, the mobs to kill (%s)' % ls)
 check(any(t == '- Mob di livello %d (%d XP l\'uno): uccisi 0 su %d' % (l1, x1, n1) and k == '-' for t, k in ls), 'the mobs as objectives: 0 of %d of level %d (%s)' % (n1, l1, ls))
-check(any(t.startswith('Poi fermati: ti mancher') and t.endswith('XP al 60') for t, k in ls), 'then stop, with what will be left')
-check(ls[-1][0] == 'Il giorno della breccia: in raid, uccidete la prima guardia di Stormwind' and ls[-1][1] == 'o', 'the day last, to do')
+check(any(t.startswith('Poi fermati: ti mancheranno 50') and t.endswith('XP al 60') for t, k in ls), 'then stop, with what will be left')
+check(ls[-1][0] == 'Il giorno della breccia: in raid, uccidete le guardie di Stormwind' and ls[-1][1] == 'o', 'the day last, to do')
 cur = [l for l in ov.lines.values() if l.IsShown(l) and 'Uccidi da solo' in str(l.text.GetText(l.text))][0]
 check(cur.text.tc is not None and abs(cur.text.tc[1] - 1) < 0.01 and abs(cur.text.tc[3] - 1) < 0.01, 'the step to do in white')
 # one mob of the list: one less of it, the same levels, the objective moves
@@ -268,9 +269,9 @@ check(cnt and ('%d|r de livello %d' % (n1 - 1, l1)) in cnt[0], 'the page says th
 A.g.P_XP = 200500 + x1 + BR.KillXP(59, 48)
 A.g.FIRE('PLAYER_XP_UPDATE', 'player'); secs(1)
 c3 = A.ns.db.breccia.conta
-check(c3 is not None and all(int(c3[i].n) == int(c3[i].n0) for i in range(1, len(c3) + 1)), 'another level: a new count')
+check(c3 is not None, 'another level: the count goes on')
 tot = sum(int(c3[i].n) * int(c3[i].x) for i in range(1, len(c3) + 1))
-check(209800 - (200500 + x1 + BR.KillXP(59, 48)) - tot == int(c3.r) and 1 <= int(c3.r) <= 5, 'the new count lands exact too')
+check(209800 - (200500 + x1 + BR.KillXP(59, 48)) - 500 - tot == int(c3.r) and 1 <= int(c3.r) <= 5, 'the new count lands exact too')
 # the X takes it away, the page's check puts it back; nothing at 60, nothing for an alt
 ov.x.Click(ov.x)
 check(not ov.IsShown(ov) and A.ns.db.opts.breccia == False, 'the X: off the screen, remembered')
@@ -325,11 +326,11 @@ A.lua.execute('''
 UNITS.target = { guid = "Creature-0-4372-0-12-68-0000AB12CD", level = 58, class = "elite" }
 ''')
 A.g.FIRE('PLAYER_TARGET_CHANGED')
-gd = A.ns.MyRecord().gd
+gd = A.ns.MyRecord().gu
 check(gd is not None and int(gd.l) == 58 and int(gd.e) == 1, 'a Stormwind City Guard on my target: level 58, elite')
 A.lua.execute('UNITS.target = { guid = "Creature-0-4372-0-12-69-0000AB12CD", level = 30, class = "normal" }')
 A.g.FIRE('PLAYER_TARGET_CHANGED')
-check(int(A.ns.MyRecord().gd.l) == 58, 'another creature: nothing')
+check(int(A.ns.MyRecord().gu.l) == 58, 'another creature: nothing')
 A.lua.execute('IsInRaid = function() return true end GetNumGroupMembers = function() return 10 end')
 A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Blackrock Soldier dies, you gain 20 experience. (+10 exp Rested bonus, -30 raid penalty)')
 rp = A.ns.MyRecord().rp
@@ -383,6 +384,75 @@ check(B.ns.state.members['Player-1-AAA'].bk is not None and int(B.ns.state.membe
 
 A.ns.UI.ShowCap('cal')
 check(v.cal.IsShown(v.cal) and not f.IsShown(f), 'back to the calendar')
+
+
+# er Giampaolo a la consegna: a quest past the guide's limit (199.800 at 59) or to the 60 stops on his face
+A.lua.execute('CLOSED = 0; CloseQuest = function() CLOSED = CLOSED + 1 end; GetRewardXP = function() return REWARD_XP end')
+A.g.FIRE('QUEST_FINISHED')
+BRm = A.ns.Breccia
+gf = lambda: A.g.ErPattoBrecciaGiampaolo
+def turnin(lv, xp, reward, xpm=209800):
+    A.g.P_LEVEL, A.g.P_XP, A.g.P_XPMAX, A.g.REWARD_XP = lv, xp, xpm, reward
+    A.g.FIRE('QUEST_COMPLETE')
+turnin(59, 190000, 6000)
+check(gf() is None or not gf().IsShown(gf()), 'giampaolo: 190.000 + 6.000 stays under the limit, no face')
+turnin(59, 196000, 6000)
+check(gf() is not None and gf().IsShown(gf()), 'giampaolo: 196.000 + 6.000 goes past 199.800, the face')
+check('limite de la guida' in str(gf().sub.GetText(gf().sub)) and '202.000' in str(gf().small.GetText(gf().small)), 'giampaolo: the limit, and where he would land')
+check(any('basta.ogg' in str(s) for s in A.g.SOUNDS.values()), 'giampaolo: his voice')
+gf().no.GetScript(gf().no, 'OnClick')(gf().no)
+check(not gf().IsShown(gf()) and int(A.g.CLOSED) == 1, "giampaolo: Lascia sta' closes the quest")
+turnin(59, 196000, 6000)
+gf().yes.GetScript(gf().yes, 'OnClick')(gf().yes)
+check(not gf().IsShown(gf()) and int(A.g.CLOSED) == 1, 'giampaolo: Consegnala lo stesso takes the face away, the quest stays open')
+turnin(59, 205000, 6000)
+check(gf().IsShown(gf()) and 'ding ar 60' in str(gf().sub.GetText(gf().sub)), 'giampaolo: to the 60, the worse line')
+A.g.FIRE('QUEST_FINISHED')
+check(not gf().IsShown(gf()) and int(A.g.CLOSED) == 1, 'giampaolo: the quest closed another way, the face goes, nothing more closed')
+turnin(58, 150000, 9000, 154000)
+check(not gf().IsShown(gf()), 'giampaolo: at 58, a quest that only dings 59 low: nothing')
+turnin(58, 150000, 210000, 154000)
+check(gf().IsShown(gf()), 'giampaolo: at 58, a quest that dings 59 and goes past the limit: the face')
+A.g.FIRE('QUEST_FINISHED')
+turnin(60, 0, 6000)
+check(not gf().IsShown(gf()), 'giampaolo: at 60, nothing')
+A.ns.db.opts.breccia = False
+turnin(59, 196000, 6000)
+check(not gf().IsShown(gf()), 'giampaolo: la breccia off, nothing')
+A.ns.db.opts.breccia = True
+r = BRm.TryGuard(); ok, why = (r if isinstance(r, tuple) else (r, None))
+if ok:
+    check(gf().IsShown(gf()) and 'De prova' in str(gf().small.GetText(gf().small)), "giampaolo: er capo's try")
+    gf().no.GetScript(gf().no, 'OnClick')(gf().no)
+    check(int(A.g.CLOSED) == 1, "giampaolo: the try closes no quest")
+else:
+    check('capo' in str(why), 'giampaolo: the try is for er capo only')
+A.g.P_LEVEL, A.g.P_XP, A.g.P_XPMAX = 59, 200500, 209800
+
+# er conto de l'XP
+X = BRm.X
+A.g.P_LEVEL, A.g.P_XP, A.g.P_XPMAX = 59, 200500, 209800
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+X.Zero()
+A.g.SlashCmdList.ERPATTO('xp')
+xf = A.g.ErPattoContoXP
+check(xf.shown and 'Presi in tutto' in str(xf.tot.text) and 'Gnente' in str(xf.by.text), "conto: open, empty")
+A.g.FIRE('CHAT_MSG_SYSTEM', 'Discovered Raven Hill: 19 experience gained')
+A.g.P_XP = 200519; A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+A.g.P_XP = 200759; A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+A.g.FIRE('CHAT_MSG_COMBAT_XP_GAIN', 'Boar dies, you gain 240 experience.')
+A.g.P_XP = 200764; A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+tot, by, n = X.Sums()
+check(tot == 264 and n == 3 and by.area.x == 19 and by.mob.x == 240 and by.altro.x == 5, 'conto: the chat before or after the bar, the rest as other (%s, %s)' % (tot, n))
+check('Raven Hill' in str(xf.rows[3].what.text) and '+19' in str(xf.rows[3].x.text) and str(xf.rows[2].what.text) == 'Boar', 'conto: what and how much')
+A.g.P_LEVEL, A.g.P_XP, A.g.P_XPMAX = 60, 0, 290000
+A.g.FIRE('PLAYER_XP_UPDATE', 'player')
+check(X.List()[1].x == 209800 - 200764, 'conto: the ding, what was missing')
+xf.zero.Click(xf.zero)
+check(X.Sums()[0] == 0, 'conto: Da zero')
+A.ns.db.breccia.conto = None
+check(X.Sums()[0] > 0, 'conto: the old discoveries are there the first time')
+A.g.P_LEVEL, A.g.P_XP, A.g.P_XPMAX = 59, 200500, 209800
 
 errs = A.errors() + B.errors()
 check(not errs, 'no errors (%s)' % errs[:3])

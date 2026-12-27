@@ -535,12 +535,13 @@ end
 local function ConfirmBtn(parent, text, w, onConfirm)
   local b
   b = Btn(parent, text, w, function(self)
-    if self.armed and GetTime() - self.armed < 4 then
+    -- (on a row of a list that moves: the second click only for the same one)
+    if self.armed and GetTime() - self.armed < 4 and self.armedFor == self.guid then
       self.armed = nil
       self:SetText(text)
       onConfirm(self)
     else
-      self.armed = GetTime()
+      self.armed, self.armedFor = GetTime(), self.guid
       self:SetText("Sicuro? Riclicca")
       if C_Timer then C_Timer.After(4, function() if self.armed then self.armed = nil self:SetText(text) end end) end
     end
@@ -601,8 +602,14 @@ end
 
 -- the name in its class colour, the nickname after (never instead); no pegno icon in front (too small to read,
 -- the user removed it: who is a la gogna is in Progresso, Cimitero)
+-- (after the name: the mark another module gives to someone, if any)
+local function Mark(rec)
+  if not (ns.NameTag and rec) then return "" end
+  local ok, t = pcall(ns.NameTag, rec)
+  return ok and type(t) == "string" and t or ""
+end
 local function Colored(rec, plain)
-  local base = "|c" .. ClassHex(rec.cls) .. tostring(rec.name) .. "|r"
+  local base = "|c" .. ClassHex(rec.cls) .. tostring(rec.name) .. "|r" .. Mark(rec)
   if plain or not ns.Sfide then return base end
   local n = ns.Sfide.NickOf(rec)
   return base .. (n and (" |cffff8040\"" .. n.t .. "\"|r") or "")
@@ -765,8 +772,10 @@ end
 -- bottom tabs as in the vanilla character frame: the unselected ones are black with a thin edge and tuck under
 -- the window border; the selected one is part of the window, the border opens and runs round it (LayoutChrome).
 -- Their art is drawn by the window itself, under its border; the buttons only take the click and the label.
-local function MakeTab(i, key, label)
+local function MakeTab(i, key, label, locked)
   local b = CreateFrame("Button", "ErPattoFrameTab" .. i, f)
+  -- locked(): true while it can't be opened (grey, as the game's disabled tabs; no click)
+  b.locked = locked
   b:SetFrameLevel(f:GetFrameLevel() + 20)
   b.key = key
   b.text = Text(b, "GameFontNormalSmall", label, nil, "CENTER")
@@ -775,19 +784,20 @@ local function MakeTab(i, key, label)
   b:SetSize(math.max(64, tw + 30), TAB_H)
   -- no glow on the mouse: the label turns white, nothing else
   b.hl = { SetShown = function() end }
-  b:SetScript("OnEnter", function(self) if not self.selected then self.text:SetFontObject("GameFontHighlightSmall") end end)
-  b:SetScript("OnLeave", function(self) if not self.selected then self.text:SetFontObject("GameFontNormalSmall") end end)
+  b:SetScript("OnEnter", function(self) if not self.selected and not self.off_ then self.text:SetFontObject("GameFontHighlightSmall") end end)
+  b:SetScript("OnLeave", function(self) if not self.selected and not self.off_ then self.text:SetFontObject("GameFontNormalSmall") end end)
   -- the unselected look, owned by the window so its border covers the top
   b.off = { fill = f:CreateTexture(nil, "BACKGROUND", nil, -6) }
   b.off.fill:SetColorTexture(0, 0, 0, 1)
   for _, k in ipairs({ P_L, P_R, P_BL, P_BR, P_B }) do b.off[k] = RailTex(f, nil, k, "BACKGROUND", -5) end
-  b:SetScript("OnClick", function()
+  b:SetScript("OnClick", function(self)
+    if self.off_ then return end
     if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_TAB) end
     SelectTab(key)
   end)
   function b:SetSelected(on)
     self.selected = on
-    self.text:SetFontObject(on and "GameFontHighlightSmall" or "GameFontNormalSmall")
+    self.text:SetFontObject(on and "GameFontHighlightSmall" or (self.off_ and "GameFontDisableSmall" or "GameFontNormalSmall"))
     self.text:ClearAllPoints()
     self.text:SetPoint("CENTER", 0, on and 1 or 3)
     self.hl:SetShown(not on)
@@ -2151,24 +2161,25 @@ local function Build()
   BuildImp()
   BuildCapo()
   local order = {}
-  for _, x in ipairs(UI.extra) do if x.first == true then order[#order + 1] = { x.key, x.label } end end
+  for _, x in ipairs(UI.extra) do if x.first == true then order[#order + 1] = { x.key, x.label, x.locked } end end
   for _, t in ipairs({ { "botteghino", "Botteghino" }, { "lunario", "Caciare" }, { "progresso", "Progresso" }, { "cap", "Cap" }, { "gruppi", "Squadre" }, { "imp", "Impostazioni" }, { "capo", "Capo" } }) do
     order[#order + 1] = t
     -- a tab that asked to stand after this one
-    for _, x in ipairs(UI.extra) do if x.first == t[1] then order[#order + 1] = { x.key, x.label } end end
+    for _, x in ipairs(UI.extra) do if x.first == t[1] then order[#order + 1] = { x.key, x.label, x.locked } end end
   end
-  for i, t in ipairs(order) do MakeTab(i, t[1], t[2]) end
+  for i, t in ipairs(order) do MakeTab(i, t[1], t[2], t[3]) end
   f:SetScript("OnShow", function() f.Face() UI.Refresh() end)
   f:SetScript("OnHide", function() if UI.CloseMenus then UI.CloseMenus() end end)
 end
 
 UI._views, UI._tabs = views, tabs
 
--- other files add their own tabs: build() runs when the window is first built, refresh(view) when it shows; first:
+-- other files add their own tabs: build() runs when the window is first built, refresh(view) when it shows; locked():
+-- true while the tab is grey and can't be clicked; first:
 -- true puts it before the others, the key of a tab puts it after that one
 UI.extra = {}
-function UI.AddView(key, label, build, refresh, first)
-  UI.extra[#UI.extra + 1] = { key = key, label = label, build = build, first = first }
+function UI.AddView(key, label, build, refresh, first, locked)
+  UI.extra[#UI.extra + 1] = { key = key, label = label, build = build, first = first, locked = locked }
   UI.refreshers = UI.refreshers or {}
   UI.refreshers[key] = refresh
 end
@@ -2186,7 +2197,7 @@ function UI.FitScroll(scroll, contentH, viewH)
 end
 
 UI.H = { Box2 = Box2, MarbleTiles = MarbleTiles, RedButton = RedButton, CloseX = CloseX, Dropdown = Dropdown, FitScroll = UI.FitScroll, Stone = Stone, Chrome = Chrome, DialogHeader = DialogHeader, Marble = Marble, VanillaScroll = VanillaScroll, Border = Border, MEDIA = MEDIA, Radio = Radio, BarColor = BarColor, Input = Input, Label = Label, TopTab = TopTab, Box = Box, Text = Text, Btn = Btn, Tip = Tip, HideTip = HideTip, Colored = Colored, StateText = StateText,
-  Position = Position, CapBar = CapBar, NewView = NewView, StatOf = StatOf, Online = Online, Safe = Safe, ClassHex = ClassHex }
+  Position = Position, CapBar = CapBar, NewView = NewView, StatOf = StatOf, Online = Online, Safe = Safe, ClassHex = ClassHex, Mark = Mark }
 function UI.IsShown(key) return f and f:IsShown() and current == key end
 
 local REFRESH = { cap = RefreshCap, gruppi = RefreshGruppi, imp = RefreshImp, capo = RefreshCapo }
@@ -2198,7 +2209,13 @@ function UI.Refresh()
   refreshing = true
   Safe(function()
     local state = ns.state
-    for _, v in pairs(views) do v:Hide() end
+    -- the page to show; the others hidden. The one already there isn't touched: hidden and shown again, a box one is
+    -- writing in lost the keyboard
+    local function Page(key)
+      for k, v in pairs(views) do if k ~= key then v:Hide() end end
+      views[key]:Show()
+      return views[key]
+    end
     local acct = not state and ns.AccountPatto and ns.AccountPatto() or nil
     if not state and not acct then
       for _, b in ipairs(tabs) do b:Hide() end
@@ -2208,9 +2225,9 @@ function UI.Refresh()
       f.alert:SetText("")
       if wantCreate then
         views.create.startBtn:SetText(U.When(views.create.startAt))
-        views.create:Show()
+        Page("create")
       else
-        views.welcome:Show()
+        Page("welcome")
       end
       return
     end
@@ -2233,12 +2250,20 @@ function UI.Refresh()
       v.link:SetText(ns.alt and "Scollegalo" or "Collegalo come alt")
       v.link.tip = ns.alt and { "Scollegalo", "Esce dar patto: sparisce da sotto " .. name .. " appena entri co' " .. name .. "." }
         or { "Collegalo come alt", "L'amichi lo vedono sotto " .. name .. ", co' nome e livello. Nun conta pe' gnente." }
-      v:Show()
+      Page("alt")
       return
     end
     local admin = ns.CanAdmin()
     for _, b in ipairs(tabs) do b:SetShown(b.key ~= "capo" or admin) end
     if current == "capo" and not admin then current = "imp" end
+    -- a locked tab: grey, no click, and not the one open
+    for _, b in ipairs(tabs) do
+      if b.locked then
+        local ok, on = pcall(b.locked)
+        b.off_ = ok and on and true or nil
+        if b.off_ and current == b.key then current = "cap" end
+      end
+    end
     for _, b in ipairs(tabs) do b:SetSelected(b.key == current) end
     LayoutTabs()
     local s = state.settings
@@ -2252,18 +2277,17 @@ function UI.Refresh()
       local known = 0
       for _ in pairs(state.members) do known = known + 1 end
       w.info:SetText("Sei entrato cor codice " .. state.code .. ".\nAppena 'n artro der patto è online, l'addon riceve er ritmo e le squadre.\nCollegamento: " .. C.stats.mode .. ", membri conosciuti: " .. known)
-      w:Show()
+      Page("waiting")
       return
     end
     if not P.HasSettings(state) then
       -- settings tab still works while waiting (leave, diagnostics)
-      views.imp:Show()
-      Safe(RefreshImp, views.imp)
+      Safe(RefreshImp, Page("imp"))
       return
     end
     local v = views[current]
     if not v then current = "cap" v = views.cap end
-    v:Show()
+    Page(current)
     local fn = REFRESH[current] or (UI.refreshers and UI.refreshers[current])
     fn(v)
   end)

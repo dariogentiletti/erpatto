@@ -172,9 +172,10 @@ function F.DeathKind()
   local myLv = Plain(Safe(UnitLevel, "player"), "number") or 1
   local killer, kLv, kPlayer, kType
   if Safe(UnitExists, "target") == true and Safe(UnitCanAttack, "player", "target") == true and Safe(UnitIsDead, "target") ~= true then
-    killer = Plain(Safe(UnitName, "target"), "string")
-    kLv = Plain(Safe(UnitLevel, "target"), "number")
     kPlayer = Safe(UnitIsPlayer, "target") == true
+    -- (a player: name and surname, on Forever UnitName says the first name alone)
+    if kPlayer then killer = U.FullName("target") else killer = Plain(Safe(UnitName, "target"), "string") end
+    kLv = Plain(Safe(UnitLevel, "target"), "number")
     kType = Plain(Safe(UnitCreatureType, "target"), "string")
   end
   local kind = "mostro"

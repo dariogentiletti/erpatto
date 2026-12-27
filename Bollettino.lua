@@ -18,7 +18,7 @@ local GREY, GOLD, GREEN, RED, WHITE = "|cff9d9d9d", "|cffffd100", "|cff20ff20", 
 local ICON = "Interface\\Icons\\"
 local GOLDICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
 local function Short(m) return U.Short(m and m.name) end
-local function Colored(m) return "|c" .. H.ClassHex(m.cls) .. Short(m) .. "|r" end
+local function Colored(m) return "|c" .. H.ClassHex(m.cls) .. Short(m) .. "|r" .. (H.Mark and H.Mark(m) or "") end
 local function W(m, wk, k)
   if ns.Tombola then return ns.Tombola.Weekly(m, wk)[k] or 0 end
   local w = m.stats and m.stats.w and m.stats.w[wk]
@@ -949,9 +949,11 @@ end
 -- bulletin of the week that just ended counts them)
 ns.On("Login", function()
   if not C_Timer then return end
-  C_Timer.After(10, function() pcall(B.SnapTitles) end)
+  -- (all after a minute and a half: before, the friends' numbers of the last days are still coming in)
+  local from = GetTime and GetTime() or 0
+  C_Timer.After(100, function() pcall(B.SnapTitles) end)
   -- last week's bulletin put aside (the others' records are in by now)
   C_Timer.After(120, function() pcall(B.Archive) end)
-  C_Timer.After(12, function() pcall(Home.ShowBulletin, false) end)
-  C_Timer.NewTicker(300, function() pcall(B.SnapTitles) pcall(Home.ShowBulletin, false) end)
+  C_Timer.After(105, function() pcall(Home.ShowBulletin, false) end)
+  C_Timer.NewTicker(300, function() if (GetTime and GetTime() or 0) - from < 95 then return end pcall(B.SnapTitles) pcall(Home.ShowBulletin, false) end)
 end)

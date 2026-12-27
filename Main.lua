@@ -93,6 +93,7 @@ local function Activate(state, recordGuid, isAlt)
     state.syncVer = P.SCHEMA
   end
   for _, r in pairs(state.members) do P.InitVersions(r) end
+  if not isAlt and P.Undouble(state, state.members[recordGuid]) then U.Log("Patto", "ore e quest contate du' vorte: rimesse a posto") end
   C.Start(state, recordGuid, ns.myName)
   T.Start(state, recordGuid, ns.me, ns.myName, isAlt)
   U.Log("Patto", "attivo", state.code, isAlt and "alt" or "principale")
@@ -123,6 +124,11 @@ function ns.JoinPatto(text, by)
   end
   if ns.alt then ns.LeavePatto(true) end
   local old = ns.db.patti[code]
+  -- (a record begun again: what the game told the one of before isn't in it)
+  local bf = type(ns.db.bf) == "table" and ns.db.bf
+  if bf and type(bf[code .. ":" .. ns.me]) == "table" and not (type(old) == "table" and type(old.members) == "table" and old.members[ns.me]) then
+    bf[code .. ":" .. ns.me] = true
+  end
   local state
   if type(old) == "table" and type(old.members) == "table" then
     state = old
@@ -133,7 +139,7 @@ function ns.JoinPatto(text, by)
   -- back in a patto I left from this PC: what I had done in it is mine again
   local gone = type(ns.db.gone) == "table" and ns.db.gone[code]
   if type(gone) == "table" and gone.guid == ns.me and state.members[ns.me] then
-    P.Absorb(state.members[ns.me], P.CleanMember(gone) or {}, state.joinedAt)
+    P.Absorb(state.members[ns.me], P.CleanMember(gone) or {}, state.joinedAt, state)
     ns.db.gone[code] = nil
     U.Log("Patto", "rientrato ner patto", code, ": ripresi li dati de prima")
   end
@@ -331,6 +337,8 @@ local function Help()
   U.Say("  /patto bug - rapporto pe' segnalà 'n problema")
   U.Say("  /patto prova - modalità de prova, solo pe' er capo (membri finti, li vedi solo te)")
   U.Say("  /patto linguaccia - la linguaccia der Giampaolo de prova, solo pe' er capo")
+  U.Say("  /patto xp - er conto de l'XP: quanta ne pìi, da che e dove")
+  U.Say("  /patto giampaolo - er Giampaolo che ferma 'na quest oltre er limite de la breccia, de prova, solo pe' er capo")
   U.Say("  /patto paolo no - Er Paolo nun te chiama più (/patto paolo sì pe' riaccenne)")
   if ns.IsCapo and ns.IsCapo() then U.Say("  /patto paolo [chiamata] - 'na chiamata de prova, solo pe' er capo") end
   if ns.IsCapo and ns.IsCapo() then U.Say("  /patto squillo <nome> [nota] - 'no squillo gratis a 'n amico (io: a te), solo pe' er capo") end
@@ -389,6 +397,12 @@ SlashCmdList.ERPATTO = function(raw)
     local ok, on = ns.Tombola.TryLinguaccia()
     if not ok then U.Say(on) return end
     U.Say(on and "linguaccia de prova: la vedi solo te. Riscrivi /patto linguaccia (o \"Paga\", gratis) pe' levalla." or "linguaccia de prova levata.")
+  elseif msg == "xp" then
+    if ns.Breccia then ns.Breccia.X.Toggle() end
+  elseif msg == "giampaolo" then
+    -- er capo sees the face that stops a quest past the guide's limit (it touches no quest)
+    local ok, why = ns.Breccia.TryGuard()
+    if not ok then U.Say(why) end
   elseif msg == "annuncio" then
     if ns.UI then ns.UI.ShowAnnouncement() end
   elseif msg == "stato" or msg == "cap" then

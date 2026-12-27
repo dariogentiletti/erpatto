@@ -207,11 +207,12 @@ X.INFO = {
     "La barretta sotto lo schermo è blu si stai indietro, verde ar cap, rossa sopra. Si 'na quest te fa passà er cap, l'addon t'avvisa prima.",
     "Chi passa er cap se becca la linguaccia der Giampaolo su tutto lo schermo, finché er cap nun l'aripija. Se la pò levà prima co' 500 piotte (si er cap sale e lui sta ancora sopra, torna).",
     "Sotto: er calendario de li cap de tutte le squadre." },
-  ["cap:breccia"] = { "La breccia", "Tutti ar 60 assieme, entrando a Stormwind: er raid ammazza la prima guardia ar cancello, e chi è pronto dinga quanno casca.",
+  ["cap:breccia"] = { "La breccia", "Tutti ar 60 assieme, entrando a Stormwind: er raid ammazza le guardie finché dingano tutti.",
     "Er piano tuo: quello che devi fà tu, passo pe' passo. Quello fatto diventa grigio; passace sopra pe' li dettagli.",
-    "Ar 59 fino a 199.800 fai come te pare. Da lì la conta: quanti mob ammazzà e de che livello, da solo, e a ogni mob scende. Finisci a 1-5 XP dar 60: sei pronto, e la parte de la guardia te fa dingà. Da lì gnente mob e gnente quest.",
+    "Ar 59 fino a 199.800 fai come te pare. Da lì la conta: quanti mob ammazzà e de che livello, da solo, e a ogni mob scende. Finisci a 500 XP dar 60: sei pronto. Quarcuno te lo dà la strada, er resto le guardie. Da lì gnente mob e gnente quest.",
+    "Si 'na quest te porta oltre 199.800 (o ar 60), prima de consegnalla esce er Giampaolo: \"Consegnala lo stesso\" o \"Lascia sta'\".",
     "Su lo schermo: er piano sta pure accanto a la barretta der cap, co' li mob da ammazzà, così lo segui mentre giochi. La X lo leva, \"Su lo schermo\" lo rimette.",
-    "L'aree che nun hai mai scoperto te danno XP la prima vorta (ar 59 quelle de livello 35 o più): quelle su la strada scoprile prima de fermà la barra.",
+    "L'aree che nun hai mai scoperto te danno XP la prima vorta (pure quelle basse, 'n pochetto): pe' questo ce se ferma prima.",
     "Er patto: chi è pronto e chi no. Niente sessanta ner raid: se pijano 'na parte de l'XP." },
   gruppi = { "Squadre", "Le squadre der patto, chi c'è e a che livello sta. \"Passa qui\" pe' cambià squadra." },
   progresso = { "Progresso", "Corsa: chi va più forte (livelli, ore, quest, dungeon, sordi, rari, PvP).",
@@ -275,7 +276,7 @@ function X.ShareText()
   local wk = math.max(1, M.WeekIndex(s, U.Now()))
   local B = ns.Bollettino
   local d = B and B.Data and B.Data(wk, true)
-  local function plain(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|", "")) end
+  local function plain(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|", "")) end
   local function money(c)
     c = math.floor(c or 0)
     local g, sv, cu = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100

@@ -171,7 +171,7 @@ function CE.GoodMoment()
   if U.InBattleground() then return false, "battleground" end
   if UnitIsAFK and U.Plain(UnitIsAFK("player"), "boolean") then return false, "afk" end
   if Shown("CinematicFrame") or Shown("MovieFrame") then return false, "cinematica" end
-  if Shown("ErPattoViaggio") then return false, "viaggio" end
+  if Shown("ErPattoQuaderno") then return false, "quaderno" end
   if U.MediaBusy and U.MediaBusy() then return false, "suona antro" end
   return true
 end

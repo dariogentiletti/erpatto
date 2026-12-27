@@ -1,9 +1,10 @@
-# Er Patto 1.0.45
+# Er Patto 1.0.46
 
-- **La breccia de Stormwind: er piano tuo** (Cap, scheda "La breccia"), passo pe' passo, pe' arrivà ar 60 giusto er giorno de la breccia.
-  - Ar 59 sali come te pare fino a 199.800 XP. Da lì l'addon fa la conta esatta de li mob da ammazzà da solo, quanti e de che livello, e la tiene ferma da 'n mob a l'antro.
-  - Impara quanto dà davero ogni livello de mob, e li mob più bassi der tuo contano giusto (misurato su Forever).
-  - Le quest da nun consegnà, perché te porterebbero ar 60 prima der giorno.
-  - Via le strade e le scoperte: la strada è una, Grom'gol.
-- **La lista su lo schermo**, accanto a la barretta der cap, come quella de le quest: li passi co' le spunte e li mob da ammazzà, in italiano chiaro, senza aprì /patto. Esce dar 50 ar 59; se leva co' la X o co' "Su lo schermo" ner piano tuo.
-- **Sfide:** sistemato 'n errore che faceva cresce senza fine er file salvato.
+- **Chi reinstalla er gioco ritrova tutto:** quest, ore giocate, morti, onore, piotte, titoli e diario tornano da l'amici der patto, senza conta' gnente du' vorte. A chi j'è già successo se rimette a posto da solo.
+- **La breccia de Stormwind:** la conta de li mob mo' se ferma a 500 XP dar 60 (prima a 1-5), così c'è posto pe' l'XP che te dà la strada.
+- **Er Giampaolo a la consegna:** si 'na quest te porta oltre er limite der piano (o ar 60), esce lui prima che la consegni. Decidi tu.
+- **Er cartellone:** mentre scrivi, er cursore nun scappa più.
+- **La schedina, le puntate e le caciare:** chiuse solo quanno so' arrivati li numeri de tutti; posta ridata si la caciara è annullata o nun c'ha indovinato nessuno; le puntate aperte nun se perdono più.
+- **Sfide e gogna:** sistemate la finestra de la bella che se chiudeva prima e la lista che ogni tanto spariva.
+- **Si la gilda nun fa passà li messaggi** l'addon passa da li sussuri, senza insiste.
+- Tanti artri aggiustamenti sotto er cofano.

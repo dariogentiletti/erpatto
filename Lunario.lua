@@ -81,6 +81,8 @@ L.BGS = { "Warsong Gulch", "Arathi Basin", "Alterac Valley" }
 L.MAX_STAKE = 25        -- as the schedina
 L.SETTLE_AFTER = 180    -- the results wait three minutes after the end (the records come in)
 L.SETTLE_LATEST = 3600  -- after an hour, with whatever came
+L.LOST = 21 * 86400
+L.MAX_OPEN, L.MAX_LIST = 6, 10 -- how many of one's own can be to come, and how many stay in his record
 L.KEEP = 7 * 86400      -- a finished one stays in the list a week
 
 local function Now() return U.Now() end
@@ -111,15 +113,24 @@ local function CanAdmin() return ns.CanAdmin and ns.CanAdmin() end
 -- reading the records
 ----------------------------------------------------------------------
 function L.Events()
-  local out, seen = {}, {}
+  -- one of an id: its owner's (the id begins with the end of his number). Er capo calls off someone else's with a copy
+  -- of it in his own list: whichever is met first, it's off for everybody, and it stays its owner's
+  local out, at, off = {}, {}, {}
   for guid, m in pairs(Members()) do
     for _, e in ipairs(m.ev or {}) do
-      if type(e.id) == "string" and not seen[e.id] then
-        seen[e.id] = true
-        out[#out + 1] = { id = e.id, by = guid, k = e.k, n = e.n, t = e.t, d = e.d or 120, tm = e.tm or "", m = e.m or 0, no = e.no, x = e.x, q = e.q }
+      if type(e.id) == "string" then
+        local own = e.id:sub(1, 7) == tostring(guid):sub(-6) .. ":"
+        if e.x == 1 and (own or P.IsAdmin(ns.state, guid)) then off[e.id] = true end
+        local i = at[e.id]
+        if not i or (own and not out[i].own) then
+          i = i or #out + 1
+          at[e.id] = i
+          out[i] = { id = e.id, by = guid, k = e.k, n = e.n, t = e.t, d = e.d or 120, tm = e.tm or "", m = e.m or 0, no = e.no, q = e.q, own = own or nil }
+        end
       end
     end
   end
+  for _, e in ipairs(out) do e.x = off[e.id] and 1 or nil end
   table.sort(out, function(a, b) if a.t ~= b.t then return a.t < b.t end return a.id < b.id end)
   return out
 end
@@ -231,11 +242,15 @@ function L.Create(o)
     e.q = table.concat(L.Qs(e), ",")
   end
   if e.no == "" then e.no = nil end
-  -- my list: the new one, then the ones not finished long ago
-  local keep = { e }
+  -- my list: the new one, then the ones still to come (never lost: who bet on one would lose his stake), then the
+  -- finished ones of the last days
+  local keep, done = { e }, {}
   for _, x in ipairs(MyList("ev")) do
-    if #keep < 6 and Now() < (x.t or 0) + (x.d or 120) * 60 + L.KEEP then keep[#keep + 1] = x end
+    if x.x ~= 1 and Now() < L.End(x) then keep[#keep + 1] = x
+    elseif Now() < (x.t or 0) + (x.d or 120) * 60 + L.KEEP then done[#done + 1] = x end
   end
+  if #keep > L.MAX_OPEN then return false, "C'hai già " .. L.MAX_OPEN .. " caciare in ballo: aspetta che ne finisca una." end
+  for _, x in ipairs(done) do if #keep < L.MAX_LIST then keep[#keep + 1] = x end end
   Save("ev", keep)
   -- who puts it up is in
   L.Answer(e.id, 1)
@@ -259,7 +274,7 @@ function L.Cancel(id)
   if e.by ~= ns.recordGuid then
     -- the capo calls off someone else's: a copy of it in his own list, called off (the newest copy wins: x)
     local keep = { { id = e.id, k = e.k, n = e.n, t = e.t, d = e.d, tm = e.tm, m = e.m, no = e.no, x = 1, at = Now() } }
-    for _, x in ipairs(MyList("ev")) do if #keep < 6 and x.id ~= e.id then keep[#keep + 1] = x end end
+    for _, x in ipairs(MyList("ev")) do if #keep < L.MAX_LIST and x.id ~= e.id then keep[#keep + 1] = x end end
     Save("ev", keep)
   else
     local list = MyList("ev")
@@ -295,10 +310,19 @@ function L.Bet(id, q, pick, stake)
   if stake > L.MAX_STAKE then return false, "Ar massimo " .. Piotte(L.MAX_STAKE) .. "." end
   if not ns.Tombola or stake > ns.Tombola.Balance() then return false, "Nun c'hai abbastanza piotte." end
   local keep = { { i = id, q = q, p = pick, s = stake, at = Now() } }
+  -- the ones not paid yet stay (one pushed out of the list never would be); then the paid ones of the last days
+  local book = ns.Sfide and ns.Sfide.Store and ns.Sfide.Store()
+  book = book and book.book or {}
+  local paid = {}
   for _, x in ipairs(MyList("eb")) do
     local old = L.Find(x.i)
-    if #keep < 14 and (not old or Now() < L.End(old) + L.KEEP) then keep[#keep + 1] = x end
+    if not old or Now() < L.End(old) + L.KEEP then
+      local line = book["ev:" .. x.i .. ":" .. x.q]
+      if line and line.got ~= nil then paid[#paid + 1] = x else keep[#keep + 1] = x end
+    end
   end
+  if #keep > 14 then return false, "C'hai già troppe puntate aperte: aspetta che ne finisca una." end
+  for _, x in ipairs(paid) do if #keep < 14 then keep[#keep + 1] = x end end
   if ns.Sfide and ns.Sfide.Pay then ns.Sfide.Pay("ev:" .. id .. ":" .. q, stake, "ev", pick) end
   Save("eb", keep)
   if ns.Tombola then ns.Tombola.Update() end
@@ -352,7 +376,17 @@ function L.Settle(e)
   return net, paid
 end
 function L.SettleAll()
-  for _, e in ipairs(L.Events()) do pcall(L.Settle, e) end
+  local there = {}
+  for _, e in ipairs(L.Events()) do there[e.id] = true pcall(L.Settle, e) end
+  -- a stake on one that's in nobody's record any more (three weeks after): given back
+  local st = Book()
+  if not (st and type(st.book) == "table" and ns.Sfide.Got) then return end
+  for id, b in pairs(st.book) do
+    local ev = type(id) == "string" and id:match("^ev:(.+):[^:]+$")
+    if ev and type(b) == "table" and b.got == nil and not there[ev] and Now() - (b.at or Now()) > L.LOST then
+      ns.Sfide.Got(id, b.s or 0, "ev", b.o)
+    end
+  end
 end
 
 ----------------------------------------------------------------------
@@ -1264,8 +1298,11 @@ local function RefreshDetail(v)
         local win = L.Winners(e, q, res)
         local who = {}
         for g in pairs(win) do who[#who + 1] = Short(all[g]) end
+        -- (nobody bet on who did it, or nobody did: the stakes went back, as L.Settle does)
+        local right = 0
+        for _, x in ipairs(pool.bets) do if win[x.p] then right = right + x.s end end
         row.m:SetText((#who > 0 and ("L'ha fatto " .. GOLD .. table.concat(who, ", ") .. "|r") or (GREY .. "Nessuno|r")) ..
-          (b and (b and win[b.p] and (GREEN .. ", hai vinto|r") or (RED .. ", hai perso|r")) or ""))
+          (b and (right == 0 and (GREY .. ", posta ridata|r") or win[b.p] and (GREEN .. ", hai vinto|r") or (RED .. ", hai perso|r")) or ""))
       elseif b then
         local ret = L.Return(e, q, b.p, b.s, true, pools)
         row.m:SetText("Tu: " .. Piotte(b.s) .. " su " .. Colored(all[b.p]) .. (ret and (GREY .. ", si vince: |r" .. GREEN .. ret .. "|r") or ""))
@@ -1482,7 +1519,9 @@ function L.OpenNew(at)
   SU.Reset(d)
   form = { k = "dg", m = L.KINDS.dg.max, lastK = "dg", day = 1, h = 21, mi = 0, d = 120, tm = MyTeam() or "" }
   if at then
-    local days = math.floor((at - Now()) / 86400 + 0.5)
+    -- (the days between the two dates: at is the evening of the one clicked, now can be any hour)
+    local p = U.RomeParts(Now())
+    local days = math.floor((at - U.FromRome(p.year, p.month, p.day, 20, 0)) / 86400 + 0.5)
     form.day = math.max(0, math.min(19, days))
   end
   d.name:SetText("")

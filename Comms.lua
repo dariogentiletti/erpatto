@@ -32,6 +32,7 @@ local guildSet = {}     -- guid -> true: patto members in my guild (from its ros
 local guildOnline = {}  -- guid -> true: of those, the ones online now
 local guildHeard = {}   -- guid -> clock: heard through the guild
 local guildFail = false -- the game refused an addon message to the guild: whispers as before
+local guildFailAt, guildFails = 0, 0 -- since when, and how many refusals in a row
 local chanBlocked = false -- the channel is there, but addon messages in it are refused: whispers to the roster
 local roster, rosterOK, displayIdx = {}, false, nil -- guid -> name of who is in the patto's channel now
 -- names to start from when we know nobody yet: who invited us, or the name written next to the code
@@ -39,6 +40,7 @@ local seeds = {}
 local recent = {}
 local helloReplyAt = {}
 local lastHelloAt = 0
+local firstHelloAt -- the first hello of a friend (what he holds) this session
 local firstHeardAt -- the first message from a friend this session
 local pendingSends = {}
 local whispered = {}
@@ -249,8 +251,10 @@ C.InMyGroup = InMyGroup
 -- a friend reached over Battle.net is addressed "bn:<game account>": their messages go by SendGameData;
 -- a friend in my group gets it over the group (it always arrives, whatever the name)
 local function Enqueue(kind, target, body, urgent, key)
-  if kind == "WHISPER" and type(target) == "string" and not target:match("^bn:") and InMyGroup(target) then
-    kind, target = GroupKind() or kind, nil
+  -- (the group looked at again: just left, its names are still known for a few seconds)
+  local gk = kind == "WHISPER" and type(target) == "string" and not target:match("^bn:") and InMyGroup(target) and GroupKind()
+  if gk then
+    kind, target = gk, nil
     if key then key = key:gsub(">.*$", "") .. ">group" end
   end
   local bn = type(target) == "string" and tonumber(target:match("^bn:(%d+)$"))
@@ -451,7 +455,6 @@ local function ResultOk(res)
 end
 
 local pauseUntil = 0
-local guildFailAt, guildFails = 0, 0
 local function Tick()
   local now = Clock()
   if lastTick then tokens = math.min(BUCKET_MAX, tokens + (now - lastTick) / REFILL) end
@@ -635,7 +638,9 @@ local function ChangedPieces(only)
       -- starting point, not a change (a blank record on a new PC must not go over the friends' real copies)
       -- (and once it's no more fresh: a piece never given a version, that nobody has, goes now)
       if sums[p] == nil and rec.fresh then sums[p] = sum
-      elseif sums[p] ~= sum or (not rec.fresh and (rec.sv[p] or 0) == 0) then
+      -- (come back from the friends as it was before I came in: given again once, as mine of now. Who had heard me
+      -- leave didn't take one from before the goodbye)
+      elseif sums[p] ~= sum or (not rec.fresh and (rec.sv[p] or 0) < math.max(1, tonumber(state.joinedAt) or 0)) then
         rec.sv[p] = math.max(math.floor(U.Now()), (rec.sv[p] or 0) + 1)
         rec.up = math.max(rec.up or 0, rec.sv[p])
         sums[p] = Sum(P.PieceData(rec, p)) .. "@" .. tostring(rec.sv[p])
@@ -758,6 +763,7 @@ Responder = function(g, asker, notOwner)
 end
 
 local prevSentAt = {}
+C.OWED_FOR = 900
 local function OnHello(from, h, sender)
   if type(h) ~= "table" then return end
   if type(h.p) == "number" and h.p > ns.PROTO and not warnedProto then
@@ -773,7 +779,8 @@ local function OnHello(from, h, sender)
   local function cmp(kind, mine, theirs)
     theirs = type(theirs) == "number" and theirs or 0
     if mine > theirs then
-      Schedule(kind .. ":" .. mine .. tag, function() SendPiece(kind, to) end)
+      -- (who has just come in has none: before the records, that fill the line for minutes, or he can't start)
+      Schedule(kind .. ":" .. mine .. tag, function() SendPiece(kind, to) end, theirs == 0 and 0.05 + math.random() * 0.4 or nil)
     elseif theirs > mine then
       theyNewer = true
     end
@@ -781,18 +788,28 @@ local function OnHello(from, h, sender)
   cmp("S", state.settings.v or 0, h.sv)
   cmp("A", state.admins.v or 0, h.av)
   cmp("B", state.bans.v or 0, h.bv)
-  -- "my record is new on this PC" and I hold a real copy of it, newer than theirs: it goes back to them whole
-  if h.fr == true then
-    local theirs = state.members[from]
-    if theirs and not theirs.fresh and (theirs.up or 0) > (tonumber(h.fb) or 0) then
-      Schedule("R:" .. from .. tag, function()
-        if state.members[from] and not state.members[from].fresh then C.SendTo("M", state.members[from], to) end
-      end)
+  -- a friend says to hold my record newer than what I came in with: my minute of waiting doesn't end till it's here,
+  -- piece by piece (it takes a minute alone, and the whole patto comes with it: the minute ended before, and the
+  -- blank record of who had reinstalled the game went over everybody's good copy). A quarter of an hour at most
+  local mine = state.members[me]
+  if type(h.m) == "table" and next(h.m) then firstHelloAt = firstHelloAt or Clock() end
+  if mine and mine.fresh and type(h.m) == "table" then
+    local has = P.Unvector(h.m[me])
+    local came = type(mine.fsv) == "table" and mine.fsv or mine.sv or {}
+    local based = (tonumber(mine.base) or 0) > 0
+    for _, p in ipairs(has and P.PIECE_ORDER or {}) do
+      if (has[p] or 0) > math.max(came[p] or 0, 1e9) and (not based or p == "t" or p == "w") then
+        C.owed = C.owed or { at = Clock(), v = {} }
+        C.owed.v[p] = math.max(C.owed.v[p] or 0, has[p])
+      end
     end
   end
   -- an old life of theirs I keep aside (they left, were cacciati, started again): it goes back to them
   local pv = type(state.prev) == "table" and state.prev[from]
-  if pv and (not state.members[from] or P.Behind(state.members[from], pv)) then
+  local pr = state.members[from]
+  -- (only the deaths and the honor missing: an addon before the 1.0.46 can't take them, it's sent when he has the new one)
+  if pv and pr and not P.Behind(pr, pv) and U.OldVersion(h.ver, 1, 0, 46) then pv = nil end
+  if pv and (not pr or P.Owes(pr, pv)) then
     -- once a session; three sessions he didn't take it (his addon takes an old life only soon after joining
     -- again): it stays with him as it is, no more sent at every hello of his (a whole record each time)
     state.prevTries = type(state.prevTries) == "table" and state.prevTries or {}
@@ -804,9 +821,9 @@ local function OnHello(from, h, sender)
       U.Log("Comms", "rimanno a", sender or from, "li dati de prima")
       Schedule("PV:" .. from .. tag, function()
         local p = type(state.prev) == "table" and state.prev[from]
-        if p and to then Enqueue("WHISPER", to, Body("M", p), false, "PV:" .. from)
-        elseif p then Broadcast(Body("M", p), false, "PV:" .. from) end
-      end)
+        if p and to then Enqueue("WHISPER", to, Body("M", p), true, "PV:" .. from)
+        elseif p then Broadcast(Body("M", p), true, "PV:" .. from) end
+      end, 0.1)
     end
   end
   -- who left: gone here too (and their old record no more asked for)
@@ -837,7 +854,12 @@ local function OnHello(from, h, sender)
     -- patto to give is shared out among all who are online, each sending some, at the same time)
     -- (through the guild, the others too, a few seconds later, if nobody did: two who see the patto differently
     -- could each think it's the other's turn)
-    local picked = #list > 0 and g ~= from and Responder(g, from) == me
+    -- (their own record too, when it's new on their PC, the game reinstalled or another computer, and what I have
+    -- of it is newer: before anything else, the counters first. It went whole, and begun again at every hello of
+    -- theirs, twenty seconds one from the other: a record of ten KB, a minute long, never got to the end)
+    local lost = g == from and h.fr == true and not rec.fresh
+    local yours = g ~= from or lost
+    local picked = #list > 0 and yours and Responder(g, from, lost) == me
     -- (and by whisper, where nobody hears the others: when the same asker still lacks it a minute and a half
     -- after asking the first time, whoever has it gives it)
     local k = from .. ">" .. g
@@ -845,10 +867,10 @@ local function OnHello(from, h, sender)
     local late = stillMissing[k] and Clock() - stillMissing[k] > 90
     -- (by whisper, a member they don't have at all also goes from one of us besides its owner: the owner may not
     -- reach them, as one only on Battle.net)
-    local backup = #list > 0 and g ~= from and not picked
+    local backup = #list > 0 and yours and not picked
       and (not to or late or (not theirs and g ~= me and Responder(g, from, true) == me))
     if picked or backup then
-      local delay = picked and (mine and (0.2 + math.random() * 0.8) or (0.5 + math.random() * 1.5)) or (15 + math.random() * 10)
+      local delay = picked and (lost and 0.6 or mine and (0.2 + math.random() * 0.8) or (0.5 + math.random() * 1.5)) or (15 + math.random() * 10)
       local asked = Clock()
       Schedule("Y>" .. g .. tag .. ":" .. math.floor(asked / 10), function()
         local r = state.members[g]
@@ -862,7 +884,11 @@ local function OnHello(from, h, sender)
         end
         -- (who and what level, the counters... at the head of my line: someone is waiting for them; the rest after)
         local now, later = {}, {}
-        for _, p in ipairs(still) do if C.URGENT_PIECE[p] then now[#now + 1] = p else later[#later + 1] = p end end
+        if lost then for _, p in ipairs({ "t", "w" }) do for _, x in ipairs(still) do if x == p then now[#now + 1] = p end end end end
+        for _, p in ipairs(still) do
+          if lost then if p ~= "t" and p ~= "w" then now[#now + 1] = p end
+          elseif C.URGENT_PIECE[p] then now[#now + 1] = p else later[#later + 1] = p end
+        end
         SendPieces(g, now, to, true)
         SendPieces(g, later, to, false)
       end, delay)
@@ -1044,6 +1070,12 @@ local function Handle(body, sender, channel)
     end
     local old = type(data) == "table" and type(data.guid) == "string" and state.members[data.guid]
     local oldLv, oldTeam = old and old.lv, old and old.team
+    -- an old life of mine given back in the first minute of a session, when my record is still waiting for a newer
+    -- copy of itself: kept for after (a friend sends it once a session, and it was thrown away)
+    if old and data.guid == me and old.fresh and (tonumber(old.base) or 0) > 0 and (tonumber(data.up) or 4e9) <= (state.joinedAt or 0) then
+      if not C.oldLife or P.Behind(C.oldLife, data) then C.oldLife = data end
+      return
+    end
     changed = P.MergeMember(state, data, me)
     if changed and data.guid == me then C.MarkSelfDirty(1) end
     if changed then
@@ -1253,6 +1285,7 @@ function C.Start(st, myGuid, playerName)
   seeds = {}
   for who in pairs(ns.db and type(ns.db.seeds) == "table" and ns.db.seeds[st.code] or {}) do seeds[who] = true end
   heard, pending, weakSent = {}, {}, {}
+  C.oldLife, C.owed, firstHelloAt = nil, nil, nil
   firstHeardAt = nil
   if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
   if not ticker then ticker = C_Timer.NewTicker(0.25, Tick) end
@@ -1261,11 +1294,29 @@ function C.Start(st, myGuid, playerName)
       if state and not P.HasSettings(state) and Clock() - searchedAt >= 60 and Clock() - (C.startedAt or 0) < 1800 then C.Search() end
       -- a minute after the first friend was heard, and nobody had an older record of mine: it's really new
       local mine = state and state.members[me]
-      if mine and mine.fresh and firstHeardAt and Clock() - firstHeardAt > 60 then
+      -- (or one does, and it's on its way: C.owed)
+      local owed = false
+      if C.owed and mine and Clock() - C.owed.at < C.OWED_FOR then
+        for p, v in pairs(C.owed.v) do if (mine.sv and mine.sv[p] or 0) < v then owed = true break end end
+      end
+      -- (a record begun from nothing: the minute starts when a friend has said what he holds, not at any message)
+      local from = firstHeardAt
+      if mine and (tonumber(mine.base) or 0) == 0 and not firstHelloAt and from and Clock() - from < 300 then from = nil
+      elseif mine and (tonumber(mine.base) or 0) == 0 and firstHelloAt then from = firstHelloAt end
+      if mine and mine.fresh and from and Clock() - from > 60 and not owed then
         P.UpdateSelf(state, me, { fresh = false }, "fresh")
         mine.fsv = nil
         -- (what waited for it, the counters above all, goes now)
         C.MarkSelfDirty(1)
+      end
+      if C.oldLife and mine and not state.members[me].fresh then
+        local old = C.oldLife
+        C.oldLife = nil
+        if P.MergeMember(state, old, me) then
+          U.Log("Patto", "ripresi li dati de prima, tenuti da 'n amico")
+          C.MarkSelfDirty(1)
+          ns.Fire("StateChanged", state, "M")
+        end
       end
       -- the guild says friends are online, but in five minutes not one message came through it (it doesn't carry
       -- them here, or they all have an older addon): back to whispers

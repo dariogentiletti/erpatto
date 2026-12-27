@@ -1052,7 +1052,9 @@ function T.Backfill()
   ns.db.bf = ns.db.bf or {}
   local key = tostring(state.code) .. ":" .. tostring(myGuid)
   if ns.db.bf[key] then return end
-  ns.db.bf[key] = true
+  -- (what the game told, apart from what's counted here: an old life coming back later already has it)
+  local told = {}
+  ns.db.bf[key] = told
   local rec = state.members[me]
   rec.stats = rec.stats or { t = {}, w = {} }
   rec.stats.t = rec.stats.t or {}
@@ -1061,9 +1063,9 @@ function T.Backfill()
   -- the game also marks hidden bookkeeping "quests" as done: only trust a number that a real character could have
   local q = CompletedQuests()
   local lv = U.Plain(UnitLevel("player"), "number") or 1
-  if q and lv <= 60 and q <= lv * 25 + 20 and q > (t.q or 0) then t.q = q found[#found + 1] = q .. " quest" end
+  if q and lv <= 60 and q <= lv * 25 + 20 and q > (t.q or 0) then told.q = q - (t.q or 0) t.q = q found[#found + 1] = q .. " quest" end
   local hk = ReadPvP()
-  if hk and hk > (t.hk or 0) then t.hk = hk found[#found + 1] = hk .. " uccisioni" end
+  if hk and hk > (t.hk or 0) then told.hk = hk - (t.hk or 0) t.hk = hk found[#found + 1] = hk .. " uccisioni" end
   if #found > 0 then
     rec.up = U.Now()
     ns.Fire("SelfChanged", state, "backfill")
@@ -1085,7 +1087,11 @@ function T.OnTimePlayed(total)
   local since = (s and s.start and U.Now() > s.start) and (U.Now() - s.start) or 0
   total = math.min(total, since)
   local t = state.members[me].stats.t
+  -- (my record came back from the friends meanwhile, with its hours: those are the right ones)
+  if (t.pt or 0) >= 600 then return end
   if total > (t.pt or 0) then
+    local told = ns.db and ns.db.bf and ns.db.bf[tostring(state.code) .. ":" .. tostring(myGuid)]
+    if type(told) == "table" then told.pt = math.floor(total) - (t.pt or 0) end
     t.pt = math.floor(total)
     state.members[me].up = U.Now()
     ns.Fire("SelfChanged", state, "backfill")
@@ -1131,7 +1137,7 @@ function T.GroupDead()
   local names, there = {}, 0
   for _, u in ipairs(units) do
     local okE, exists = pcall(UnitExists or function() return true end, u)
-    local n = U.Plain(UnitName(u), "string")
+    local n = U.FullName(u)
     if okE and U.Plain(exists, "boolean") ~= false and n and n ~= "" and n ~= UNKNOWNOBJECT then
       local okC, on = pcall(UnitIsConnected or function() return true end, u)
       if not (okC and U.Plain(on, "boolean") == false) then
@@ -1166,7 +1172,11 @@ function T.WatchWipe()
       wipeWatch = nil
       local z = GetRealZoneText and U.Plain(GetRealZoneText(), "string")
       table.sort(names)
-      P.UpdateSelf(state, me, { wp = { at = U.Now(), z = (z and z ~= "") and z or nil, n = table.concat(names, ", "):sub(1, 160), c = #names } }, "wipe")
+      -- (a whole raid: the first ones, and how many more)
+      local said = {}
+      for i = 1, math.min(#names, #names == 9 and 9 or 8) do said[i] = names[i] end
+      local text = table.concat(said, ", ") .. (#names > #said and (" e artri " .. (#names - #said)) or "")
+      P.UpdateSelf(state, me, { wp = { at = U.Now(), z = (z and z ~= "") and z or nil, n = text:sub(1, 160), c = #names } }, "wipe")
       ns.Fire("MyWipe", z)
       return
     end
@@ -1684,13 +1694,19 @@ local function Duel(winner, loser, ko)
   end
 end
 
-function T.OnSystemMessage(msg)
-  if type(msg) ~= "string" or U.IsSecret(msg) then return end
+-- the game's line at the end of a duel: who won, who lost, and whether by knockout (else the loser ran away). Any other
+-- line, a death too: nothing
+function T.DuelOf(msg)
+  if type(msg) ~= "string" or U.IsSecret(msg) then return nil end
   duelKO = duelKO or PatternFrom(DUEL_WINNER_KNOCKOUT)
   duelFled = duelFled or PatternFrom(DUEL_WINNER_RETREAT)
   local ko = MatchArgs(msg, duelKO)
   local a = ko or MatchArgs(msg, duelFled)
-  if a and a[1] and a[2] then Duel(a[1], a[2], ko ~= nil) end
+  if a and a[1] and a[2] then return a[1], a[2], ko ~= nil end
+end
+function T.OnSystemMessage(msg)
+  local w, l, ko = T.DuelOf(msg)
+  if w then Duel(w, l, ko) end
 end
 
 ----------------------------------------------------------------------

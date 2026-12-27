@@ -448,7 +448,7 @@ function J.OnDeath()
   if not j then return end
   local killer
   if Safe(UnitExists, "target") == true and Safe(UnitCanAttack, "player", "target") == true then
-    killer = Plain(Safe(UnitName, "target"), "string")
+    if Safe(UnitIsPlayer, "target") == true then killer = U.FullName("target") else killer = Plain(Safe(UnitName, "target"), "string") end
   end
   local _, kind = Safe(GetInstanceInfo)
   Push(j.deaths, { at = U.Now(), z = Zone(), lv = Level(), by = killer, inst = Plain(kind, "string") }, CAP.deaths)
@@ -708,10 +708,22 @@ function J.ShareData(j)
     sec = Plain(sec, "number") or 0
     if type(g) == "string" and sec >= 3600 then t[#t + 1] = { g = g, h = math.floor(sec / 3600) } end
   end
+  d.o = Clock(j)
+  -- (a journal begun again, the game reinstalled: what the friends had kept of the one of before goes with it)
+  local was = type(j.was) == "table" and j.was
+  if was then
+    d.l = math.min(d.l, was.l or d.l)
+    for k, v in pairs(was.s or {}) do d.s[k] = (d.s[k] or 0) + v end
+    for _, x in ipairs(was.t or {}) do
+      local y
+      for _, z in ipairs(t) do if z.g == x.g then y = z end end
+      if y then y.h = y.h + x.h else t[#t + 1] = { g = x.g, h = x.h } end
+    end
+    d.o = d.o or was.o
+  end
   table.sort(t, function(a, b) if a.h ~= b.h then return a.h > b.h end return a.g < b.g end)
   for i = #t, 6, -1 do t[i] = nil end
   d.t = t
-  d.o = Clock(j)
   return d
 end
 local function Same(a, b)
@@ -724,7 +736,12 @@ end
 function J.Share()
   if ns.alt or not (ns.state and ns.MyRecord) then return end
   local rec = ns.MyRecord()
-  local d = rec and J.ShareData()
+  if not rec or rec.fresh then return end
+  local d = J.ShareData()
+  if d and rec.jd and (rec.jd.l or 60) < d.l then
+    local j = J.Get()
+    if j and not j.was then j.was = U.Copy(rec.jd) d = J.ShareData(j) end
+  end
   if not d or Same(d, rec.jd) then return end
   rec.jd = d
   rec.up = U.Now()
@@ -732,8 +749,10 @@ function J.Share()
 end
 ns.On("MyDing", function() if C_Timer then C_Timer.After(8, function() pcall(J.Share) end) else pcall(J.Share) end end)
 
+-- (my record is mine again a minute after the login, when the friends have been heard: not before)
+ns.On("SelfChanged", function(_, why) if why == "fresh" then pcall(J.Share) end end)
 ns.On("Login", function()
-  if C_Timer then C_Timer.After(30, function() pcall(J.Share) end) end
+  if C_Timer then C_Timer.After(30, function() pcall(J.Share) end) C_Timer.After(150, function() pcall(J.Share) end) end
   local j = J.Get()
   if not j then return end
   Push(j.sessions, { at = U.Now(), lv = Level() }, CAP.sessions)

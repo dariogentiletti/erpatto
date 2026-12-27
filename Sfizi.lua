@@ -422,7 +422,9 @@ local function TopY()
     local hs = hud.GetEffectiveScale and Num(hud:GetEffectiveScale()) or 1
     local us = UIParent.GetEffectiveScale and Num(UIParent:GetEffectiveScale()) or 1
     local r = (hs > 0 and us > 0) and hs / us or 1
-    if top * r > h - 130 then y = bottom * r - h - 40 end
+    -- (lower when something else hangs under the bar)
+    local deep = ns.Registro and ns.Registro.TrackDepth and ns.Registro.TrackDepth() or 0
+    if top * r > h - 130 then y = bottom * r - h - math.max(40, deep + 8) end
   end
   return y
 end
@@ -666,6 +668,8 @@ end
 -- once a minute: is there a padrone, not me, and is he near?
 function SZ.Serve()
   if not ns.state or ns.alt then return end
+  -- (in a fight the game doesn't let an addon ask how far he is, nor take a key)
+  if InCombatLockdown and InCombatLockdown() then return end
   local e = SZ.Active("pd")
   if not e or e.g == ns.recordGuid or (TB().Mine and TB().Mine(e.g)) then return end
   local now = GetTime and GetTime() or 0

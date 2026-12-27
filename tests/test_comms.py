@@ -210,6 +210,7 @@ F.logout(); secs(5)
 F.state = F.ns.P.Join(code2, 'G-NIA', 'Er Nia')  # everything gone: a new record from nothing
 F.ns.P.UpdateSelf(F.state, 'G-NIA', F.lua.table_from({'lv': 5}))
 F.login(); F.ns.C.SentSums(F.lua.table()); secs(40)  # (the WTF folder lost: nothing given from this PC)
+fails(F.state.members['G-NIA'].pts is not None and F.state.members['G-NIA'].pts.t == 57, 'lost WTF: within forty seconds it is back'); secs(100)
 mine = F.state.members['G-NIA']
 fails(mine.pts is not None and mine.pts.t == 57 and mine.team == 't1' and mine.lv == 5 and not mine.fresh,
       'lost WTF: her record came back from the friends (57 piotte, her squadra), with her level of now (5): %s %s %s' % (mine.pts and mine.pts.t, mine.team, mine.lv))

@@ -4,11 +4,12 @@
 --   - how much XP each one still lacks to 60, his rest, where he stands against the finale, and what to kill next
 --   - the guard's level (anyone who targets one, or the game's data: 55, elite) and the raid's XP penalty (read in
 --     the chat line of a kill in raid: "(-N raid penalty)"; a half until someone measures it)
---   - the high areas near Stormwind he never discovered: at 59 an area of level 35 or more gives XP the first time
---     (below 35 nothing; Stormwind City is level 10), so the way there can make him ding early
+--   - the high areas near Stormwind he never discovered: at 59 an area gives XP the first time (a low one a tenth of
+--     its base: 8 to 27), so the way there can make him ding early
+--   - er conto de l'XP (/patto xp): every XP taken, what gave it and where, summed over a trip
 --   - the discoveries of the patto, with the XP the game gave: Forever's real numbers
 --   - er piano: at 59 up to 199.800 as one likes, then the count (how many mobs of which two levels, alone) that
---     lands 1 to 5 XP from 60; on the page and on the screen, by the cap bar (a checklist, like the quest tracker,
+--     lands BR.STOP (500) XP from 60: room for what the way there gives the first time, the rest from the guards; on the page and on the screen, by the cap bar (a checklist, like the quest tracker,
 --     in plain Italian as the user asked)
 -- The XP is the classic one (the curve is the same on Forever); a lower mob gives its own level's base (measured),
 -- and what each level really gives at 59 is learned from my kills alone.
@@ -73,7 +74,8 @@ function BR.ExploreXP(plv, alv)
   local d = plv - alv
   if d < -5 then return BR.BASE[math.min(60, plv + 5)] or 0 end
   if d > 5 then
-    local pct = math.max(0, math.min(100, 100 - (d - 5) * 5))
+    -- never less than a tenth (Forever, measured at 58 and 59: Raven Hill 19, Raven Hill Cemetery 21, Bashal'Aran 9)
+    local pct = math.max(10, math.min(100, 100 - (d - 5) * 5))
     return math.floor((BR.BASE[alv] or 0) * pct / 100)
   end
   return BR.BASE[alv] or 0
@@ -155,12 +157,12 @@ end
 function BR.Finale()
   if BR.TEST_FIN then return BR.TEST_FIN end
   local b = ns.db and ns.db.breccia or {}
-  local gd = Newest("gd", b.guard)
+  local gd = Newest("gu", b.guard)
   local rp = Newest("rp", b.raid)
   local n, live = BR.RaidSize()
   return { k = "guardia", l = gd and gd.l or BR.GUARD.l, e = gd and (gd.e == 1 or gd.e == true) or (not gd and BR.GUARD.e),
     f = rp and rp.f and rp.f / 1000 or BR.RAID_F, n = n, live = live, seenL = gd ~= nil, seenF = rp ~= nil, rpN = rp and rp.n,
-    t = "la prima guardia de Stormwind" }
+    t = "le guardie de Stormwind" }
 end
 
 -- one member's share of the finale (without his rest): the kill split among the raid, less the raid's penalty
@@ -199,7 +201,7 @@ function BR.Stand(rec, fx)
   if rec.lv >= 60 then return "sixty", 0 end
   if rec.lv < 59 then return "low", miss end
   if not fx then return "open", miss end
-  if fx > 0 and miss <= fx then return "ready", miss end
+  if miss <= BR.STOP + 5 then return "ready", miss end
   return "far", miss
 end
 
@@ -457,7 +459,7 @@ function BR.SeeUnit(unit)
   -- the same as known, seen in the last day: nothing new
   if old and old.l == lv and old.e == e and U.Now() - (old.at or 0) < 86400 then return end
   ns.db.breccia.guard = { l = lv, e = e, at = U.Now() }
-  Share("gd", ns.db.breccia.guard)
+  Share("gu", ns.db.breccia.guard)
 end
 
 -- a kill in raid: "X dies, you gain N experience. (+R exp Rested bonus, -P raid penalty)": what a member keeps
@@ -556,7 +558,7 @@ local function StandText(st, miss, fx)
   if st == "low" then return GOLD .. "ancora sotto|r" end
   if st == "open" then return WHITE .. "ar 59|r" end
   if st == "ready" then return GREEN .. "pronto|r" end
-  if st == "far" then return GOLD .. "fà ancora " .. N(miss - fx) .. "|r" end
+  if st == "far" then return GOLD .. "fà ancora " .. N(miss - BR.STOP) .. "|r" end
   return GREY .. "?|r"
 end
 BR.StandText = StandText
@@ -622,6 +624,19 @@ end
 -- adds to them the same as it goes (in all: the kills' XP plus the rest, as long as it lasts, whatever the order).
 -- So from a few thousand XP away, a count of mobs of two levels lands exactly with 1 to `r` XP left.
 ----------------------------------------------------------------------
+BR.STOP = 500            -- where everyone stops: this far from the 60 (the way there gives XP the first time)
+BR.CLOSE = 100           -- nearer than this he could ding on the way
+-- how many guards from miss XP away, with this rest
+function BR.Guards(miss, share, rest)
+  if not (miss and share) or share <= 0 or miss <= 0 then return nil end
+  local n = 0
+  rest = rest or 0
+  while miss > 0 and n < 999 do
+    local b = math.min(rest, share)
+    miss, rest, n = miss - share - b, rest - b, n + 1
+  end
+  return n
+end
 BR.PARK = 10000          -- from this far from the 60, the counting; before, as one likes
 BR.LEVELS = { 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48 }
 local exactCache = {}
@@ -732,7 +747,7 @@ function BR.Plan(rec, fin, quests, mine)
   local fx = BR.FinaleXP(rec, fin) or share
   local top = BR.LEVEL[59]
   local park = top - BR.PARK
-  local lo, hi = top - fx, top - 1
+  local lo, hi = top - BR.STOP - 5, top - BR.CLOSE
   quests = quests or {}
   local qxp = 0
   for _, q in ipairs(quests) do qxp = qxp + (q.xp or 0) end
@@ -788,26 +803,28 @@ function BR.Plan(rec, fin, quests, mine)
   end
   -- 4. then the count of mobs, then still
   local ready = lv == 59 and rec.xp and rec.xp >= lo and rec.xp <= hi
-  local rmax = math.max(1, math.min(5, fx))
+  local rmax = 5
   if lv < 59 or not rec.xp or rec.xp < park then
     add({ t = "Quanno arrivi a " .. N(park) .. ", qui esce la lista de li mob da ammazzà: quanti e de che livello, uno pe' uno.",
-      tip = { "La conta", "Da " .. N(park) .. " l'addon te dice quanti mob ammazzà e de che livello, da solo, e li aggiorna a ogni mob.", "Finisci a 1-5 XP dar 60: la prima guardia te fa dingà." },
+      tip = { "La conta", "Da " .. N(park) .. " l'addon te dice quanti mob ammazzà e de che livello, da solo, e li aggiorna a ogni mob.", "Finisci a " .. N(BR.STOP) .. " XP dar 60: la strada te ne dà quarcuno, er resto le guardie." },
       s = "Arrivato a " .. N(park) .. " XP, qui comparirà la lista dei mob da uccidere",
       otip = { "La lista dei mob", "Quando arrivi a " .. N(park) .. " XP, qui compare la lista esatta: quanti mob uccidere e di che livello, da solo.",
-        "Si aggiorna a ogni mob ucciso. Alla fine ti mancheranno da 1 a 5 XP al 60: la prima guardia uccisa in raid ti farà salire." }, done = false })
+        "Si aggiorna a ogni mob ucciso. Alla fine ti mancheranno " .. N(BR.STOP) .. " XP al 60: le zone nuove sulla strada ne danno qualcuno, il resto le guardie uccise in raid." }, done = false })
   elseif ready then
-    add({ t = GREEN .. "Pronto.|r Te ne mancano " .. N(top - rec.xp) .. ": la prima guardia te fa dingà. Da mo' gnente mob, gnente quest.",
-      tip = { "La parte de la guardia", "Quanno casca la prima guardia, a te arivano " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (cor riposo)" or "") .. ".",
-        "Te ne mancano " .. N(top - rec.xp) .. ": dinghi lì, co' tutti l'antri." },
-      s = "Pronto: fermati qui. Non uccidere più niente e non consegnare quest (ti mancano " .. N(top - rec.xp) .. " XP al 60)",
-      otip = { "Pronto", "Quando cade la prima guardia ti arrivano " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (con il riposo)" or "") .. ".",
-        "Ti mancano " .. N(top - rec.xp) .. " XP: sali al 60 lì, con gli altri." }, done = true })
+    local left = top - rec.xp
+    local g = BR.Guards(left, share, rec.rest)
+    add({ t = GREEN .. "Pronto.|r Te ne mancano " .. N(left) .. (g and (": so' " .. g .. " guardie.") or ".") .. " Da mo' gnente mob, gnente quest.",
+      tip = { "La parte de le guardie", "Ogni guardia te dà " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (cor riposo)" or "") .. (fin.n and ", in " .. fin.n .. " ner raid." or "."),
+        "Quello che scopri pe' strada te leva quarche guardia." },
+      s = "Pronto: fermati qui. Non uccidere più niente e non consegnare quest (ti mancano " .. N(left) .. " XP al 60)",
+      otip = { "Pronto", "Ogni guardia ti dà " .. N(fx) .. " XP" .. (rec.rest and rec.rest > 0 and " (con il riposo)" or "") .. (fin.n and ", in " .. fin.n .. " nel raid" or "") .. (g and (": te ne servono " .. g .. ".") or "."),
+        "Le zone nuove che scopri sulla strada danno XP: è per questo che ti fermi prima." }, done = true })
   elseif rec.xp > hi then
     add({ t = RED .. "Troppo vicino: " .. N(top - rec.xp) .. " XP e dinghi. Gnente mob, gnente quest.|r",
       s = "Troppo vicino al 60 (mancano " .. N(top - rec.xp) .. " XP): non uccidere più niente", red = true, done = false })
   else
     local miss = top - rec.xp
-    local plan = mine and BR.Count(miss, rec.rest or 0, rmax) or BR.Exact(miss, rec.rest or 0, rmax)
+    local plan = mine and BR.Count(miss - BR.STOP, rec.rest or 0, rmax) or BR.Exact(miss - BR.STOP, rec.rest or 0, rmax)
     if plan then
       local left, sub = {}, {}
       for _, k in ipairs(plan) do
@@ -815,11 +832,11 @@ function BR.Plan(rec, fin, quests, mine)
         local n0 = k.n0 or k.n
         sub[#sub + 1] = { t = "Mob di livello " .. k.l .. " (" .. k.x .. " XP l'uno): uccisi " .. (n0 - k.n) .. " su " .. n0, done = k.n == 0, count = true }
       end
-      sub[#sub + 1] = { t = "Poi fermati: " .. (plan.r == 1 and "ti mancherà 1 XP" or ("ti mancheranno " .. plan.r .. " XP")) .. " al 60" }
-      add({ t = "Mo', da solo e senza gruppo, ammazza " .. table.concat(left, " e ") .. ". Poi fermo: te ne mancherà " .. plan.r .. ".",
+      sub[#sub + 1] = { t = "Poi fermati: " .. ("ti mancheranno " .. N(BR.STOP + plan.r) .. " XP") .. " al 60" }
+      add({ t = "Mo', da solo e senza gruppo, ammazza " .. table.concat(left, " e ") .. ". Poi fermo: te ne mancheno " .. N(BR.STOP + plan.r) .. ".",
         tip = { "La conta", "Solo mob normali (no élite) de quer livello, da solo: in gruppo l'XP se divide.",
           (rec.rest and rec.rest > 0) and ("Cor riposo (" .. N(rec.rest) .. ") li primi valgono de più: già contato.") or "Senza riposo: ogni mob vale esatto quanto scritto.",
-          "Alla fine te ne mancherà " .. plan.r .. ": la guardia te ne dà de più.",
+          "Alla fine te ne mancheno " .. N(BR.STOP + plan.r) .. ": er resto lo danno le guardie.",
           "Si ne ammazzi uno de 'n antro livello, la conta se rifà.",
           "Li primi mob: guarda in chat quanto te danno. Si nun torna, l'addon impara er numero vero e rifà la conta." },
         s = "Uccidi da solo questi mob (niente gruppo, niente élite):", sub = sub,
@@ -833,7 +850,7 @@ function BR.Plan(rec, fin, quests, mine)
       for _, l in ipairs(BR.LEVELS) do
         local x = BR.Kill59(l)
         local g = x + math.min(rec.rest or 0, x)
-        if miss - g > rmax and BR.Exact(miss - g, math.max(0, (rec.rest or 0) - math.min(rec.rest or 0, x)), rmax) then one = { l = l, x = g } break end
+        if miss - g > BR.STOP + rmax and BR.Exact(miss - BR.STOP - g, math.max(0, (rec.rest or 0) - math.min(rec.rest or 0, x)), rmax) then one = { l = l, x = g } break end
       end
       if one then
         add({ t = "Mo': ammazza " .. WHITE .. "1|r mob de livello " .. one.l .. " (+" .. one.x .. "), poi te do la conta.",
@@ -858,11 +875,11 @@ function BR.Plan(rec, fin, quests, mine)
     end
   end
   -- 6. the day
-  add({ t = "Er giorno: " .. BR.ROUTE.n .. ". Lì, tutti in raid, la prima guardia.",
-    tip = { "Er giorno", BR.ROUTE.n .. ".", "Er raid ammazza la prima guardia ar cancello: chi è pronto dinga lì.", "Gnente sessanta ner raid: se pijano 'na parte de l'XP." },
-    s = "Il giorno della breccia: in raid, uccidete la prima guardia di Stormwind",
+  add({ t = "Er giorno: " .. BR.ROUTE.n .. ". Lì, tutti in raid, le guardie.",
+    tip = { "Er giorno", BR.ROUTE.n .. ".", "Er raid ammazza le guardie finché dingano tutti.", "Gnente sessanta ner raid: se pijano 'na parte de l'XP." },
+    s = "Il giorno della breccia: in raid, uccidete le guardie di Stormwind",
     otip = { "Il giorno della breccia", "Zeppelin per Grom'gol, poi a piedi per Duskwood ed Elwynn Forest fino al cancello di Stormwind.",
-      "Il raid uccide la prima guardia al cancello: chi è pronto sale al 60 lì.", "Niente personaggi al 60 nel raid: si prendono una parte dell'XP." }, done = false })
+      "Il raid uccide le guardie finché tutti salgono al 60.", "Niente personaggi al 60 nel raid: si prendono una parte dell'XP." }, done = false })
   return steps
 end
 
@@ -951,8 +968,8 @@ local function RowTip(rec, fx)
   local st, miss = BR.Stand(rec, fx)
   if rec.lv then lines[#lines + 1] = "Livello " .. math.floor(rec.lv) .. (rec.xp and rec.xpm and rec.lv < 60 and (", " .. N(rec.xp) .. " / " .. N(rec.xpm)) or "") end
   if miss and miss > 0 then lines[#lines + 1] = "Je mancano " .. N(miss) .. " XP ar 60." end
-  if fx and st == "far" then lines[#lines + 1] = "Pe' er finale: tra " .. N(miss - fx) .. " e " .. N(miss - 1) .. " XP." end
-  if fx and st == "ready" then lines[#lines + 1] = "Nun deve pijà più de " .. N(miss - 1) .. " XP." end
+  if fx and st == "far" then lines[#lines + 1] = "Prima de fermasse: ancora " .. N(miss - BR.STOP) .. " XP." end
+  if fx and st == "ready" then lines[#lines + 1] = "È pronto: fermo così, er resto lo fanno le guardie." end
   if rec.rest and rec.rest > 0 and (rec.lv or 60) < 60 then lines[#lines + 1] = "Riposo: " .. N(rec.rest) .. " (li mob je danno er doppio)." end
   local by = BR.OpenByZone(rec)
   if by then
@@ -1230,4 +1247,317 @@ ns.On("Refresh", BR.OverlaySoon)
 ns.On("SelfChanged", BR.OverlaySoon)
 ns.On("Login", function()
   if C_Timer and C_Timer.After then C_Timer.After(3, BR.OverlaySoon) else BR.OverlaySoon() end
+end)
+
+----------------------------------------------------------------------
+-- er Giampaolo a la consegna: at 58 or 59, a quest whose XP takes him past the guide's limit (199.800 at 59, where
+-- the count starts) or to the 60 brings up the Giampaolo's face on the whole screen before he hands it in: the quest
+-- window stays under it, untouched, till he says. "Consegnala lo stesso" takes the face away (he hands it in
+-- himself, as always); "Lascia sta'" (or Esc) closes the quest. Cost: a look at the level, the XP and the reward
+-- when the game opens a quest's reward window; the two halves of the photo are read only the first time it shows.
+----------------------------------------------------------------------
+BR.GUARD_ALPHA = 0.6
+local guard
+-- the XP he'd have at 59 after the quest, and the reward (nil: nothing to say)
+function BR.GuardXP(lv, xp, xpm, reward)
+  if not (lv and xp and xpm and reward) or reward <= 0 then return nil end
+  local park = BR.LEVEL[59] - BR.PARK
+  local after
+  if lv == 59 then after = xp + reward
+  elseif lv == 58 then
+    after = reward - (xpm - xp)
+    if after <= 0 then return nil end
+  else return nil end
+  if after <= park then return nil end
+  return after, park
+end
+local function GuardCover(f)
+  local w, h = tonumber(f:GetWidth()) or 0, tonumber(f:GetHeight()) or 0
+  if w <= 0 or h <= 0 then w, h = 16, 9 end
+  local a = w / h
+  if a <= 2 then
+    local u = a / 2
+    f.l:SetTexCoord(1 - u, 1, 0, 1)
+    f.r:SetTexCoord(0, u, 0, 1)
+  else
+    local v = (1 - 2 / a) / 2
+    f.l:SetTexCoord(0, 1, v, 1 - v)
+    f.r:SetTexCoord(0, 1, v, 1 - v)
+  end
+  local tw = math.floor(w * 0.8)
+  f.big:SetWidth(tw) f.sub:SetWidth(tw) f.small:SetWidth(tw)
+end
+local function GuardFrame()
+  if guard then return guard end
+  local f = CreateFrame("Frame", "ErPattoBrecciaGiampaolo", UIParent)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:SetAllPoints(UIParent)
+  -- over everything, and it takes the clicks: the quest's button under it waits
+  f:EnableMouse(true)
+  local media = "Interface\\AddOns\\" .. ADDON .. "\\Media\\linguaccia\\"
+  f.l = f:CreateTexture(nil, "BACKGROUND")
+  f.l:SetTexture(media .. "giampaolo1.tga")
+  f.l:SetPoint("TOPLEFT", f, "TOPLEFT")
+  f.l:SetPoint("BOTTOMRIGHT", f, "BOTTOM")
+  f.r = f:CreateTexture(nil, "BACKGROUND")
+  f.r:SetTexture(media .. "giampaolo2.tga")
+  f.r:SetPoint("TOPLEFT", f, "TOP")
+  f.r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
+  f.l:SetAlpha(BR.GUARD_ALPHA)
+  f.r:SetAlpha(BR.GUARD_ALPHA)
+  f.big = f:CreateFontString(nil, "OVERLAY")
+  f.big:SetFont("Fonts\\FRIZQT__.TTF", 40, "THICKOUTLINE")
+  f.big:SetTextColor(1, 0.25, 0.2)
+  f.big:SetJustifyH("CENTER")
+  f.big:SetPoint("TOP", f, "TOP", 0, -48)
+  f.sub = f:CreateFontString(nil, "OVERLAY")
+  f.sub:SetFont("Fonts\\FRIZQT__.TTF", 24, "THICKOUTLINE")
+  f.sub:SetTextColor(1, 0.82, 0)
+  f.sub:SetJustifyH("CENTER")
+  f.sub:SetPoint("TOP", f.big, "BOTTOM", 0, -10)
+  f.small = f:CreateFontString(nil, "OVERLAY")
+  f.small:SetFont("Fonts\\FRIZQT__.TTF", 15, "OUTLINE")
+  f.small:SetTextColor(1, 1, 1)
+  f.small:SetJustifyH("CENTER")
+  f.small:SetPoint("TOP", f.sub, "BOTTOM", 0, -10)
+  f.yes = H.Btn(f, "Consegnala lo stesso", 170, function() BR.GuardAnswer(true) end)
+  f.no = H.Btn(f, "Lascia sta'", 170, function() BR.GuardAnswer(false) end)
+  f.yes:SetPoint("TOPRIGHT", f.small, "BOTTOM", -6, -14)
+  f.no:SetPoint("TOPLEFT", f.small, "BOTTOM", 6, -14)
+  -- Esc: as "Lascia sta'"
+  if UISpecialFrames then table.insert(UISpecialFrames, "ErPattoBrecciaGiampaolo") end
+  f:SetScript("OnHide", function(self)
+    if self.waiting then
+      self.waiting = nil
+      if not self.try and CloseQuest then pcall(CloseQuest) end
+    end
+  end)
+  f:Hide()
+  guard = f
+  return f
+end
+function BR.Guard() return guard end
+function BR.ShowGuard(after, park, reward, try)
+  local f = GuardFrame()
+  GuardCover(f)
+  local ding = after >= BR.LEVEL[59]
+  f.big:SetText("FERMO LÌ, FURBETTO!")
+  f.sub:SetText(ding and "Co' 'sta quest fai ding ar 60 e rovini la breccia de Stormwind."
+    or "Co' 'sta quest passi er limite de la guida e rovini la breccia de Stormwind.")
+  f.small:SetText("'Sta quest te dà " .. N(reward) .. " XP: arriveresti a " .. N(math.min(after, BR.LEVEL[59])) .. " su "
+    .. N(BR.LEVEL[59]) .. ", e la guida dice de fermasse a " .. N(park) .. ". La vòi consegnà lo stesso?"
+    .. (try and "\n(De prova: la vedi solo te, e la quest nun se tocca.)" or ""))
+  f.try = try
+  f.waiting = true
+  if not f:IsShown() then
+    f:Show()
+    if PlaySoundFile then pcall(PlaySoundFile, H.MEDIA .. "giampy\\basta.ogg", "Master") end
+  end
+end
+function BR.GuardAnswer(hand)
+  if not guard then return end
+  local close = not hand and guard.waiting and not guard.try
+  guard.waiting = nil
+  guard:Hide()
+  if close and CloseQuest then pcall(CloseQuest) end
+end
+function BR.OnQuestComplete()
+  if not (ns.state and not ns.alt and ns.db and ns.db.opts.breccia ~= false) then return end
+  local lv = U.Plain(UnitLevel and UnitLevel("player"), "number")
+  local xp = U.Plain(UnitXP and UnitXP("player"), "number")
+  local xpm = U.Plain(UnitXPMax and UnitXPMax("player"), "number")
+  local reward = GetRewardXP and U.Plain(GetRewardXP(), "number")
+  local after, park = BR.GuardXP(lv, xp, xpm, reward)
+  if after then BR.ShowGuard(after, park, reward) end
+end
+-- the quest window closed some other way: the face goes, nothing to close
+function BR.OnQuestFinished()
+  if guard and guard:IsShown() then
+    guard.waiting = nil
+    guard:Hide()
+  end
+end
+-- er capo's try (/patto giampaolo): the face as a quest worth 6.000 at 59 and 196.000 would bring it
+function BR.TryGuard()
+  if not (ns.IsCapo and ns.IsCapo()) then return false, "la prova la pò fà solo er capo." end
+  local park = BR.LEVEL[59] - BR.PARK
+  BR.ShowGuard(196000 + 6000, park, 6000, true)
+  return true
+end
+for _, e in ipairs({ "QUEST_COMPLETE", "QUEST_FINISHED" }) do pcall(ev.RegisterEvent, ev, e) end
+local prevOnEvent = ev:GetScript("OnEvent")
+ev:SetScript("OnEvent", function(self, e, ...)
+  if e == "QUEST_COMPLETE" then pcall(BR.OnQuestComplete) return end
+  if e == "QUEST_FINISHED" then pcall(BR.OnQuestFinished) return end
+  if prevOnEvent then return prevOnEvent(self, e, ...) end
+end)
+
+----------------------------------------------------------------------
+-- er conto de l'XP (/patto xp): every change of the XP bar with what gave it (a discovery, a kill, a quest: read in the
+-- chat) and where. "Da zero" starts a trip. Cost: one line of table for each XP gain, nothing in between
+----------------------------------------------------------------------
+local X = { MAX = 300, ROWS = 14 }
+BR.X = X
+X.KIND = { area = "zone scoperte", mob = "mob", quest = "quest", altro = "altro" }
+local xLast            -- { lv, xp, xpm } at the last change
+local xSaid = {}       -- what the chat said and no change has taken yet: { x, k, n, at }
+local function Clock() return GetTime and GetTime() or 0 end
+-- the list; the first time it starts with the discoveries already noted, so an old trip is there too
+function X.List()
+  ns.db.breccia = ns.db.breccia or {}
+  local b = ns.db.breccia
+  if not b.conto then
+    b.conto = {}
+    for _, e in ipairs(b.log or {}) do
+      if (e.x or 0) > 0 then b.conto[#b.conto + 1] = { x = e.x, k = "area", n = e.n, lv = e.l, at = e.at } end
+    end
+  end
+  return b.conto
+end
+function X.Add(x)
+  local list = X.List()
+  local e = { x = x, at = U.Now(), t = Clock(), lv = U.Plain(UnitLevel and UnitLevel("player"), "number"),
+    xp = U.Plain(UnitXP and UnitXP("player"), "number"), z = U.Plain(GetRealZoneText and GetRealZoneText(), "string"),
+    sz = U.Plain(GetSubZoneText and GetSubZoneText(), "string") }
+  for i, w in ipairs(xSaid) do
+    if w.x == x and Clock() - w.at < 5 then e.k, e.n = w.k, w.n table.remove(xSaid, i) break end
+  end
+  table.insert(list, 1, e)
+  while #list > X.MAX do table.remove(list) end
+  X.Draw()
+end
+-- the chat: before or after the bar moves
+function X.Said(x, k, n)
+  if not x or x <= 0 then return end
+  for i, e in ipairs(X.List()) do
+    if i > 10 then break end
+    if not e.k and e.x == x and e.t and Clock() - e.t < 5 and Clock() >= e.t then e.k, e.n = k, n X.Draw() return end
+  end
+  table.insert(xSaid, { x = x, k = k, n = n, at = Clock() })
+  while #xSaid > 10 do table.remove(xSaid, 1) end
+end
+local patQuest
+function X.OnChat(e, msg)
+  msg = U.Plain(msg, "string")
+  if not msg then return end
+  if e == "CHAT_MSG_COMBAT_XP_GAIN" then
+    X.Said(tonumber(msg:match("[Gg]ain (%d+) experience")), "mob", msg:match("^(.-) dies, you gain"))
+    return
+  end
+  local a = Match(msg, Pat(ERR_ZONE_EXPLORED_XP or "Discovered %s: %d experience gained"))
+  if a then X.Said(tonumber(a[2]), "area", a[1]) return end
+  patQuest = patQuest or Pat(ERR_QUEST_REWARD_EXP_I or "Experience gained: %d.")
+  a = Match(msg, patQuest)
+  if a then X.Said(tonumber(a[1]), "quest") end
+end
+function X.OnBar()
+  local lv, xp, xpm = U.Plain(UnitLevel and UnitLevel("player"), "number"), U.Plain(UnitXP and UnitXP("player"), "number"),
+    U.Plain(UnitXPMax and UnitXPMax("player"), "number")
+  if not (lv and xp and xpm) then return end
+  local was = xLast
+  xLast = { lv = lv, xp = xp, xpm = xpm }
+  if not was then return end
+  local x = xp - was.xp
+  -- a ding: what was missing, then the new bar
+  if xpm ~= was.xpm then x = was.xpm - was.xp + xp end
+  if x > 0 then X.Add(x) end
+end
+-- the sums of the trip: in all, and by kind { n, x }
+function X.Sums()
+  local tot, by, n = 0, {}, 0
+  for _, e in ipairs(X.List()) do
+    local k = e.k or "altro"
+    by[k] = by[k] or { n = 0, x = 0 }
+    by[k].n, by[k].x = by[k].n + 1, by[k].x + e.x
+    tot, n = tot + e.x, n + 1
+  end
+  return tot, by, n
+end
+local xf
+function X.Zero()
+  X.List()
+  ns.db.breccia.conto = {}
+  if xf then xf.off = 0 end
+  X.Draw()
+end
+function X.Draw()
+  if not (xf and xf:IsShown()) then return end
+  local list = X.List()
+  local tot, by, n = X.Sums()
+  xf.off = math.max(0, math.min(xf.off or 0, n - X.ROWS))
+  xf.tot:SetText("Presi in tutto: " .. WHITE .. N(tot) .. " XP|r")
+  local bits = {}
+  for _, k in ipairs({ "area", "mob", "quest", "altro" }) do
+    if by[k] then bits[#bits + 1] = X.KIND[k] .. " " .. WHITE .. N(by[k].x) .. "|r (" .. by[k].n .. ")" end
+  end
+  xf.by:SetText(#bits > 0 and table.concat(bits, ", ") or "Gnente ancora.")
+  for i, r in ipairs(xf.rows) do
+    local e = list[i + xf.off]
+    r.when:SetText(e and date("%d/%m %H:%M", e.at) or "")
+    r.what:SetText(e and ((e.k == "area" and GREEN .. (e.n or "?") .. "|r") or e.n or X.KIND[e.k or "altro"]) or "")
+    local where = e and ((e.sz and e.sz ~= "" and e.sz ~= e.n and e.sz) or e.z) or ""
+    r.where:SetText(where)
+    r.x:SetText(e and ("+" .. N(e.x)) or "")
+  end
+  xf.up:SetEnabled(xf.off > 0)
+  xf.down:SetEnabled(xf.off + X.ROWS < n)
+end
+local function XFrame()
+  if xf then return xf end
+  local f = CreateFrame("Frame", "ErPattoContoXP", UIParent)
+  f:SetSize(480, 348)
+  f:SetFrameStrata("DIALOG")
+  H.Chrome(f)
+  f.head = H.DialogHeader(f, "Er conto de l'XP", 170)
+  f:SetPoint("CENTER")
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+  f.x = H.CloseX(f, function() f:Hide() end)
+  f.tot = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.tot:SetPoint("TOPLEFT", 24, -32)
+  f.by = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  f.by:SetPoint("TOPLEFT", f.tot, "BOTTOMLEFT", 0, -5)
+  f.by:SetWidth(430)
+  f.by:SetJustifyH("LEFT")
+  f.rows = {}
+  local cols = { { "when", 24, 76, "LEFT" }, { "what", 104, 170, "LEFT" }, { "where", 280, 120, "LEFT" }, { "x", 402, 54, "RIGHT" } }
+  for i = 1, X.ROWS do
+    local r = {}
+    for _, c in ipairs(cols) do
+      local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      fs:SetPoint("TOPLEFT", c[2], -72 - (i - 1) * 16)
+      fs:SetSize(c[3], 14)
+      fs:SetJustifyH(c[4])
+      r[c[1]] = fs
+    end
+    f.rows[i] = r
+  end
+  local function Move(d) f.off = (f.off or 0) + d X.Draw() end
+  f.zero = H.Btn(f, "Da zero", 100, function() X.Zero() end)
+  f.zero:SetPoint("BOTTOMLEFT", 22, 20)
+  f.down = H.Btn(f, "Più vecchi", 100, function() Move(X.ROWS) end)
+  f.down:SetPoint("BOTTOMRIGHT", -22, 20)
+  f.up = H.Btn(f, "Più novi", 100, function() Move(-X.ROWS) end)
+  f.up:SetPoint("RIGHT", f.down, "LEFT", -6, 0)
+  f:EnableMouseWheel(true)
+  f:SetScript("OnMouseWheel", function(_, d) Move(d > 0 and -3 or 3) end)
+  if UISpecialFrames then table.insert(UISpecialFrames, "ErPattoContoXP") end
+  f:Hide()
+  xf = f
+  return f
+end
+function X.Toggle()
+  local f = XFrame()
+  if f:IsShown() then f:Hide() else f.off = 0 f:Show() X.Draw() end
+end
+local xev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_XP_UPDATE", "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN" }) do pcall(xev.RegisterEvent, xev, e) end
+xev:SetScript("OnEvent", function(_, e, msg)
+  if not ns.db then return end
+  if e == "CHAT_MSG_SYSTEM" or e == "CHAT_MSG_COMBAT_XP_GAIN" then pcall(X.OnChat, e, msg)
+  elseif e == "PLAYER_ENTERING_WORLD" then if not xLast then pcall(X.OnBar) end
+  else pcall(X.OnBar) end
 end)

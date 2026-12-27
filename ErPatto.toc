@@ -33,3 +33,6 @@ Guardia.lua
 News.lua
 Extras.lua
 Diag.lua
+Fogli.lua
+Quaderno.lua
+Registro.lua

@@ -936,6 +936,7 @@ local function Open(all, a, b)
   end
 end
 
+S.SF_OPEN = 6
 -- a sfida a piotte. o: { to, k ("s": who does more, "l": the race to the level), st (the counter), s (stake) }
 function S.Challenge(o)
   if not ns.state or ns.alt then return NoPlay() end
@@ -954,8 +955,16 @@ function S.Challenge(o)
   end
   if Open(all, ns.recordGuid, o.to) then return false, "Co' " .. Short(other) .. " c'è già 'na sfida aperta." end
   local c = { id = NewId(), to = o.to, k = o.k, n = n, st = o.k == "s" and o.st or nil, s = stake, at = Now() }
-  local keep = { c }
-  for _, x in ipairs(MyList("sf")) do if #keep < 6 then keep[#keep + 1] = x end end
+  -- the ones still on stay (dropped from the record, nobody would be paid): six at most; then the newest closed
+  local on = {}
+  for _, x in ipairs(S.All()) do
+    local st = x.from == ns.recordGuid and S.State(x, all)
+    if st == "aspetta" or st == "incorso" then on[x.id] = true end
+  end
+  local keep, shut = { c }, {}
+  for _, x in ipairs(MyList("sf")) do if on[x.id] then keep[#keep + 1] = x else shut[#shut + 1] = x end end
+  if #keep > S.SF_OPEN then return false, "C'hai già " .. S.SF_OPEN .. " sfide aperte: aspetta che ne finisca una." end
+  for _, x in ipairs(shut) do if #keep < 10 then keep[#keep + 1] = x end end
   Pay(c.id, stake, "sf", o.to)
   P.UpdateSelf(ns.state, ns.recordGuid, { sf = keep }, "sfide")
   Send({ t = "sf", c = c })
@@ -1815,7 +1824,10 @@ function S.OfferRematch(s, all)
   Only(offer)
   offer:Show()
   local left = S.RV_ASK - (Now() - (s.last.at or Now()))
-  if C_Timer then C_Timer.After(math.max(1, left), function() if offer.sid == s.id and not offer.sent then offer:Hide() end end) end
+  -- (a mark for each time it opens: the first loss's timer closed la bella's window too early)
+  local tk = {}
+  offer.tk = tk
+  if C_Timer then C_Timer.After(math.max(1, left), function() if offer.tk == tk and not offer.sent then offer:Hide() end end) end
 end
 
 -- er pegno chooser: one red button per pegno (two columns); a click gives that pegno at once (the tooltip says what
@@ -2793,6 +2805,7 @@ local Say
 -- (Util.lua catches it: ns.OnBlocked), we remember it for this build and write the line ourselves instead
 local function Build() return GetBuildInfo and tostring(select(2, GetBuildInfo())) or "?" end
 local function Refused(what) return ns.db and type(ns.db.refused) == "table" and ns.db.refused[what] == Build() end
+S.Refused = Refused
 ns.OnBlocked = function(x)
   if not ns.db then return end
   ns.db.refused = type(ns.db.refused) == "table" and ns.db.refused or {}

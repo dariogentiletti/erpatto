@@ -10,6 +10,21 @@ end
 ns.PROTO = 2
 local U = {}
 ns.U = U
+-- the file of one of the addon's sounds (Media/note), by its number
+function U.Nota(name)
+  local h = 7
+  for i = 1, #name do h = (h * 131 + name:byte(i)) % 16777213 end
+  return "Interface\\AddOns\\ErPatto\\Media\\note\\" .. string.format("%08d", h) .. ".ogg"
+end
+-- is this version before a.b.c? ("dev", or one that can't be read: no)
+function U.OldVersion(v, a, b, c)
+  local x, y, z = tostring(v or ""):match("^v?(%d+)%.(%d+)%.(%d+)")
+  if not x then return false end
+  x, y, z = tonumber(x), tonumber(y), tonumber(z)
+  if x ~= a then return x < a end
+  if y ~= b then return y < b end
+  return z < c
+end
 
 -- what the game blocks or forbids to the addon (its "blocked" window): caught from the very first file, so even
 -- what happens while loading is kept; /patto bloccati shows it. The SavedVariables keep the last five.
@@ -367,7 +382,9 @@ function U.Serialize(v)
   return Ser(v, 0)
 end
 
-local MAX_ITEMS = 2000
+-- (a whole record, six weeks into the patto, holds more than two thousand things: at 2000 the old life a friend gave back
+-- was thrown away, unread)
+local MAX_ITEMS = 8000
 
 function U.Deserialize(text)
   if type(text) ~= "string" or #text > 60000 then return nil end

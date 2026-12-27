@@ -297,7 +297,7 @@ function P.CleanMember(r)
     return t ~= "" and t or nil
   end
   local KINDS = { d = true, l = true, s = true, q = true }
-  c.sf = List(r.sf, 6, function(x)
+  c.sf = List(r.sf, 10, function(x)
     local k = Str(x.k, 1)
     if not (Str(x.id, 40) and Str(x.to, 60) and KINDS[k]) then return nil end
     return { id = Str(x.id, 40), to = Str(x.to, 60), k = k, n = Num(x.n, 2, 60), s = math.floor(Num(x.s, 0, 1e5) or 0),
@@ -310,7 +310,7 @@ function P.CleanMember(r)
   -- (x: 1 "basta", 2 turned down / off, 3 accepted: the duel countdown started)
   -- er Lunario: the appuntamenti I put up (ev), my answers (ea), my bets on them (eb), how they went for me (er)
   local EVK = { dg = true, du = true, bg = true, lv = true, al = true, ca = true, wp = true, qu = true }
-  c.ev = List(r.ev, 6, function(x)
+  c.ev = List(r.ev, 10, function(x)
     if not (Str(x.id, 40) and EVK[x.k] and Plain(x.n, 40) and Num(x.t, 0, 4e9)) then return nil end
     return { id = Str(x.id, 40), k = x.k, n = Plain(x.n, 40), t = math.floor(Num(x.t, 0, 4e9)), d = math.floor(Num(x.d, 15, 600) or 120),
       tm = Str(x.tm, 8) or "", m = math.floor(Num(x.m, 0, 40) or 0), no = Plain(x.no, 60), x = x.x == 1 and 1 or nil, at = Num(x.at, 0, 4e9), q = Str(x.q, 24) }
@@ -443,8 +443,9 @@ function P.CleanMember(r)
     c.bk = { m = math.floor(Num(r.bk.m, 0, 1e5) or 0), a = math.floor(Num(r.bk.a, 0, 1e5)), at = math.floor(Num(r.bk.at, 0, 4e9)) }
   end
   -- the Stormwind guard seen (level, elite) and the raid's XP penalty measured (what one keeps, per thousand)
-  if type(r.gd) == "table" and Num(r.gd.l, 1, 100) and Num(r.gd.at, 0, 4e9) then
-    c.gd = { l = math.floor(Num(r.gd.l, 1, 100)), e = Num(r.gd.e, 0, 1) == 1 and 1 or 0, at = math.floor(Num(r.gd.at, 0, 4e9)) }
+  -- (gu, not gd: that's the list of the duelli a la gogna, and this note wiped it)
+  if type(r.gu) == "table" and Num(r.gu.l, 1, 100) and Num(r.gu.at, 0, 4e9) then
+    c.gu = { l = math.floor(Num(r.gu.l, 1, 100)), e = Num(r.gu.e, 0, 1) == 1 and 1 or 0, at = math.floor(Num(r.gu.at, 0, 4e9)) }
   end
   if type(r.rp) == "table" and Num(r.rp.f, 1, 1000) and Num(r.rp.at, 0, 4e9) then
     c.rp = { f = math.floor(Num(r.rp.f, 1, 1000)), n = Num(r.rp.n, 1, 40) and math.floor(Num(r.rp.n, 1, 40)) or nil, at = math.floor(Num(r.rp.at, 0, 4e9)) }
@@ -867,19 +868,61 @@ local function Total(rec, k) return rec and rec.stats and rec.stats.t and rec.st
 -- generosity too: it goes down when a friend gives back
 local DOWN = { dt = true, em = true, hk = true, hw = true, hb = true, gv = true, db = true }
 P.ABSORB_FOR = 2 * 3600
+-- (an old life clearly over before this one began, the game reinstalled: three weeks to get it back)
+P.ABSORB_OLD = 21 * 86400
 P.STAT_DOWN = DOWN
 function P.Behind(now, old)
   if type(now) ~= "table" or type(old) ~= "table" then return false end
-  for _, k in ipairs(STAT_KEYS) do if not DOWN[k] and Total(old, k) > Total(now, k) then return true end end
+  -- (the hours: a new record starts from the game's own /played, that's more than what the addon counted)
+  for _, k in ipairs(STAT_KEYS) do if not DOWN[k] and k ~= "pt" and Total(old, k) > Total(now, k) then return true end end
   return false
 end
+
+-- what a new record didn't count itself: the quests, the honorable kills and the hours that the game told it at
+-- once (Tracker.Backfill). They already hold the old life: added to it they'd count it twice
+local FILLED = { q = true, hk = true, pt = true }
+local function FillBook(state, guid)
+  local all = ns.db and ns.db.bf
+  if type(all) ~= "table" or not state then return nil, nil end
+  return all, tostring(state.code) .. ":" .. tostring(guid)
+end
+local function Filled(state, rec, k)
+  if not FILLED[k] then return 0 end
+  local all, key = FillBook(state, rec.guid)
+  local b = all and all[key]
+  local c = Total(rec, k)
+  if type(b) == "table" then return math.min(c, tonumber(b[k]) or 0) end
+  if not b then return 0 end
+  -- (from an addon that didn't write it down: what the weeks, that begin with the record, didn't count)
+  local n = 0
+  for wk, w in pairs(rec.stats and rec.stats.w or {}) do
+    local had = type(rec.abw) == "table" and rec.abw[wk]
+    n = n + math.max(0, (w[k] or 0) - (had and had[k] or 0))
+  end
+  return math.max(0, c - n)
+end
+-- one of those with the old life's number in: the hours are the old ones and the ones since; quests and kills the
+-- game knows better, when it says more
+local function Regain(state, rec, k, old, filled)
+  local c = Total(rec, k)
+  local since = c - filled
+  local new = k == "pt" and old + since or math.max(c, old + since)
+  local all, key = FillBook(state, rec.guid)
+  if all then
+    if type(all[key]) ~= "table" then all[key] = {} for x in pairs(FILLED) do if x ~= k then all[key][x] = Filled(state, rec, x) end end end
+    all[key][k] = new - since
+  end
+  return new
+end
+P.Filled = Filled
 
 function P.KeepPrev(state, rec)
   if type(rec) ~= "table" or type(rec.guid) ~= "string" or rec.fresh then return end
   state.prev = type(state.prev) == "table" and state.prev or {}
   local had = state.prev[rec.guid]
-  -- the copy with more in it stays
-  if had and not P.Behind(had, rec) then return end
+  -- the copy with more in it stays (and an old life he hasn't had back whole yet: a newer copy, with the quests
+  -- counted twice, would take its place)
+  if had and (not P.Behind(had, rec) or P.Lacks(rec, had)) then return end
   state.prev[rec.guid] = rec
   local n, oldG, oldU, now = 0, nil, nil, U.Now()
   for g, r in pairs(state.prev) do
@@ -899,23 +942,57 @@ end
 -- kills, the squadra...) comes from the old one; the game's fields stay mine
 local LIVE
 -- does this old copy bring me something: more than I have, or (an old life apart) more than I took from it
+-- an old life that came back through an addon before the 1.0.46: without its deaths and its honor (they were never
+-- added from another copy), so nobody took note of having had them
+function P.Lacks(rec, old)
+  if type(rec.abt) ~= "table" or not next(rec.abt) then return false end
+  for k in pairs(DOWN) do
+    if rec.abt[k] == nil and Total(rec, k) < Total(old, k) then return true end
+  end
+  return false
+end
+-- does the copy I keep of a friend hold something his record hasn't?
+function P.Owes(rec, old) return P.Behind(rec, old) or P.Lacks(rec, old) end
 function P.HasMore(mine, old, born)
   if P.Behind(mine, old) then return true end
+  if type(born) == "number" and (old.up or 0) <= born and P.Lacks(mine, old) then return true end
   if not (type(born) == "number" and (old.up or 0) <= born and type(mine.abt) == "table") then return false end
   for _, k in ipairs(STAT_KEYS) do if not DOWN[k] and Total(old, k) > (mine.abt[k] or 0) then return true end end
   return false
 end
 
-function P.Absorb(mine, old, born)
+-- is the old life in this record already (come back by another way)? Most of its counters are there
+local function Holds(mine, old)
+  local all, there = 0, 0
+  for _, k in ipairs(STAT_KEYS) do
+    local o = Total(old, k)
+    if o > 0 and not DOWN[k] and not FILLED[k] then
+      all = all + 1
+      if Total(mine, k) >= o * 0.8 then there = there + 1 end
+    end
+  end
+  return all > 0 and there * 2 > all
+end
+function P.Absorb(mine, old, born, state)
   local t = mine.stats and mine.stats.t or {}
   mine.stats = mine.stats or { t = t, w = {} }
   mine.stats.t = t
   local apart = type(born) == "number" and (old.up or 0) <= born
+  local first = type(mine.abt) ~= "table" or not next(mine.abt)
+  if apart and first and Holds(mine, old) then apart = false end
   local took = type(mine.abt) == "table" and mine.abt or {}
+  local filled = {}
+  for k in pairs(FILLED) do filled[k] = Filled(state, mine, k) end
   for _, k in ipairs(STAT_KEYS) do
     local o = Total(old, k)
-    if DOWN[k] then
-      -- (deaths: never added from another copy, they're only ever taken out)
+    if apart and filled[k] and filled[k] > 0 then
+      if o > (took[k] or 0) then t[k] = Regain(state, mine, k, o, filled[k]) took[k] = o end
+    elseif DOWN[k] and not (apart and (first or took[k] == nil)) then
+      -- (deaths: never added from another copy, they're only ever taken out. The first time an old life comes back
+      -- they're his)
+    elseif DOWN[k] and not first and (t[k] or 0) >= o then
+      -- (back by another way)
+      if o > 0 then took[k] = o end
     elseif apart then
       local had = took[k] or 0
       if o > had then t[k] = (t[k] or 0) + (o - had) took[k] = o end
@@ -934,7 +1011,9 @@ function P.Absorb(mine, old, born)
       local tw = tookW[wk] or {}
       for _, k in ipairs(STAT_KEYS) do
         local o = type(ow[k]) == "number" and ow[k] or 0
-        if DOWN[k] then
+        if DOWN[k] and not (apart and (first or tw[k] == nil)) then
+        elseif DOWN[k] and not first and (w[k] or 0) >= o then
+          if o > 0 then tw[k] = o end
         elseif apart then
           local had = tw[k] or 0
           if o > had then w[k] = (w[k] or 0) + (o - had) tw[k] = o end
@@ -946,14 +1025,79 @@ function P.Absorb(mine, old, born)
     end
   end
   if apart then mine.abw = tookW end
+  -- (the piotte: the ones of before, and what came in or went out since: a new book starts from 20)
+  local op, mp = type(old.pts) == "table" and old.pts, type(mine.pts) == "table" and mine.pts
+  P.whole = first or not apart
+  if apart and first and op and mp then
+    local start = ns.Tombola and ns.Tombola.START or 20
+    mine.pts = U.Copy(mp)
+    mine.pts.t = math.max(0, (op.t or 0) + (mp.t or 0) - start)
+    for _, k in ipairs({ "r", "n", "ps", "pw" }) do mine.pts[k] = (op[k] or 0) + (mp[k] or 0) end
+  end
+  P.Rejoin(mine, old)
+end
+
+-- the rest of an old life (or of a lost record coming back) under what this one has by now: what's missing is the
+-- old one's; the lists one after the other, the new things first; of the tables by name (the zones, the titles, the
+-- milestones) the lines that miss. data: only some fields (a piece). What the game says now stays as it says it
+local LISTS = { rip = 10, lq = 3, rl = 5, dd = 8, dv = 40, ea = 12, ev = 10, eb = 14, er = 8, gd = 12, gp = 4, gf = 4, gz = 4,
+  sf = 10, sk = 10, tg = 4, pp = 30, sz = 12, sc = 3, na = 5, nv = 5 }
+local MAPS = { zq = true, zqw = true, dgw = true, dgl = true, tt = true, ms = true, mp = true, h2h = true }
+local NOT_BACK = { guid = true, up = true, stats = true, fresh = true, abt = true, abw = true, sv = true, fsv = true, base = true, pts = true }
+function P.Rejoin(mine, data)
   local live = {}
   for _, k in ipairs(LIVE) do live[k] = true end
-  for k, v in pairs(old) do
-    if not live[k] and k ~= "guid" and k ~= "up" and k ~= "stats" and k ~= "fresh" and k ~= "abt" and k ~= "abw" then
-      local m = mine[k]
-      if m == nil or (type(m) == "table" and next(m) == nil) then mine[k] = U.Copy(v) end
+  for k, v in pairs(data) do
+    local m = mine[k]
+    if live[k] or (NOT_BACK[k] and not (k == "pts" and m == nil)) then
+      -- (mine)
+    elseif m == nil or (type(m) == "table" and next(m) == nil) then mine[k] = U.Copy(v)
+    elseif type(m) == "table" and type(v) == "table" then
+      if LISTS[k] then
+        local out, there = {}, {}
+        for _, l in ipairs({ m, v }) do
+          for _, x in ipairs(l) do
+            local id = type(x) == "table" and (x.id or x.i) or nil
+            -- (a bet: one a question; the duels of a week: one a friend and week)
+            id = id and id .. ":" .. tostring(x.q or "") or U.Serialize(k == "dv" and { x.o, x.wk } or x)
+            if not there[id] and #out < LISTS[k] then there[id] = true out[#out + 1] = U.Copy(x) end
+          end
+        end
+        mine[k] = out
+      elseif MAPS[k] then
+        local out = U.Copy(m)
+        for kk, vv in pairs(v) do
+          local h = out[kk]
+          if h == nil then out[kk] = U.Copy(vv)
+          -- (first time met: the earlier; how many: the more)
+          elseif type(h) == "number" and type(vv) == "number" then
+            if k == "tt" or k == "ms" or k == "mp" then out[kk] = math.min(h, vv) else out[kk] = math.max(h, vv) end
+          end
+        end
+        mine[k] = out
+      elseif k == "fe" and (tonumber(v.at) or 4e9) < (tonumber(m.at) or 4e9) then mine[k] = U.Copy(v)
+      elseif k == "jd" and (tonumber(v.l) or 60) < (tonumber(m.l) or 60) then mine[k] = U.Copy(v)
+      elseif k == "ne" and (tonumber(v.c) or 0) > (tonumber(m.c) or 0) then mine[k] = U.Copy(v) end
     end
   end
+end
+
+-- a record that got its old life back from an addon that added it to what the game had already told (the hours and
+-- the quests twice): put right, once
+function P.Undouble(state, rec)
+  if not (state and rec) or state.undone then return false end
+  state.undone = true
+  if type(rec.abt) ~= "table" or U.Now() - (state.joinedAt or 0) > P.ABSORB_OLD then return false end
+  local did = false
+  for k in pairs(FILLED) do
+    local a, c = rec.abt[k] or 0, Total(rec, k)
+    local filled = Filled(state, rec, k) - a
+    if a > 0 and filled >= a * 0.5 then
+      rec.stats.t[k] = (k == "pt" and a or math.max(a, filled)) + (c - a - filled)
+      did = true
+    end
+  end
+  return did
 end
 
 -- who was cacciato and isn't anymore: their record comes back from aside (and from there to them)
@@ -998,9 +1142,12 @@ function P.MergeMember(state, incoming, myGuid)
     local mine = state.members[myGuid]
     -- or an old life of mine (I left, was cacciato, came back): what it counted is mine again
     -- (only just after joining again: later, a friend's copy with more in it is an old number, not a lost life)
-    if mine and not mine.fresh and not r.fresh and U.Now() - (state.joinedAt or 0) < P.ABSORB_FOR
+    -- (one over before I joined: three weeks. Whoever reinstalls finds the friends who kept it one by one)
+    local ago = U.Now() - (state.joinedAt or 0)
+    if mine and not mine.fresh and not r.fresh and (ago < P.ABSORB_FOR or (ago < P.ABSORB_OLD and (r.up or 0) <= (state.joinedAt or 0)))
       and P.HasMore(mine, r, state.joinedAt) then
-      P.Absorb(mine, r, state.joinedAt)
+      P.whole = true
+      P.Absorb(mine, r, state.joinedAt, state)
       mine.up = math.max(U.Now(), (mine.up or 0) + 1)
       ns.Fire("SelfRestored", mine)
       return true
@@ -1042,7 +1189,7 @@ function P.MergeMember(state, incoming, myGuid)
   if cur and P.Behind(r, cur) then P.KeepPrev(state, cur) end
   -- an old life already given back: once the record of now has it all, it's done
   local pv = type(state.prev) == "table" and state.prev[r.guid]
-  if pv and not P.Behind(r, pv) then state.prev[r.guid] = nil end
+  if pv and not P.Owes(r, pv) then state.prev[r.guid] = nil end
   if not cur then
     local n = 0
     for _ in pairs(state.members) do n = n + 1 end
@@ -1111,7 +1258,7 @@ P.PIECES = {
   { "x", {} },                                                 -- everything else
 }
 -- what the pieces are: a new one (or a field moved) bumps it, and every copy is asked again once
-P.SCHEMA = "pezzi-2"
+P.SCHEMA = "pezzi-3"
 P.PIECE_ORDER, P.PIECE_OF, P.PIECE_FIELDS = {}, {}, {}
 for _, p in ipairs(P.PIECES) do
   P.PIECE_ORDER[#P.PIECE_ORDER + 1] = p[1]
@@ -1160,7 +1307,9 @@ function P.MergePiece(state, guid, piece, ver, data, myGuid)
   -- (a goodbye of mine noted here is my past: I'm in now)
   if guid ~= myGuid and P.HasLeft(state, guid, ver) then return false end
   local cur = state.members[guid]
-  local own, mineHere = guid == myGuid, false
+  local own, mineHere, blank = guid == myGuid, false, false
+  -- (asked again after an update: the same version is taken once more)
+  local again = not own and type(state.stale) == "table" and type(state.stale[guid]) == "table" and state.stale[guid] or nil
   if own then
     -- my own record is mine: a friend's copy of a piece of it only while mine is "fresh" (just come in: lost on
     -- this PC, or played on another one since), newer than what I came in with (fsv), not my own echo. A piece
@@ -1170,8 +1319,10 @@ function P.MergePiece(state, guid, piece, ver, data, myGuid)
     local came = type(cur.fsv) == "table" and cur.fsv[piece] or now
     if ver <= came or ver == now then return false end
     mineHere = now > came
-    if mineHere and piece ~= "t" and piece ~= "w" and piece ~= "b" then return false end
-  elseif cur and type(cur.sv) == "table" and (cur.sv[piece] or 0) >= ver then
+    -- (a record begun from nothing on this PC: what it wrote since goes together with the old one's)
+    blank = came <= 0
+    if mineHere and not blank and piece ~= "t" and piece ~= "w" and piece ~= "b" then return false end
+  elseif cur and type(cur.sv) == "table" and ((cur.sv[piece] or 0) > ver or ((cur.sv[piece] or 0) == ver and not (again and again[piece]))) then
     return false
   end
   if not cur and piece ~= "b" then return "nobase" end
@@ -1191,8 +1342,19 @@ function P.MergePiece(state, guid, piece, ver, data, myGuid)
     -- my counters coming back: each the bigger of the two (what I did since coming in stays)
     new.stats.t = {}
     for k, v in pairs(cur.stats and cur.stats.t or {}) do new.stats.t[k] = v end
+    local was = blank and CleanStats(data.t) or {}
     for k, v in pairs(type(data.t) == "table" and data.t or {}) do
-      if type(v) == "number" and v > (new.stats.t[k] or 0) then new.stats.t[k] = v end
+      if type(v) == "number" then
+        local filled = blank and Filled(state, cur, k) or 0
+        if filled > 0 then new.stats.t[k] = Regain(state, cur, k, v, filled)
+        elseif v > (new.stats.t[k] or 0) then new.stats.t[k] = v end
+      end
+    end
+    -- (what it took of it, as in P.Absorb: a newer copy of the same old life adds only what's new)
+    if blank then
+      new.abt = {}
+      for k, v in pairs(cur.abt or {}) do new.abt[k] = v end
+      for k, v in pairs(was) do new.abt[k] = math.max(v, new.abt[k] or 0) end
     end
   elseif piece == "w" and merge then
     new.stats.w = {}
@@ -1206,6 +1368,7 @@ function P.MergePiece(state, guid, piece, ver, data, myGuid)
         for k, v in pairs(kv) do if type(v) == "number" and v > (new.stats.w[wk][k] or 0) then new.stats.w[wk][k] = v end end
       end
     end
+    if blank then new.abw = CleanWeeksTaken(data.w) or cur.abw end
   elseif piece == "t" then new.stats.t = type(data.t) == "table" and data.t or {}
   elseif piece == "w" then new.stats.w = type(data.w) == "table" and data.w or {}
   elseif piece == "b" and own then
@@ -1217,6 +1380,10 @@ function P.MergePiece(state, guid, piece, ver, data, myGuid)
         elseif new[k] == nil then new[k] = v end
       end
     end
+  elseif blank then
+    local part = {}
+    for k, v in pairs(data) do if type(k) == "string" and P.PieceOf(k) == piece then part[k] = v end end
+    P.Rejoin(new, part)
   else
     -- this piece's fields, all of them (one gone in it is gone here); nothing of another piece rides in it
     for k in pairs(new) do if type(k) == "string" and P.PieceOf(k) == piece then new[k] = nil end end
@@ -1242,8 +1409,12 @@ function P.MergePiece(state, guid, piece, ver, data, myGuid)
   if own then r.fresh, r.base, r.fsv = cur.fresh, cur.base, cur.fsv end
   -- an old life already given back: once the record of now has it all, it's done
   local pv = type(state.prev) == "table" and state.prev[guid]
-  if pv and piece == "t" and not P.Behind(r, pv) then state.prev[guid] = nil end
+  if pv and piece == "t" and not P.Lacks(r, pv) and not P.Behind(r, pv) then state.prev[guid] = nil end
   state.members[guid] = r
+  if again then
+    again[piece] = nil
+    if next(again) == nil then state.stale[guid] = nil end
+  end
   return true, r, cur
 end
 -- what I hold of each member, piece by piece, in a few characters: "<newest>:<how much older each piece is>"
@@ -1257,8 +1428,14 @@ local function To36(n)
   return s
 end
 P.To36 = To36
-function P.Vector(rec)
+function P.Vector(rec, stale)
   local sv = type(rec.sv) == "table" and rec.sv or {}
+  -- (the pieces asked again: as if I had none)
+  if type(stale) == "table" and next(stale) then
+    local x = {}
+    for k, v in pairs(sv) do if not stale[k] then x[k] = v end end
+    sv = x
+  end
   local top = 0
   for _, p in ipairs(P.PIECE_ORDER) do top = math.max(top, sv[p] or 0) end
   local parts = {}
@@ -1286,23 +1463,25 @@ function P.Unvector(s)
 end
 function P.Vectors(state)
   local d = {}
-  for g, r in pairs(state.members) do d[g] = P.Vector(r) end
+  local stale = type(state.stale) == "table" and state.stale or {}
+  for g, r in pairs(state.members) do d[g] = P.Vector(r, stale[g]) end
   return d
 end
 
 -- a new version of the addon (or the first with pieces): the others' copies may lack what an older one threw
--- away. Their versions go to zero: the owners, when they come, give everything again (once); the copies stay
--- meanwhile. Mine is mine.
+-- away. In my hello they're said to be missing, so the owners (or who has them) give everything again, once; the
+-- copies stay meanwhile, with their versions. (Put at zero, as it was, a friend who had reinstalled the game in
+-- those days found nobody to give him his record back, and his blank one went over the good copy.) Mine is mine.
 function P.MarkStale(state, myGuid)
+  state.stale = {}
   for g, r in pairs(state.members) do
+    P.InitVersions(r)
     if g ~= myGuid then
-      r.sv = {}
-      for _, p in ipairs(P.PIECE_ORDER) do r.sv[p] = 0 end
-    else
-      P.InitVersions(r)
+      local all = {}
+      for _, p in ipairs(P.PIECE_ORDER) do all[p] = true end
+      state.stale[g] = all
     end
   end
-  state.stale = nil
 end
 
 function P.TeamName(state, teamId)
