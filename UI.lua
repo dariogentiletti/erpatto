@@ -1851,7 +1851,7 @@ local function BuildCapo()
       v.err:SetText(ok and "" or (e or "Nun è andata."))
     end)
   v.ah:SetPoint("TOPLEFT", 12, -74)
-  v.test = Check(b2, "Modalità de prova (membri finti, solo pe' te)", function() return ns.db.opts.testMode end, function(x) ns.db.opts.testMode = x end)
+  v.test = Check(b2, "Modalità de prova (membri finti, solo pe' te)", function() return ns.db.opts.testMode end, function(x) ns.SetTestMode(x) end)
   v.test:SetPoint("TOPLEFT", 12, -96)
   -- the announcement everyone has to confirm once
   local al = Text(b2, "GameFontNormalSmall", "Annuncio:")

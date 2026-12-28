@@ -218,6 +218,15 @@ local function Notify(text)
   if ns.db and ns.db.opts.notify then U.Say(text) end
 end
 
+-- er capo's test mode, on or off: whoever keeps something apart for it is told ("TestMode")
+function ns.SetTestMode(on)
+  on = on and true or false
+  if not ns.db or (ns.db.opts.testMode and true or false) == on then return end
+  ns.db.opts.testMode = on
+  ns.Fire("TestMode", on)
+  ns.Fire("Refresh")
+end
+
 ns.On("SelfChanged", function(state, reason)
   if state ~= ns.state then return end
   -- frequent small changes wait a minute, important ones go out in a few seconds
@@ -389,9 +398,8 @@ SlashCmdList.ERPATTO = function(raw)
     if ns.Diag then ns.Diag.Toggle() end
   elseif msg == "prova" or msg == "test" then
     if not ns.IsCapo() then U.Say("la modalità de prova la pò accenne solo er capo.") return end
-    ns.db.opts.testMode = not ns.db.opts.testMode
+    ns.SetTestMode(not ns.db.opts.testMode)
     U.Say("modalità de prova " .. (ns.db.opts.testMode and "accesa: vedi membri finti (solo te)." or "spenta."))
-    ns.Fire("Refresh")
   elseif msg == "linguaccia" then
     -- er capo sees it on his screen, as if he were over his cap (again to take it away)
     local ok, on = ns.Tombola.TryLinguaccia()

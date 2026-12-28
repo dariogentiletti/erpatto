@@ -124,8 +124,10 @@ end
 local function Store()
   if not (ns.db and ns.state) then return nil end
   ns.db.news = type(ns.db.news) == "table" and ns.db.news or {}
-  local s = ns.db.news[ns.state.code]
-  if type(s) ~= "table" then s = { list = {}, snap = {} } ns.db.news[ns.state.code] = s end
+  -- (er capo's test mode: a list of its own, as its books)
+  local key = ns.Tombola and ns.Tombola.BookKey and ns.Tombola.BookKey() or ns.state.code
+  local s = ns.db.news[key]
+  if type(s) ~= "table" then s = { list = {}, snap = {} } ns.db.news[key] = s end
   s.list = s.list or {}
   s.snap = s.snap or {}
   return s

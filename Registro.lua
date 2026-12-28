@@ -31,14 +31,14 @@ end
   d.log = type(d.log) == "table" and d.log or {}
   return d
  end
- local function Clock() return (date and date(Fgl[165])) or "" end
+ local function Clock() return (date and date(Fgl[1122])) or "" end
  local function R1(x) return x and floor(x * 10 + 0.5) / 10 or nil end
- local function R2(x) return x and floor(x * Fgl[1188] + 0.5) / 10 or nil end
+ local function R2(x) return x and floor(x * Fgl[1197] + 0.5) / 10 or nil end
 
 function M.NpcId(guid)
   guid = P(guid, "string")
   if not guid then return nil end
-  local kind, id = guid:match(Fgl[23])
+  local kind, id = guid:match(Fgl[807])
   if not id then return nil end
   return tonumber(id), kind
  end
@@ -67,8 +67,8 @@ function M.Where()
   w = w or M.Where()
   local s = (w.zone or "?") .. ((w.sub and w.sub ~= "") and (" / " .. w.sub) or "")
   if w.m then s = s .. " [" .. w.m .. "]" end
-  if w.x and w.y then s = s .. " " .. R2(w.x) .. " " .. R2(w.y) else s = s .. Fgl[799] end
-  if w.wz and w.wz ~= 0 then s = s .. Fgl[1783] .. R1(w.wz) end
+  if w.x and w.y then s = s .. " " .. R2(w.x) .. " " .. R2(w.y) else s = s .. Fgl[1796] end
+  if w.wz and w.wz ~= 0 then s = s .. Fgl[442] .. R1(w.wz) end
   return s
  end
  local function Yards(a, b)
@@ -110,7 +110,7 @@ local LINES = 13
   if type(pt) == "table" and pt[1] then panel:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4]) else panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -160) end
   panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   panel.title:SetPoint("TOPLEFT", 12, -10)
-  panel.title:SetText(Fgl[2041])
+  panel.title:SetText(Fgl[1072])
   panel.x = h.CloseX(panel, function() M.Stop() end)
   panel.head = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   panel.head:SetPoint("TOPLEFT", 12, -28)
@@ -133,7 +133,7 @@ function M.Draw()
   if not panel then return end
   local w = M.Where()
   local head = M.WhereText(w)
-  if aloe then head = head .. Fgl[580] .. R1(Now() - aloe.t0) .. Fgl[1656] .. (aloe.renew > 0 and (Fgl[356] .. aloe.renew) or "") end
+  if aloe then head = head .. Fgl[1669] .. R1(Now() - aloe.t0) .. Fgl[1092] .. (aloe.renew > 0 and (Fgl[532] .. aloe.renew) or "") end
   panel.head:SetText(head)
   local log = (DB() or {}).log or {}
   for i = 1, LINES do
@@ -142,11 +142,11 @@ function M.Draw()
   end
  end
 
-local ciliegio = { [130] = true, [Fgl[631]] = true, [Fgl[1272]] = true, [Fgl[1285]] = true }
+local platano = { [130] = true, [Fgl[432]] = true, [Fgl[344]] = true, [Fgl[1617]] = true }
 local function IsSlow(name, id)
-  if id and ciliegio[id] then return true end
+  if id and platano[id] then return true end
   name = name and name:lower() or ""
-  return name:find(Fgl[1604], 1, true) or name:find(Fgl[1109], 1, true) or name:find(Fgl[1190], 1, true) or name:find(Fgl[2045], 1, true) or name:find(Fgl[435], 1, true)
+  return name:find(Fgl[14], 1, true) or name:find(Fgl[409], 1, true) or name:find(Fgl[1199], 1, true) or name:find(Fgl[882], 1, true)
 end
  M.IsSlow = IsSlow
  function M.Zucca()
@@ -177,14 +177,14 @@ function M.OnAura()
     local old = lampone[k]
     local abete = IsSlow(b.name, b.id)
     if not old then
-      if aloe and abete then aloe.renew = aloe.renew + 1 aloe[Fgl[408]][b.name] = true end
+      if aloe and abete then aloe.renew = aloe.renew + 1 aloe[Fgl[681]][b.name] = true end
       if (abete or not fight) and (not lattuga[k] or Now() - lattuga[k] > 10) then
         lattuga[k] = Now()
-        M.Log(Fgl[107], b.name .. " (" .. tostring(b.id or "?") .. ")" .. (aloe and Fgl[510] or ""))
+        M.Log(Fgl[548], b.name .. " (" .. tostring(b.id or "?") .. ")" .. (aloe and Fgl[403] or ""))
       end
     elseif b.exp > (old.exp or 0) + 1 then
-      if aloe and abete then aloe.renew = aloe.renew + 1 aloe[Fgl[408]][b.name] = true end
-      if abete or aloe then M.Log(Fgl[107], b.name .. Fgl[2131] .. (aloe and Fgl[510] or "")) end
+      if aloe and abete then aloe.renew = aloe.renew + 1 aloe[Fgl[681]][b.name] = true end
+      if abete or aloe then M.Log(Fgl[548], b.name .. Fgl[2136] .. (aloe and Fgl[403] or "")) end
     end
   end
   lampone = now
@@ -194,8 +194,8 @@ function M.Croco()
   local f = IsFalling and B(IsFalling())
   if f and not aloe then
     local w = M.Where()
-    aloe = { t0 = Now(), from = w, [Fgl[408]] = {}, renew = 0, zmax = w.wz, zmin = w.wz }
-    for _, b in pairs(lampone) do if IsSlow(b.name, b.id) then aloe[Fgl[408]][b.name] = true end end
+    aloe = { t0 = Now(), from = w, [Fgl[681]] = {}, renew = 0, zmax = w.wz, zmin = w.wz }
+    for _, b in pairs(lampone) do if IsSlow(b.name, b.id) then aloe[Fgl[681]][b.name] = true end end
   elseif aloe then
     local w = M.Where()
     if w.wz and w.wz ~= 0 then aloe.zmax = max(aloe.zmax or w.wz, w.wz) aloe.zmin = min(aloe.zmin or w.wz, w.wz) end
@@ -203,15 +203,15 @@ function M.Croco()
       local dur = Now() - aloe.t0
       if dur >= 1.5 then
         local names = {}
-        for n in pairs(aloe[Fgl[408]]) do names[#names + 1] = n end
+        for n in pairs(aloe[Fgl[681]]) do names[#names + 1] = n end
         local ruta = UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("player"))
-        local s = R1(dur) .. Fgl[1060] .. M.WhereText(aloe.from) .. Fgl[117] .. M.WhereText(w)
+        local s = R1(dur) .. Fgl[359] .. M.WhereText(aloe.from) .. Fgl[213] .. M.WhereText(w)
         local yd = Yards(aloe.from, w)
-        if yd then s = s .. ", " .. floor(yd) .. Fgl[2269] end
-        if aloe.zmax and aloe.zmin and aloe.zmax ~= aloe.zmin then s = s .. ", " .. R1(aloe.zmax - aloe.zmin) .. Fgl[1675] end
-        if #names > 0 then s = s .. Fgl[194] .. table.concat(names, " ") .. " (" .. aloe.renew .. Fgl[2238] end
-        if ruta then s = s .. Fgl[570] end
-        M.Log(Fgl[1190], s)
+        if yd then s = s .. ", " .. floor(yd) .. Fgl[2274] end
+        if aloe.zmax and aloe.zmin and aloe.zmax ~= aloe.zmin then s = s .. ", " .. R1(aloe.zmax - aloe.zmin) .. Fgl[1688] end
+        if #names > 0 then s = s .. Fgl[1297] .. table.concat(names, " ") .. " (" .. aloe.renew .. Fgl[2243] end
+        if ruta then s = s .. Fgl[1118] end
+        M.Log(Fgl[1199], s)
       end
       aloe = nil
     end
@@ -227,7 +227,7 @@ local function Unit(u)
   t.lv = P(UnitLevel and UnitLevel(u), "number")
   t.cl = P(UnitClassification and UnitClassification(u), "string")
   t.react = P(UnitReaction and UnitReaction(u, "player"), "number")
-  if UnitIsDead then t[Fgl[268]] = B(UnitIsDead(u)) end
+  if UnitIsDead then t[Fgl[591]] = B(UnitIsDead(u)) end
   if UnitAffectingCombat then t.fight = B(UnitAffectingCombat(u)) end
   t.hp = P(UnitHealth and UnitHealth(u), "number")
 
@@ -236,67 +236,67 @@ local function Unit(u)
     if ok then t.near = B(r) end
   end
   if UnitDetailedThreatSituation then
-    local ok, fresia, status = pcall(UnitDetailedThreatSituation, "player", u)
-    if ok then t.aggro = B(fresia) t.threat = P(status, "number") end
+    local ok, lilla, status = pcall(UnitDetailedThreatSituation, "player", u)
+    if ok then t.aggro = B(lilla) t.threat = P(status, "number") end
   end
   return t
  end
  M.Unit = Unit
  local function UnitText(t)
-  if not t then return Fgl[783] end
+  if not t then return Fgl[201] end
   local s = (t.name or "?") .. " (" .. tostring(t.kind or "?") .. " " .. tostring(t.id or "?") .. ")"
-  if t.lv then s = s .. Fgl[1080] .. t.lv end
-  if t.cl and t.cl ~= Fgl[2051] then s = s .. " " .. t.cl end
-  if t.react then s = s .. Fgl[271] .. t.react end
-  s = s .. (t.hp and "" or Fgl[1570])
-  if t.near ~= nil then s = s .. (t.near and Fgl[1517] or Fgl[1788]) end
+  if t.lv then s = s .. Fgl[303] .. t.lv end
+  if t.cl and t.cl ~= Fgl[2055] then s = s .. " " .. t.cl end
+  if t.react then s = s .. Fgl[82] .. t.react end
+  s = s .. (t.hp and "" or Fgl[1583])
+  if t.near ~= nil then s = s .. (t.near and Fgl[1530] or Fgl[1801]) end
   return s
  end
 
 function M.OnTarget()
   local t = Unit("target")
-  M.Log(Fgl[628], UnitText(t))
+  M.Log(Fgl[47], UnitText(t))
 end
  function M.FightStart()
   local t = Unit("target")
-  fight = { t0 = Now(), from = M.Where(), who = t and t.name, [Fgl[575]] = Now() }
-  M.Log(Fgl[669], Fgl[2209] .. UnitText(t))
+  fight = { t0 = Now(), from = M.Where(), who = t and t.name, [Fgl[785]] = Now() }
+  M.Log(Fgl[227], Fgl[2214] .. UnitText(t))
 end
  function M.FightTick()
-  if not fight or Now() - fight[Fgl[575]] < 10 then return end
-  fight[Fgl[575]] = Now()
+  if not fight or Now() - fight[Fgl[785]] < 10 then return end
+  fight[Fgl[785]] = Now()
   local t = Unit("target")
   local yd = Yards(fight.from, M.Where())
-  local s = R1(Now() - fight.t0) .. Fgl[977] .. (yd and (floor(yd) .. Fgl[1830]) or Fgl[682]) .. Fgl[1842] .. UnitText(t)
+  local s = R1(Now() - fight.t0) .. Fgl[770] .. (yd and (floor(yd) .. Fgl[1843]) or Fgl[1089]) .. Fgl[1856] .. UnitText(t)
   if t then
-    s = s .. (t[Fgl[268]] == nil and Fgl[263] or (t[Fgl[268]] and Fgl[2227] or Fgl[917])) .. (t.fight == nil and Fgl[590] or (t.fight and Fgl[2236] or Fgl[1713]))
-    if t.aggro ~= nil then s = s .. (t.aggro and Fgl[345] or Fgl[700]) end
+    s = s .. (t[Fgl[591]] == nil and Fgl[15] or (t[Fgl[591]] and Fgl[2232] or Fgl[178])) .. (t.fight == nil and Fgl[820] or (t.fight and Fgl[2241] or Fgl[1726]))
+    if t.aggro ~= nil then s = s .. (t.aggro and Fgl[217] or Fgl[707]) end
   end
-  M.Log(Fgl[492], s)
+  M.Log(Fgl[1106], s)
 end
  function M.FightEnd()
   if not fight then return end
   local yd = Yards(fight.from, M.Where())
-  M.Log(Fgl[669], Fgl[912] .. R1(Now() - fight.t0) .. Fgl[1656] .. (yd and (", " .. floor(yd) .. Fgl[1830]) or "") .. Fgl[582] .. M.WhereText())
+  M.Log(Fgl[227], Fgl[105] .. R1(Now() - fight.t0) .. Fgl[1092] .. (yd and (", " .. floor(yd) .. Fgl[1843]) or "") .. Fgl[686] .. M.WhereText())
   fight = nil
  end
 
-local rovo = Fgl[232]
+local rovo = Fgl[715]
 
-local ASK = Fgl[603]
+local ASK = Fgl[959]
 M.Cappero, M.ASK = rovo, ASK
  local function Red(t) t:SetVertexColor(1, 0.18, 0.12) end
 
-local QART = { { Fgl[2003], 256, 256, 0, 0 }, { Fgl[285], 128, 256, 256, 0 },
-  { Fgl[1677], 256, 256, 0, 256 }, { Fgl[1457], 128, 256, 256, 256 } }
+local QART = { { Fgl[2019], 256, 256, 0, 0 }, { Fgl[1237], 128, 256, 256, 0 },
+  { Fgl[1690], 256, 256, 0, 256 }, { Fgl[1469], 128, 256, 256, 256 } }
 
 M.Limone = { 18, 74, 322, 407 }
 M.RED = { 1, 0.74, 0.72 }
 
-M.Tamerice = { file = Fgl[1305], tc = { 4 / 256, 234 / 256, 37 / 512, 261 / 512 },
+M.Tamerice = { file = Fgl[72], tc = { 4 / 256, 234 / 256, 37 / 512, 261 / 512 },
   w = 250, h = 243, x = 170, y = 262, color = { 0.45, 0.07, 0.05 }, alpha = 0.1 }
 
-M.SLOTS = { [Fgl[1701]] = { 21, 80, 110 }, decline = { -46, 80, 90 }, h = 21, top = 411 }
+M.SLOTS = { [Fgl[1714]] = { 21, 80, 110 }, decline = { -46, 80, 90 }, h = 21, top = 411 }
 
 M.BAR = { col = 70, y0 = 409, y1 = 435, x0 = 21, x1 = 338 }
 function M.BarRail(f, x0, x1, atY, dx)
@@ -318,7 +318,7 @@ function M.BarRail(f, x0, x1, atY, dx)
   return found
  end
 
-local function cipresso(f)
+local function agrifoglio(f)
   local x0, y0, x1, y1 = M.Limone[1], M.Limone[2], M.Limone[3], M.Limone[4]
   local out = {}
   for _, a in ipairs(QART) do
@@ -336,7 +336,7 @@ local function cipresso(f)
   end
   return out
  end
- M.Palma = cipresso
+ M.Palma = agrifoglio
 
 local function ribes(f, a, b, atY, flip)
   local x0, x1 = M.Limone[1], M.Limone[3]
@@ -388,14 +388,14 @@ local function ArtRows(f, x0, x1, a, b, atY, flip)
  end
  M.Sound = Sound
 
-M.Girasole = Fgl[2276]
+M.Girasole = Fgl[2281]
 function M.Iris()
   if PlaySoundFile then
     local ok, will = pcall(PlaySoundFile, M.Girasole, "SFX")
-    if ok and will then M[Fgl[660]] = M.Girasole return true end
+    if ok and will then M[Fgl[351]] = M.Girasole return true end
   end
-  M[Fgl[660]] = Fgl[160]
-  return Sound(Fgl[160], 877)
+  M[Fgl[351]] = Fgl[704]
+  return Sound(Fgl[704], 877)
 end
  local qw
  local function Font(name, fallback) return _G[name] and name or fallback end
@@ -403,7 +403,7 @@ end
 M.SCALE = 1.15
  local function vite()
   local h = H()
-  qw = CreateFrame("Frame", Fgl[317], UIParent)
+  qw = CreateFrame("Frame", Fgl[380], UIParent)
   qw:SetSize(384, 512)
   qw:SetScale(M.SCALE)
   qw:SetClampedToScreen(true)
@@ -426,19 +426,19 @@ M.SCALE = 1.15
   qw.vanilla = ok
   local L, T, W
   if ok then
-    if qw.SetHitRectInsets then qw:SetHitRectInsets(0, Fgl[100], 0, 70) end
-    qw.red = cipresso(qw)
+    if qw.SetHitRectInsets then qw:SetHitRectInsets(0, Fgl[62], 0, 70) end
+    qw.red = agrifoglio(qw)
     local S = M.Tamerice
-    qw[Fgl[1718]] = qw:CreateTexture(nil, "BACKGROUND", nil, 2)
-    if HasArt(qw[Fgl[1718]], S.file) then
-      qw[Fgl[1718]]:SetTexCoord(S.tc[1], S.tc[2], S.tc[3], S.tc[4])
-      qw[Fgl[1718]]:SetSize(S.w, S.h)
-      qw[Fgl[1718]]:SetPoint("CENTER", qw, "TOPLEFT", S.x, -S.y)
-      if qw[Fgl[1718]].SetDesaturated then qw[Fgl[1718]]:SetDesaturated(true) end
-      qw[Fgl[1718]]:SetVertexColor(S.color[1], S.color[2], S.color[3])
-      qw[Fgl[1718]]:SetAlpha(S.alpha)
+    qw[Fgl[1731]] = qw:CreateTexture(nil, "BACKGROUND", nil, 2)
+    if HasArt(qw[Fgl[1731]], S.file) then
+      qw[Fgl[1731]]:SetTexCoord(S.tc[1], S.tc[2], S.tc[3], S.tc[4])
+      qw[Fgl[1731]]:SetSize(S.w, S.h)
+      qw[Fgl[1731]]:SetPoint("CENTER", qw, "TOPLEFT", S.x, -S.y)
+      if qw[Fgl[1731]].SetDesaturated then qw[Fgl[1731]]:SetDesaturated(true) end
+      qw[Fgl[1731]]:SetVertexColor(S.color[1], S.color[2], S.color[3])
+      qw[Fgl[1731]]:SetAlpha(S.alpha)
     else
-      qw[Fgl[1718]]:Hide()
+      qw[Fgl[1731]]:Hide()
     end
     qw.portrait = qw:CreateTexture(nil, "BORDER")
     qw.portrait:SetSize(60, 60)
@@ -451,7 +451,7 @@ M.SCALE = 1.15
     qw.again:SetScript("OnEnter", function(self)
       if not (GameTooltip and M.cur and M.cur.voice) then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(Fgl[2027], 1, 0.82, 0)
+      GameTooltip:AddLine(Fgl[2043], 1, 0.82, 0)
       GameTooltip:Show()
     end)
     qw.again:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -468,9 +468,9 @@ M.SCALE = 1.15
     qw.portrait:SetPoint("TOPLEFT", 22, -28)
     L, T, W = 24, -84, 300
   end
-  local ink = ok and Font(Fgl[1470], "GameFontNormal") or "GameFontNormal"
+  local ink = ok and Font(Fgl[1482], "GameFontNormal") or "GameFontNormal"
 
-  qw.scroll = CreateFrame("ScrollFrame", Fgl[426], qw, "UIPanelScrollFrameTemplate")
+  qw.scroll = CreateFrame("ScrollFrame", Fgl[607], qw, "UIPanelScrollFrameTemplate")
   if h.VanillaScroll then h.VanillaScroll(qw.scroll) end
   qw.scroll:SetPoint("TOPLEFT", L - 4, T + 6)
   qw.scroll:SetSize(W + 10, ok and 334 or 290)
@@ -517,28 +517,28 @@ M.SCALE = 1.15
   qw.rew:SetJustifyH("LEFT")
   local S = M.SLOTS
   if ok then qw.bar = M.BarRail(qw, M.BAR.x0, M.BAR.x1, M.BAR.y0, 0) end
-  qw[Fgl[1701]] = h.Btn(qw, Fgl[1165], ok and S[Fgl[1701]][3] or 90, function() M.Answer(true) end, ok and S.h or nil)
-  qw.decline = h.Btn(qw, Fgl[2176], ok and S.decline[3] or 90, function() M.Answer(false) end, ok and S.h or nil)
+  qw[Fgl[1714]] = h.Btn(qw, Fgl[697], ok and S[Fgl[1714]][3] or 90, function() M.Answer(true) end, ok and S.h or nil)
+  qw.decline = h.Btn(qw, Fgl[2181], ok and S.decline[3] or 90, function() M.Answer(false) end, ok and S.h or nil)
 
-  qw.replay = h.Btn(qw, Fgl[2321], ok and 100 or 90, function() if M.cur and M.cur.voice then M.PlayVoice(M.cur) end end, ok and S.h or nil)
+  qw.replay = h.Btn(qw, Fgl[2326], ok and 100 or 90, function() if M.cur and M.cur.voice then M.PlayVoice(M.cur) end end, ok and S.h or nil)
   if ok then
-    qw[Fgl[1701]]:SetPoint("BOTTOMLEFT", S[Fgl[1701]][1], S[Fgl[1701]][2])
+    qw[Fgl[1714]]:SetPoint("BOTTOMLEFT", S[Fgl[1714]][1], S[Fgl[1714]][2])
     qw.decline:SetPoint("BOTTOMRIGHT", S.decline[1], S.decline[2])
-    qw.replay:SetPoint("BOTTOMLEFT", 140, S[Fgl[1701]][2])
+    qw.replay:SetPoint("BOTTOMLEFT", 140, S[Fgl[1714]][2])
   else
     qw.replay:SetPoint("BOTTOM", 0, 18)
-    qw[Fgl[1701]]:SetPoint("BOTTOMLEFT", 20, 18)
+    qw[Fgl[1714]]:SetPoint("BOTTOMLEFT", 20, 18)
     qw.decline:SetPoint("BOTTOMRIGHT", -20, 18)
   end
   qw.x = h.CloseX(qw, function() M.CloseQuest() end)
   if ok then qw.x:ClearAllPoints() qw.x:SetPoint("CENTER", qw, "TOPLEFT", 337, -23) end
   qw:Hide()
-  if UISpecialFrames then tinsert(UISpecialFrames, Fgl[317]) end
+  if UISpecialFrames then tinsert(UISpecialFrames, Fgl[380]) end
 
   qw:SetScript("OnHide", function()
-    if M[Fgl[391]] then M[Fgl[391]] = nil qw:SetScript("OnUpdate", nil) end
-    if not qw[Fgl[1365]] then Sound(Fgl[729], 876) end
-    qw[Fgl[1365]] = nil
+    if M[Fgl[556]] then M[Fgl[556]] = nil qw:SetScript("OnUpdate", nil) end
+    if not qw[Fgl[755]] then Sound(Fgl[1317], 876) end
+    qw[Fgl[755]] = nil
 
     if M.voice and StopSound then pcall(StopSound, M.voice) end
     M.voice = nil
@@ -561,7 +561,7 @@ local function Fit()
   if qw.scroll.SetVerticalScroll then pcall(qw.scroll.SetVerticalScroll, qw.scroll, 0) end
  end
 
-M.CPS, M.EDGE = 70, Fgl[100]
+M.CPS, M.EDGE = 70, Fgl[62]
 
 local function Cut(text, n)
   while n > 0 and n < #text do
@@ -580,46 +580,46 @@ end
   qw.rewHead:SetAlpha(a)
   qw.rew:SetAlpha(a)
   for _, b in ipairs(qw.rewBtns or {}) do b:SetAlpha(a) end
-  if show then qw[Fgl[1701]]:Enable() else qw[Fgl[1701]]:Disable() end
+  if show then qw[Fgl[1714]]:Enable() else qw[Fgl[1714]]:Disable() end
  end
- local function mirto(_, elapsed)
-  local r = M[Fgl[391]]
+ local function basilico(_, elapsed)
+  local r = M[Fgl[556]]
   if not r then return end
   r.p = r.p + (elapsed or 0) * M.CPS
-  Sound(Fgl[2123])
+  Sound(Fgl[2128])
   local going
   if r.grad then
     local ok, more = pcall(r.fs.SetAlphaGradient, r.fs, r.p, M.EDGE)
     going = ok and more
   else
     local n = floor(r.p)
-    r.fs:SetText(Cut(r[Fgl[1387]], n))
-    going = n < #r[Fgl[1387]]
+    r.fs:SetText(Cut(r[Fgl[1399]], n))
+    going = n < #r[Fgl[1399]]
   end
   if not going then
-    if not r.grad then r.fs:SetText(r[Fgl[1387]]) end
-    M[Fgl[391]] = nil
+    if not r.grad then r.fs:SetText(r[Fgl[1399]]) end
+    M[Fgl[556]] = nil
     qw:SetScript("OnUpdate", nil)
     After(true)
   end
  end
- M.Croco2 = mirto
+ M.Croco2 = basilico
  local function primula(fs, text)
   fs:SetText(text)
-  local instant = GetCVar and GetCVar(Fgl[1609]) ~= nil and GetCVar(Fgl[1609]) ~= "0"
+  local instant = GetCVar and GetCVar(Fgl[1622]) ~= nil and GetCVar(Fgl[1622]) ~= "0"
   if instant then After(true) return end
-  M[Fgl[391]] = { fs = fs, [Fgl[1387]] = text, p = 0, grad = fs.SetAlphaGradient and pcall(fs.SetAlphaGradient, fs, 0, M.EDGE) or false }
-  if not M[Fgl[391]].grad then fs:SetText("") end
+  M[Fgl[556]] = { fs = fs, [Fgl[1399]] = text, p = 0, grad = fs.SetAlphaGradient and pcall(fs.SetAlphaGradient, fs, 0, M.EDGE) or false }
+  if not M[Fgl[556]].grad then fs:SetText("") end
   After(false)
-  qw:SetScript("OnUpdate", mirto)
+  qw:SetScript("OnUpdate", basilico)
 end
 
-M.MASK = Fgl[1791]
+M.MASK = Fgl[1804]
 function M.FindUnit(name)
   if not name then return nil end
   if M.Avena and M.Eucalipto and name == M.Eucalipto() and M.Avena() then return "player" end
   local function Is(u) return UnitIs(u, name) end
-  for _, u in ipairs({ "target", "mouseover", Fgl[2009], "npc" }) do if Is(u) then return u end end
+  for _, u in ipairs({ "target", "mouseover", Fgl[2025], "npc" }) do if Is(u) then return u end end
   for i = 1, 4 do if Is("party" .. i) then return "party" .. i end end
   if IsInRaid and B(IsInRaid()) then for i = 1, 40 do if Is("raid" .. i) then return "raid" .. i end end end
   if C_NamePlate and C_NamePlate.GetNamePlates then
@@ -643,7 +643,7 @@ function M.FindUnit(name)
   if not tex.erMask and tex.GetParent and tex:GetParent().CreateMaskTexture then
     local ok, mk = pcall(tex:GetParent().CreateMaskTexture, tex:GetParent())
     if ok and mk then
-      mk:SetTexture(M.MASK, Fgl[962], Fgl[962])
+      mk:SetTexture(M.MASK, Fgl[729], Fgl[729])
       mk:SetAllPoints(tex)
       if tex.AddMaskTexture then pcall(tex.AddMaskTexture, tex, mk) end
       tex.erMask = mk
@@ -664,7 +664,7 @@ M.REW_ROW = 44
   b.plate = b:CreateTexture(nil, "BACKGROUND")
   b.plate:SetSize(128, 64)
   b.plate:SetPoint("LEFT", b.icon, "RIGHT", -10, 0)
-  if not HasArt(b.plate, Fgl[265]) then b.plate:Hide() end
+  if not HasArt(b.plate, Fgl[723]) then b.plate:Hide() end
   b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   b.name:SetSize(100, 38)
   b.name:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
@@ -719,18 +719,18 @@ M.MENU_ROW = 20
       b.icon:SetPoint("LEFT", 2, 0)
       b.label = b:CreateFontString(nil, "OVERLAY", qw.vanilla and Font("QuestFont", "GameFontHighlight") or "GameFontHighlight")
       b.label:SetJustifyH("LEFT")
-      b.title = b:CreateFontString(nil, "OVERLAY", qw.vanilla and Font(Fgl[1470], "GameFontNormal") or "GameFontNormal")
+      b.title = b:CreateFontString(nil, "OVERLAY", qw.vanilla and Font(Fgl[1482], "GameFontNormal") or "GameFontNormal")
       b.title:SetPoint("LEFT", 0, 0)
       b.label:SetPoint("LEFT", 22, 0)
-      b:SetHighlightTexture(Fgl[1828], "ADD")
-      b:SetScript("OnClick", function(self) if self.onRow then Sound(Fgl[160], 877) self.onRow() end end)
+      b:SetHighlightTexture(Fgl[1841], "ADD")
+      b:SetScript("OnClick", function(self) if self.onRow then Sound(Fgl[704], 877) self.onRow() end end)
       qw.menuRows[i] = b
     end
     if r.head then y = y + (i > 1 and 10 or 0) end
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", qw.body, "BOTTOMLEFT", 0, -y)
     b.title:SetText(r.head or "")
-    b.label:SetText(r[Fgl[1387]] or "")
+    b.label:SetText(r[Fgl[1399]] or "")
     b.icon:SetShown(r.head == nil)
     if not r.head then
       b.icon:SetTexture(r.st == "new" and rovo or ASK)
@@ -766,60 +766,60 @@ function M.Show(q)
     qw:SetFrameStrata("DIALOG")
   end
 
-  local mode = q.mode or (q[Fgl[1764]] and "read") or "offer"
+  local mode = q.mode or (q[Fgl[1777]] and "read") or "offer"
   q.mode = mode
   qw.title:SetText(q.title or "")
   qw.small:SetText(q.small or "")
-  qw.goalHead:SetText((q.goal and mode ~= "complete" and mode ~= Fgl[83]) and Fgl[2275] or "")
-  qw.goal:SetText((mode ~= "complete" and mode ~= Fgl[83]) and q.goal or "")
-  qw[Fgl[1701]]:SetShown(mode == "offer" or mode == "complete")
-  qw[Fgl[1701]]:SetText(mode == "complete" and Fgl[957] or Fgl[1165])
-  qw.decline:SetText(mode == "offer" and Fgl[2176] or Fgl[1291])
+  qw.goalHead:SetText((q.goal and mode ~= "complete" and mode ~= Fgl[431]) and Fgl[2280] or "")
+  qw.goal:SetText((mode ~= "complete" and mode ~= Fgl[431]) and q.goal or "")
+  qw[Fgl[1714]]:SetShown(mode == "offer" or mode == "complete")
+  qw[Fgl[1714]]:SetText(mode == "complete" and Fgl[1048] or Fgl[697])
+  qw.decline:SetText(mode == "offer" and Fgl[2181] or Fgl[1303])
   qw.replay:SetShown(q.voice ~= nil)
   qw.mark:SetTexture(mode == "offer" and rovo or ASK)
   qw.mark:SetShown(not q.nomark)
   local rewards = type(q.rewards) == "table" and #q.rewards > 0 and q.rewards or nil
-  qw.rewHead:SetText((q.reward or rewards) and Fgl[626] or "")
-  qw.rew:SetText(rewards and Fgl[1296] or (q.reward or ""))
+  qw.rewHead:SetText((q.reward or rewards) and Fgl[94] or "")
+  qw.rew:SetText(rewards and Fgl[1377] or (q.reward or ""))
   qw.rewRows = M.Rewards(qw, qw.child, qw.rew, rewards)
-  M.MenuRows(mode == Fgl[1877] and q.rows or nil)
+  M.MenuRows(mode == Fgl[1892] and q.rows or nil)
   local was = qw:IsShown()
   qw:Show()
   if qw.Raise then qw:Raise() end
   primula(qw.body, q.body or "")
   Fit()
-  local heard = was or Sound(Fgl[1484], 875)
+  local heard = was or Sound(Fgl[1496], 875)
   if M.voice and StopSound then pcall(StopSound, M.voice) end
   M.voice = nil
   local spoke = M.PlayVoice(q)
-  M.Log(Fgl[1326], Fgl[1436] .. (qw.vanilla and Fgl[226] or Fgl[1607]) .. (face and Fgl[1996] or "")
-    .. ((M[Fgl[391]] and M[Fgl[391]].grad) and Fgl[798] or "") .. (heard and "" or Fgl[170])
-    .. (q.voice and (spoke and Fgl[1506] or Fgl[890]) or "") .. ")")
+  M.Log(Fgl[694], Fgl[1448] .. (qw.vanilla and Fgl[725] or Fgl[1620]) .. (face and Fgl[2012] or "")
+    .. ((M[Fgl[556]] and M[Fgl[556]].grad) and Fgl[618] or "") .. (heard and "" or Fgl[127])
+    .. (q.voice and (spoke and Fgl[1519] or Fgl[630]) or "") .. ")")
   return true, spoke
  end
 
 function M.Answer(yes)
   local m = M.cur and M.cur.mode
-  if m == "read" or m == "progress" or m == Fgl[83] or m == Fgl[1877] or (m == "complete" and not yes) then M.CloseQuest() return end
+  if m == "read" or m == "progress" or m == Fgl[431] or m == Fgl[1892] or (m == "complete" and not yes) then M.CloseQuest() return end
   local heard
-  if yes then heard = (m == "complete") and Sound(Fgl[2099], 878) or M.Iris()
-  else heard = Sound(Fgl[1425]) end
-  M.Log(Fgl[1326], (yes and Fgl[1372] or Fgl[516]) .. (heard and "" or Fgl[170]))
-  if qw then qw[Fgl[1365]] = not yes end
+  if yes then heard = (m == "complete") and Sound(Fgl[2103], 878) or M.Iris()
+  else heard = Sound(Fgl[1437]) end
+  M.Log(Fgl[694], (yes and Fgl[231] or Fgl[1338]) .. (heard and "" or Fgl[127]))
+  if qw then qw[Fgl[755]] = not yes end
   local q = M.cur
   if q then q.answered = true end
-  if q and q[Fgl[1764]] then M.CloseQuest() return end
+  if q and q[Fgl[1777]] then M.CloseQuest() return end
   M.CloseQuest()
   if q and q.onAnswer then
     local ok, err = pcall(q.onAnswer, yes and true or false)
-    if not ok and U.Log then U.Log(Fgl[1539], Fgl[1326], err) end
+    if not ok and U.Log then U.Log(Fgl[1552], Fgl[694], err) end
   end
  end
  function M.CloseQuest()
-  if qw and qw:IsShown() then qw:Hide() else M[Fgl[391]] = nil end
+  if qw and qw:IsShown() then qw:Hide() else M[Fgl[556]] = nil end
  end
 
-M.BG_CVAR = Fgl[1880]
+M.BG_CVAR = Fgl[1895]
 local function BgBack()
   if M.bgWas ~= nil and SetCVar then pcall(SetCVar, M.BG_CVAR, M.bgWas) end
   M.bgWas = nil
@@ -870,7 +870,7 @@ local dumped = false
         local atlas = r.GetAtlas and r:GetAtlas()
         if tex or atlas then
           seen = seen + 1
-          M.Log(Fgl[752], tostring(atlas or tex) .. " " .. floor((r:GetWidth() or 0) + 0.5) .. "x" .. floor((r:GetHeight() or 0) + 0.5))
+          M.Log(Fgl[221], tostring(atlas or tex) .. " " .. floor((r:GetWidth() or 0) + 0.5) .. "x" .. floor((r:GetHeight() or 0) + 0.5))
         end
       end
     end
@@ -886,28 +886,28 @@ function M.LogMerchant()
     local name, _, price = GetMerchantItemInfo(i)
     local id = GetMerchantItemID and P(GetMerchantItemID(i), "number")
     local bit = tostring(P(name, "string") or "?") .. " (" .. tostring(id or "?") .. ", " .. tostring(P(price, "number") or "?") .. ")"
-    if #line + #bit + 2 > 200 then M.Log(Fgl[191], line) line = "" end
+    if #line + #bit + 2 > 200 then M.Log(Fgl[1410], line) line = "" end
     line = line == "" and bit or (line .. ", " .. bit)
   end
-  if line ~= "" then M.Log(Fgl[191], line) end
+  if line ~= "" then M.Log(Fgl[1410], line) end
  end
  function M.OnNpcDialog(ev)
   local g = P(UnitGUID and UnitGUID("npc"), "string")
   local id = M.NpcId(g)
   local name = P(UnitName and UnitName("npc"), "string")
-  M.Log(Fgl[1222], ev .. " " .. tostring(name) .. " (" .. tostring(id) .. ")")
+  M.Log(Fgl[251], ev .. " " .. tostring(name) .. " (" .. tostring(id) .. ")")
   if ev == "MERCHANT_SHOW" then pcall(M.LogMerchant) end
  end
 
 function M.OnLoot()
   local n = GetNumLootItems and P(GetNumLootItems(), "number") or 0
-  local tulipano = IsFishingLoot and B(IsFishingLoot())
+  local acero = IsFishingLoot and B(IsFishingLoot())
   for i = 1, min(n, 6) do
     local link = GetLootSlotLink and GetLootSlotLink(i)
     local item = (P(link, "string") or ""):match("%[(.-)%]") or (GetLootSlotInfo and P(select(2, GetLootSlotInfo(i)), "string")) or "?"
     local src = GetLootSourceInfo and P((GetLootSourceInfo(i)), "string")
     local id, kind = M.NpcId(src)
-    M.Log(Fgl[1902], item .. Fgl[602] .. tostring(kind or "?") .. " " .. tostring(id or "?") .. (tulipano and Fgl[743] or ""))
+    M.Log(Fgl[1917], item .. Fgl[349] .. tostring(kind or "?") .. " " .. tostring(id or "?") .. (acero and Fgl[1136] or ""))
   end
  end
  local castAt = {}
@@ -919,16 +919,16 @@ function M.OnSpell(unit, _, spell)
   local abete = IsSlow(name, spell)
   if fight and not abete then return end
   local k = spell or name or "?"
-  if not abete and castAt[k] and Now() - castAt[k] < Fgl[100] then return end
+  if not abete and castAt[k] and Now() - castAt[k] < Fgl[62] then return end
   castAt[k] = Now()
   local t = P(UnitName and UnitName("target"), "string")
-  M.Log(Fgl[1206], tostring(name or "?") .. " (" .. tostring(spell or Fgl[709]) .. ")" .. (t and (Fgl[1113] .. t) or "") .. (aloe and Fgl[510] or ""))
+  M.Log(Fgl[899], tostring(name or "?") .. " (" .. tostring(spell or Fgl[1364]) .. ")" .. (t and (Fgl[108] .. t) or "") .. (aloe and Fgl[403] or ""))
 end
  function M.Origano(text, who)
   local me = P(UnitName and UnitName("player"), "string")
   who = P(who, "string")
   if who and me and who ~= me and not who:find(me, 1, true) then return end
-  M.Log(Fgl[166], P(text, "string") or "?")
+  M.Log(Fgl[197], P(text, "string") or "?")
 end
 
 local ticker
@@ -959,13 +959,13 @@ end
   d.on = true
   lampone = M.Zucca()
   M.Refresh()
-  M.Log(Fgl[201], Fgl[2060] .. M.WhereText())
+  M.Log(Fgl[1384], Fgl[2064] .. M.WhereText())
   M.Cardo()
 end
  function M.Stop()
   local d = DB()
   if not d then return end
-  M.Log(Fgl[201], Fgl[87])
+  M.Log(Fgl[1384], Fgl[386])
   d.on = false
   M.Refresh()
 end
@@ -973,9 +973,9 @@ end
 local ev = CreateFrame("Frame")
 M.ev = ev
  local EVENTS = { "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "UNIT_AURA", "GOSSIP_SHOW",
-  "QUEST_GREETING", "QUEST_DETAIL", "MERCHANT_SHOW", "TRAINER_SHOW", Fgl[720], Fgl[95], "LOOT_OPENED",
+  "QUEST_GREETING", "QUEST_DETAIL", "MERCHANT_SHOW", "TRAINER_SHOW", Fgl[758], Fgl[674], "LOOT_OPENED",
   "UNIT_SPELLCAST_SUCCEEDED", "CHAT_MSG_TEXT_EMOTE", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA",
-  "PLAYER_DEAD", "ENCOUNTER_START", "ENCOUNTER_END", Fgl[724] }
+  "PLAYER_DEAD", "ENCOUNTER_START", "ENCOUNTER_END", Fgl[1233] }
 function M.Listen(on)
   for _, e in ipairs(EVENTS) do
     if on then
@@ -995,42 +995,42 @@ function M.Listen(on)
     elseif e == "LOOT_OPENED" then M.OnLoot()
     elseif e == "UNIT_SPELLCAST_SUCCEEDED" then M.OnSpell(a, b, c)
     elseif e == "CHAT_MSG_TEXT_EMOTE" then M.Origano(a, b)
-    elseif e == "PLAYER_DEAD" then M.Log(Fgl[1334], M.WhereText())
-    elseif e == "ENCOUNTER_START" or e == "ENCOUNTER_END" or e == Fgl[724] then M.Edera(e, a, b, c, d, f)
-    elseif e:match(Fgl[141]) then M.Log(Fgl[973], M.WhereText())
+    elseif e == "PLAYER_DEAD" then M.Log(Fgl[1346], M.WhereText())
+    elseif e == "ENCOUNTER_START" or e == "ENCOUNTER_END" or e == Fgl[1233] then M.Edera(e, a, b, c, d, f)
+    elseif e:match(Fgl[1192]) then M.Log(Fgl[985], M.WhereText())
     else M.OnNpcDialog(e) end
   end)
   if not ok then
-    if U.Log then U.Log(Fgl[1539], Fgl[1326], e, err) end
-    M.Log(Fgl[284], e .. " " .. tostring(err))
+    if U.Log then U.Log(Fgl[1552], Fgl[694], e, err) end
+    M.Log(Fgl[109], e .. " " .. tostring(err))
   end
  end)
-ns.On(Fgl[1063], function() if M.On() and M.Avena() then lampone = M.Zucca() M.Refresh() end end)
+ns.On(Fgl[234], function() if M.On() and M.Testing() then lampone = M.Zucca() M.Refresh() end end)
 
 function M.Edera(e, id, name, diff, size, won)
   local alone = not (IsInGroup and B(IsInGroup()))
-  local s = tostring(P(name, "string") or "?") .. " (" .. tostring(P(id, "number") or "?") .. ")" .. (alone and Fgl[1789] or Fgl[1642])
-  if e == "ENCOUNTER_START" then M.Log(Fgl[1948], Fgl[1180] .. s)
+  local s = tostring(P(name, "string") or "?") .. " (" .. tostring(P(id, "number") or "?") .. ")" .. (alone and Fgl[1802] or Fgl[1655])
+  if e == "ENCOUNTER_START" then M.Log(Fgl[1964], Fgl[713] .. s)
   elseif e == "ENCOUNTER_END" then
     won = P(won, "number")
-    M.Log(Fgl[1948], Fgl[295] .. s .. (won == 1 and Fgl[2329] or (won == 0 and Fgl[2075] or Fgl[1529])))
-  else M.Log(Fgl[1948], Fgl[554] .. s) end
+    M.Log(Fgl[1964], Fgl[687] .. s .. (won == 1 and Fgl[2334] or (won == 0 and Fgl[2079] or Fgl[1542])))
+  else M.Log(Fgl[1964], Fgl[22] .. s) end
  end
 
 function M.Slash(arg)
-  if not M.Avena() then return false end
-  arg = tostring(arg or ""):gsub(Fgl[531], ""):gsub("%s+$", "")
+  if not M.Testing() then return false end
+  arg = tostring(arg or ""):gsub(Fgl[970], ""):gsub("%s+$", "")
   local low = arg:lower()
   if low == "" then
     if M.On() then M.Stop() else M.Start() end
   else
     if not M.On() then M.Start() end
-    if low:match(Fgl[2298]) then
-      local note = arg:match(Fgl[1279])
+    if low:match(Fgl[2303]) then
+      local note = arg:match(Fgl[420])
       local w = M.Where()
-      M.Log(Fgl[321], M.WhereText(w) .. (w.wx and (Fgl[301] .. R1(w.wx) .. " " .. R1(w.wy) .. ")") or "") .. (note and (" - " .. note) or ""))
-    elseif low == Fgl[1987] then DB().log = {} M.Log(Fgl[201], Fgl[55])
-    else M.Log(Fgl[526], Fgl[1069] .. arg)
+      M.Log(Fgl[212], M.WhereText(w) .. (w.wx and (Fgl[290] .. R1(w.wx) .. " " .. R1(w.wy) .. ")") or "") .. (note and (" - " .. note) or ""))
+    elseif low == Fgl[2003] then DB().log = {} M.Log(Fgl[1384], Fgl[821])
+    else M.Log(Fgl[1189], Fgl[301] .. arg)
     end
   end
   return true
@@ -1039,55 +1039,55 @@ function M.Slash(arg)
   local orig = SlashCmdList and SlashCmdList.ERPATTO
   if orig then
     SlashCmdList.ERPATTO = function(raw)
-      local rest = tostring(raw or ""):match(Fgl[573])
+      local rest = tostring(raw or ""):match(Fgl[941])
       if rest then M.Slash(rest) return end
       return orig(raw)
     end
   end
  end
 
-local pero = Fgl[1816]
+local pero = Fgl[1829]
 
-M.Corniolo = Fgl[291]
+M.Corniolo = Fgl[675]
 
-local corniolo = { Fgl[2270], Fgl[1905] }
-local trifoglio = { pero, Fgl[438] }
+local quercia = { Fgl[2275], Fgl[1921] }
+local trifoglio = { pero, Fgl[191] }
 M.WHO = {
-  [Fgl[904]] = { icon = corniolo },
-  [Fgl[1132]] = { name = Fgl[1133], icon = Fgl[1403] },
-  [Fgl[693]] = { name = M.Corniolo, icon = { Fgl[604], Fgl[489] }, names = { [M.Corniolo] = true } },
-  [Fgl[1872]] = { name = Fgl[186], icon = trifoglio, names = { [Fgl[186]] = true } },
-  [Fgl[731]] = { name = Fgl[1266], icon = Fgl[741] },
+  [Fgl[530]] = { icon = quercia },
+  [Fgl[1291]] = { name = Fgl[786], icon = Fgl[544] },
+  [Fgl[1324]] = { name = M.Corniolo, icon = { Fgl[86], Fgl[63] }, names = { [M.Corniolo] = true } },
+  [Fgl[1886]] = { name = Fgl[474], icon = trifoglio, names = { [Fgl[474]] = true } },
+  [Fgl[372]] = { name = Fgl[174], icon = Fgl[446] },
 
-  [Fgl[1293]] = { name = Fgl[549], icon = { Fgl[307], pero }, names = { [Fgl[549]] = true, [Fgl[382]] = true, [Fgl[48]] = true,
-    [Fgl[184]] = true, [Fgl[503]] = true, [Fgl[802]] = true }, ids = { [Fgl[1942]] = true } },
-  [Fgl[569]] = { name = Fgl[549], icon = { Fgl[307], pero }, names = { [Fgl[549]] = true } },
-  [Fgl[707]] = { name = Fgl[184], icon = trifoglio, names = { [Fgl[184]] = true } },
+  [Fgl[196]] = { name = Fgl[968], icon = { Fgl[1142], pero }, names = { [Fgl[968]] = true, [Fgl[1415]] = true, [Fgl[582]] = true,
+    [Fgl[608]] = true, [Fgl[863]] = true, [Fgl[594]] = true }, ids = { [Fgl[1958]] = true } },
+  [Fgl[736]] = { name = Fgl[968], icon = { Fgl[1142], pero }, names = { [Fgl[968]] = true } },
+  [Fgl[1278]] = { name = Fgl[608], icon = trifoglio, names = { [Fgl[608]] = true } },
 }
-M.Pino2 = Fgl[1640]
+M.Pino2 = Fgl[1653]
 
-M.Castagno2 = { name = Fgl[2182] }
-M.Sesamo = Fgl[311]
-M.Elleboro = { [Fgl[880]] = true, [Fgl[2146]] = true, [Fgl[1130]] = true }
+M.Castagno2 = { name = Fgl[2187] }
+M.Sesamo = Fgl[553]
+M.Elleboro = { [Fgl[889]] = true, [Fgl[2151]] = true, [Fgl[1139]] = true }
 
-M.Camelia = { ids = { Fgl[965] } }
-M.Dalia = { ids = { Fgl[2225], Fgl[939], Fgl[2058] }, names = { [Fgl[1799]] = true, [Fgl[304]] = true } }
-M.Quercia = { ids = { Fgl[1868] }, names = { [Fgl[2085]] = true } }
-M.Aloe = Fgl[1765]
-M.PLACE_ID = { [Fgl[605]] = Fgl[100], [Fgl[1765]] = Fgl[96], [Fgl[1087]] = Fgl[1347], [Fgl[774]] = Fgl[1389] }
-M.Platano = { [Fgl[1352]] = true, [Fgl[374]] = true, [Fgl[2065]] = true, [Fgl[1637]] = true }
-M.Oleandro = Fgl[1620]
-M.Mimosa = { ids = { Fgl[274] } }
+M.Camelia = { ids = { Fgl[566] } }
+M.Dalia = { ids = { Fgl[2230], Fgl[59], Fgl[2062] }, names = { [Fgl[1812]] = true, [Fgl[563]] = true } }
+M.Quercia = { ids = { Fgl[1882] }, names = { [Fgl[2089]] = true } }
+M.Aloe = Fgl[1778]
+M.PLACE_ID = { [Fgl[948]] = Fgl[62], [Fgl[1778]] = Fgl[1391], [Fgl[587]] = Fgl[1359], [Fgl[1500]] = Fgl[153] }
+M.Platano = { [Fgl[926]] = true, [Fgl[330]] = true, [Fgl[2069]] = true, [Fgl[1650]] = true }
+M.Oleandro = Fgl[1633]
+M.Mimosa = { ids = { Fgl[1322] } }
 
 M.SPELL = {
-  [Fgl[113]] = { name = Fgl[1883], ids = { Fgl[1290] } },
-  [Fgl[289]] = { name = Fgl[1904], ids = { Fgl[703] } },
-  [Fgl[1741]] = { name = Fgl[443], ids = { Fgl[1848] } },
-  [Fgl[746]] = { name = Fgl[657], ids = { Fgl[600], Fgl[1241] } },
-  [Fgl[2]] = { name = Fgl[1605], ids = { Fgl[1428], Fgl[236], Fgl[1746] } },
-  [Fgl[2100]] = { name = Fgl[921], ids = { Fgl[274] } },
+  [Fgl[1284]] = { name = Fgl[1898], ids = { Fgl[88] } },
+  [Fgl[75]] = { name = Fgl[1920], ids = { Fgl[977] } },
+  [Fgl[1754]] = { name = Fgl[1401], ids = { Fgl[1862] } },
+  [Fgl[450]] = { name = Fgl[545], ids = { Fgl[931], Fgl[1314] } },
+  [Fgl[542]] = { name = Fgl[1618], ids = { Fgl[394], Fgl[1302], Fgl[1759] } },
+  [Fgl[2104]] = { name = Fgl[649], ids = { Fgl[1322] } },
 
-  [Fgl[564]] = { name = Fgl[818], ids = { Fgl[1381], Fgl[624], Fgl[536], Fgl[9], Fgl[1865], Fgl[248], Fgl[2330], Fgl[152] } },
+  [Fgl[624]] = { name = Fgl[635], ids = { Fgl[451], Fgl[1356], Fgl[752], Fgl[987], Fgl[1879], Fgl[1252], Fgl[2335], Fgl[1440] } },
 }
 function M.SpellIs(k, id)
   id = P(id, "number")
@@ -1099,227 +1099,227 @@ function M.SpellIs(k, id)
  end
 
 M.CLASS = {
-  WARRIOR = { kind = Fgl[1767], name = Fgl[2067],
-    [Fgl[1387]] = Fgl[6],
-    [Fgl[1384]] = Fgl[877],
-    [Fgl[2297]] = { Fgl[1610], Fgl[704] } },
-  PALADIN = { kind = Fgl[1741], name = Fgl[1565],
-    [Fgl[1387]] = Fgl[1537],
-    [Fgl[1384]] = Fgl[333],
-    [Fgl[2297]] = { Fgl[1625] } },
-  PRIEST = { kind = "mc", name = Fgl[553],
-    [Fgl[1387]] = Fgl[1054],
-    [Fgl[1384]] = Fgl[1633],
-    [Fgl[2297]] = { Fgl[824], Fgl[1613] } },
-  MAGE = { kind = Fgl[41], name = Fgl[1207],
-    [Fgl[1387]] = Fgl[2112],
-    [Fgl[1384]] = Fgl[169],
-    [Fgl[2297]] = { Fgl[1242], Fgl[322], Fgl[394] } },
-  WARLOCK = { kind = Fgl[1469], name = Fgl[1053],
-    [Fgl[1387]] = Fgl[1676],
-    [Fgl[1384]] = Fgl[765],
-    [Fgl[2297]] = { Fgl[2178] } },
-  ROGUE = { kind = Fgl[1689], name = Fgl[1906],
-    [Fgl[1387]] = Fgl[868],
-    [Fgl[1384]] = Fgl[1612],
-    [Fgl[2297]] = { Fgl[1362], Fgl[1578], Fgl[394], Fgl[606] } },
-  HUNTER = { kind = Fgl[1723], name = Fgl[1914],
-    [Fgl[1387]] = Fgl[687],
-    [Fgl[1384]] = Fgl[1822],
-    [Fgl[2297]] = { Fgl[1351], Fgl[931], Fgl[394] } },
-  DRUID = { kind = Fgl[2100], name = Fgl[190],
-    [Fgl[1387]] = Fgl[2162],
-    [Fgl[1384]] = Fgl[638],
-    [Fgl[2297]] = { Fgl[468], Fgl[58] } },
-  SHAMAN = { kind = Fgl[746], name = Fgl[259],
-    [Fgl[1387]] = Fgl[2170],
-    [Fgl[1384]] = Fgl[2196],
-    [Fgl[2297]] = { Fgl[2285], Fgl[97], Fgl[493] } },
+  WARRIOR = { kind = Fgl[1780], name = Fgl[2071],
+    [Fgl[1399]] = Fgl[967],
+    [Fgl[1396]] = Fgl[932],
+    [Fgl[2302]] = { Fgl[1623], Fgl[503] } },
+  PALADIN = { kind = Fgl[1754], name = Fgl[1578],
+    [Fgl[1399]] = Fgl[1550],
+    [Fgl[1396]] = Fgl[1006],
+    [Fgl[2302]] = { Fgl[1638] } },
+  PRIEST = { kind = "mc", name = Fgl[200],
+    [Fgl[1399]] = Fgl[804],
+    [Fgl[1396]] = Fgl[1646],
+    [Fgl[2302]] = { Fgl[838], Fgl[1626] } },
+  MAGE = { kind = Fgl[329], name = Fgl[886],
+    [Fgl[1399]] = Fgl[2116],
+    [Fgl[1396]] = Fgl[892],
+    [Fgl[2302]] = { Fgl[133], Fgl[152], Fgl[322] } },
+  WARLOCK = { kind = Fgl[619], name = Fgl[55],
+    [Fgl[1399]] = Fgl[1689],
+    [Fgl[1396]] = Fgl[65],
+    [Fgl[2302]] = { Fgl[2183] } },
+  ROGUE = { kind = Fgl[1702], name = Fgl[1922],
+    [Fgl[1399]] = Fgl[1217],
+    [Fgl[1396]] = Fgl[1625],
+    [Fgl[2302]] = { Fgl[648], Fgl[1591], Fgl[322], Fgl[836] } },
+  HUNTER = { kind = Fgl[1736], name = Fgl[1930],
+    [Fgl[1399]] = Fgl[1062],
+    [Fgl[1396]] = Fgl[1835],
+    [Fgl[2302]] = { Fgl[730], Fgl[768], Fgl[322] } },
+  DRUID = { kind = Fgl[2104], name = Fgl[779],
+    [Fgl[1399]] = Fgl[2167],
+    [Fgl[1396]] = Fgl[877],
+    [Fgl[2302]] = { Fgl[341], Fgl[1374] } },
+  SHAMAN = { kind = Fgl[450], name = Fgl[161],
+    [Fgl[1399]] = Fgl[2175],
+    [Fgl[1396]] = Fgl[2201],
+    [Fgl[2302]] = { Fgl[2290], Fgl[759], Fgl[537] } },
 }
 
-M.PARTS = { Fgl[1116], Fgl[1260], Fgl[1801], Fgl[1614] }
+M.PARTS = { Fgl[1125], Fgl[1363], Fgl[1814], Fgl[1627] }
 M.PART = {
-  [Fgl[1116]] = { [Fgl[2297]] = { Fgl[622], Fgl[1445] } },
-  [Fgl[1801]] = { [Fgl[2297]] = { Fgl[109], Fgl[1882],
-    Fgl[1307] } },
-  [Fgl[1260]] = { [Fgl[2297]] = { Fgl[2133], Fgl[234] } },
+  [Fgl[1125]] = { [Fgl[2302]] = { Fgl[1082], Fgl[1465] } },
+  [Fgl[1814]] = { [Fgl[2302]] = { Fgl[1069], Fgl[1897],
+    Fgl[187] } },
+  [Fgl[1363]] = { [Fgl[2302]] = { Fgl[2138], Fgl[491] } },
 }
 
 M.Elleboro2 = {
-  [Fgl[1116]] = { title = Fgl[1513],
-    [Fgl[1387]] = Fgl[1332],
-    [Fgl[1384]] = Fgl[1563] },
+  [Fgl[1125]] = { title = Fgl[282],
+    [Fgl[1399]] = Fgl[1245],
+    [Fgl[1396]] = Fgl[137] },
 
-  [Fgl[1801]] = { title = Fgl[2010],
-    [Fgl[1387]] = Fgl[1974],
-    [Fgl[1384]] = Fgl[2235] },
-  [Fgl[1260]] = { title = Fgl[456],
-    [Fgl[1387]] = Fgl[1743],
-    [Fgl[1384]] = Fgl[781] },
+  [Fgl[1814]] = { title = Fgl[2026],
+    [Fgl[1399]] = Fgl[1990],
+    [Fgl[1396]] = Fgl[2240] },
+  [Fgl[1363]] = { title = Fgl[772],
+    [Fgl[1399]] = Fgl[1756],
+    [Fgl[1396]] = Fgl[1253] },
 
-  [Fgl[1614]] = { title = Fgl[497] },
+  [Fgl[1627]] = { title = Fgl[622] },
 }
-M.MENU_TEXT = Fgl[1602]
+M.MENU_TEXT = Fgl[1615]
 M.Genziana, M.Rovere = 10, 60
 
 M.Gelso = { PRIEST = 14, PALADIN = 13, HUNTER = 12, WARLOCK = 11, SHAMAN = 11, MAGE = 10, DRUID = 10, WARRIOR = 9, ROGUE = 7 }
 
-M.Mora2 = Fgl[605]
-M.Agave, M.Arnica, M.Tiglio, M.Abete = 15, Fgl[100], 55, 90
+M.Mora2 = Fgl[948]
+M.Agave, M.Arnica, M.Tiglio, M.Abete = 15, Fgl[62], 55, 90
 
-M.Senape2, M.Lattuga2, M.Tasso = Fgl[529], Fgl[1288], Fgl[1087]
+M.Senape2, M.Lattuga2, M.Tasso = Fgl[98], Fgl[300], Fgl[587]
 
-M.Rosmarino, M.Canapa, M.Rovo, M.Ciliegio = 120, Fgl[1021], Fgl[2116], 45
- M.Mirto = Fgl[1292]
+M.Rosmarino, M.Canapa, M.Rovo, M.Ciliegio = 120, Fgl[1526], Fgl[2120], 45
+ M.Mirto = Fgl[1576]
 
-M.Mimosa2, M.Iris2, M.Lattuga = Fgl[1287], Fgl[1018], 20
+M.Mimosa2, M.Iris2, M.Lattuga = Fgl[363], Fgl[461], 20
  M.Ortica = 60
 
-M.Narciso = Fgl[906]
+M.Narciso = Fgl[1327]
 M.Felce = {
-  { key = Fgl[1888], who = Fgl[904], turnin = Fgl[401], [Fgl[1286]] = true, zone = Fgl[1953], give = { { Fgl[231], 1 } }, obj = { kind = Fgl[166], words = { Fgl[1888] }, [Fgl[1585]] = true },
-    doneVoice = Fgl[2020],
-    [Fgl[1384]] = Fgl[733] },
-  { key = Fgl[1423], who = Fgl[904], turnin = Fgl[401], [Fgl[1286]] = true, voice = Fgl[2122], after = Fgl[1006], zone = Fgl[1953],
-    title = Fgl[2105],
-    [Fgl[1387]] = Fgl[1666],
-    small = Fgl[2325],
-    goal = Fgl[1844],
-    [Fgl[2297]] = { Fgl[2064], Fgl[1402] }, take = { { Fgl[1423], 1 } }, give = { { Fgl[618], 1 } },
+  { key = Fgl[1903], who = Fgl[530], turnin = Fgl[939], [Fgl[975]] = true, zone = Fgl[1969], give = { { Fgl[524], 1 } }, obj = { kind = Fgl[197], words = { Fgl[1903] }, [Fgl[1598]] = true },
+    doneVoice = Fgl[2036],
+    [Fgl[1396]] = Fgl[735] },
+  { key = Fgl[104], who = Fgl[530], turnin = Fgl[939], [Fgl[975]] = true, voice = Fgl[2126], after = Fgl[1300], zone = Fgl[1969],
+    title = Fgl[2109],
+    [Fgl[1399]] = Fgl[1679],
+    small = Fgl[2330],
+    goal = Fgl[1858],
+    [Fgl[2302]] = { Fgl[2068], Fgl[916] }, take = { { Fgl[104], 1 } }, give = { { Fgl[1319], 1 } },
 
-    obj = { kind = Fgl[166], words = { Fgl[2257], Fgl[1262], Fgl[661], Fgl[1538] }, [Fgl[1585]] = true, item = Fgl[924], noVoice = Fgl[1302],
-      noItem = Fgl[943] },
-    need = { Fgl[924] },
-    doneVoice = Fgl[1118],
-    [Fgl[1384]] = Fgl[1512] },
-  { key = Fgl[1068], who = Fgl[1132], turnin = Fgl[693], [Fgl[2143]] = true, voice = Fgl[2217], doneVoice = Fgl[1820], zone = Fgl[742],
-    title = Fgl[25],
-    [Fgl[1387]] = Fgl[909],
-    goal = Fgl[396], give = { { Fgl[1562], 1 } },
-    [Fgl[1384]] = Fgl[35] },
-  { key = Fgl[1533], who = Fgl[693], turnin = Fgl[693], voice = Fgl[2312], raceVoice = true, doneVoice = Fgl[308], zone = Fgl[742], need = { Fgl[1821] },
-    title = Fgl[1039],
-    [Fgl[1387]] = Fgl[1040],
-    goal = Fgl[3], give = { { Fgl[778], 1 } },
-    obj = { kind = Fgl[815] },
-    [Fgl[1384]] = Fgl[1228] },
-  { key = Fgl[2066], who = Fgl[693], turnin = Fgl[1872], voice = Fgl[681], doneVoice = Fgl[135], zone = Fgl[42],
-    title = Fgl[2052],
-    [Fgl[1387]] = Fgl[444],
-    goal = Fgl[1751],
-    [Fgl[1384]] = Fgl[1368] },
-  { key = Fgl[358], who = Fgl[1872], turnin = Fgl[1872], voice = Fgl[1921], doneVoice = Fgl[2248], after = Fgl[116], zone = Fgl[42], need = { M.Castagno2.name },
-    title = Fgl[1979],
-    [Fgl[1387]] = Fgl[907],
-    goal = Fgl[632], give = { { Fgl[1408], 1 } },
-    obj = { kind = Fgl[1408], [Fgl[560]] = Fgl[1532], [Fgl[671]] = Fgl[1112],
-      empty = Fgl[1975], emptyVoice = Fgl[1870] },
-    [Fgl[1384]] = Fgl[883] },
-  { key = Fgl[829], who = Fgl[1872], turnin = Fgl[401], voice = Fgl[1421], doneVoice = Fgl[771], zone = Fgl[42],
-    title = Fgl[2246],
-    [Fgl[1387]] = Fgl[585],
-    goal = Fgl[1373],
-    give = { { Fgl[731], 1 }, { Fgl[719], 1 }, { Fgl[2136], 1 }, { Fgl[901], 1 }, { Fgl[2220], 1 }, { Fgl[1646], 1 } },
-    obj = { kind = Fgl[552] },
-    [Fgl[1384]] = Fgl[2093] },
-  { key = Fgl[1293], who = Fgl[731], turnin = Fgl[1293], voice = Fgl[835], doneVoice = Fgl[1016], zone = Fgl[1008],
-    title = Fgl[1266],
-    [Fgl[1387]] = Fgl[1220],
-    goal = Fgl[779],
-    [Fgl[1384]] = Fgl[1323] },
-  { key = Fgl[1661], who = Fgl[569], turnin = Fgl[707], voice = Fgl[2113], doneVoice = Fgl[2277], zone = Fgl[1008], need = { Fgl[1451] },
-    title = Fgl[2054],
-    [Fgl[1387]] = Fgl[773],
-    goal = Fgl[36],
-    [Fgl[2297]] = { Fgl[810], Fgl[1915], Fgl[1516] },
-    goalReady = Fgl[1468],
-    obj = { kind = Fgl[355], [Fgl[62]] = true },
-    [Fgl[1384]] = Fgl[672] },
+    obj = { kind = Fgl[197], words = { Fgl[2262], Fgl[110], Fgl[665], Fgl[1551] }, [Fgl[1598]] = true, item = Fgl[1435], noVoice = Fgl[974],
+      noItem = Fgl[1018] },
+    need = { Fgl[1435] },
+    doneVoice = Fgl[664],
+    [Fgl[1396]] = Fgl[1393] },
+  { key = Fgl[615], who = Fgl[1291], turnin = Fgl[1324], [Fgl[2148]] = true, voice = Fgl[2222], doneVoice = Fgl[1833], zone = Fgl[184],
+    title = Fgl[942],
+    [Fgl[1399]] = Fgl[1274],
+    goal = Fgl[476], give = { { Fgl[1064], 1 } },
+    [Fgl[1396]] = Fgl[307] },
+  { key = Fgl[955], who = Fgl[1324], turnin = Fgl[1324], voice = Fgl[2317], raceVoice = true, doneVoice = Fgl[1525], zone = Fgl[184], need = { Fgl[1834] },
+    title = Fgl[562],
+    [Fgl[1399]] = Fgl[28],
+    goal = Fgl[693], give = { { Fgl[520], 1 } },
+    obj = { kind = Fgl[26] },
+    [Fgl[1396]] = Fgl[919] },
+  { key = Fgl[2070], who = Fgl[1324], turnin = Fgl[1886], voice = Fgl[2048], doneVoice = Fgl[164], zone = Fgl[1546],
+    title = Fgl[2056],
+    [Fgl[1399]] = Fgl[314],
+    goal = Fgl[1764],
+    [Fgl[1396]] = Fgl[239] },
+  { key = Fgl[1049], who = Fgl[1886], turnin = Fgl[1886], voice = Fgl[1937], doneVoice = Fgl[2253], after = Fgl[1216], zone = Fgl[1546], need = { M.Castagno2.name },
+    title = Fgl[1995],
+    [Fgl[1399]] = Fgl[1094],
+    goal = Fgl[685], give = { { Fgl[989], 1 } },
+    obj = { kind = Fgl[989], [Fgl[277]] = Fgl[1506], [Fgl[452]] = Fgl[748],
+      empty = Fgl[1991], emptyVoice = Fgl[1884] },
+    [Fgl[1396]] = Fgl[2] },
+  { key = Fgl[1036], who = Fgl[1886], turnin = Fgl[939], voice = Fgl[1406], doneVoice = Fgl[5], zone = Fgl[1546],
+    title = Fgl[2251],
+    [Fgl[1399]] = Fgl[917],
+    goal = Fgl[636],
+    give = { { Fgl[372], 1 }, { Fgl[1420], 1 }, { Fgl[2141], 1 }, { Fgl[1545], 1 }, { Fgl[2225], 1 }, { Fgl[1121], 1 } },
+    obj = { kind = Fgl[1557] },
+    [Fgl[1396]] = Fgl[2097] },
+  { key = Fgl[196], who = Fgl[372], turnin = Fgl[196], voice = Fgl[1597], doneVoice = Fgl[1433], zone = Fgl[777],
+    title = Fgl[174],
+    [Fgl[1399]] = Fgl[1612],
+    goal = Fgl[448],
+    [Fgl[1396]] = Fgl[1385] },
+  { key = Fgl[1674], who = Fgl[736], turnin = Fgl[1278], voice = Fgl[2117], doneVoice = Fgl[2282], zone = Fgl[777], need = { Fgl[911] },
+    title = Fgl[2058],
+    [Fgl[1399]] = Fgl[1659],
+    goal = Fgl[535],
+    [Fgl[2302]] = { Fgl[655], Fgl[1931], Fgl[564] },
+    goalReady = Fgl[749],
+    obj = { kind = Fgl[361], [Fgl[1231]] = true },
+    [Fgl[1396]] = Fgl[97] },
 
-  { key = Fgl[1230], who = Fgl[707], turnin = Fgl[707], voice = Fgl[843], doneVoice = Fgl[807], [Fgl[887]] = true, zone = Fgl[1008],
-    title = Fgl[808],
-    [Fgl[1387]] = Fgl[1716],
+  { key = Fgl[1335], who = Fgl[1278], turnin = Fgl[1278], voice = Fgl[721], doneVoice = Fgl[44], [Fgl[896]] = true, zone = Fgl[777],
+    title = Fgl[1463],
+    [Fgl[1399]] = Fgl[1729],
     goal = Fgl[710],
-    [Fgl[1384]] = Fgl[2120] },
-  { key = Fgl[836], who = Fgl[707], turnin = Fgl[707], voice = Fgl[722], doneVoice = Fgl[1695], zone = Fgl[1008],
-    title = Fgl[1850],
-    [Fgl[1387]] = Fgl[312],
-    goal = Fgl[2212],
+    [Fgl[1396]] = Fgl[2124] },
+  { key = Fgl[816], who = Fgl[1278], turnin = Fgl[1278], voice = Fgl[378], doneVoice = Fgl[1529], zone = Fgl[777],
+    title = Fgl[1864],
+    [Fgl[1399]] = Fgl[1206],
+    goal = Fgl[2217],
     obj = { kind = "parts" },
-    [Fgl[1384]] = Fgl[1819] },
-  { key = Fgl[278], who = Fgl[707], turnin = Fgl[707], voice = Fgl[1680], doneVoice = Fgl[1480], [Fgl[1935]] = true, zone = Fgl[2034],
-    title = Fgl[240],
-    [Fgl[1387]] = Fgl[1634],
-    goal = Fgl[64],
-    [Fgl[2297]] = { Fgl[394], Fgl[2195] },
-    found = { { Fgl[858], 1 }, { Fgl[1138], 1 } }, keep = { { Fgl[1138], 1 } },
-    obj = { kind = Fgl[1948] },
-    [Fgl[1384]] = Fgl[1755] },
+    [Fgl[1396]] = Fgl[1832] },
+  { key = Fgl[628], who = Fgl[1278], turnin = Fgl[1278], voice = Fgl[813], doneVoice = Fgl[814], [Fgl[1951]] = true, zone = Fgl[40],
+    title = Fgl[195],
+    [Fgl[1399]] = Fgl[844],
+    goal = Fgl[626],
+    [Fgl[2302]] = { Fgl[322], Fgl[2200] },
+    found = { { Fgl[927], 1 }, { Fgl[475], 1 } }, keep = { { Fgl[475], 1 } },
+    obj = { kind = Fgl[1964] },
+    [Fgl[1396]] = Fgl[1768] },
 
-  { key = Fgl[2126], who = Fgl[707], turnin = Fgl[401], doneWho = Fgl[904], [Fgl[1277]] = true, voice = Fgl[2046], doneVoice = Fgl[2309], [Fgl[2240]] = true, zone = Fgl[1953],
-    title = Fgl[314],
-    [Fgl[1387]] = Fgl[1401],
-    goal = Fgl[634],
-    [Fgl[2297]] = { Fgl[1792], Fgl[144] },
-    obj = { kind = Fgl[166], words = { Fgl[305], Fgl[577] }, [Fgl[1585]] = true },
-    [Fgl[1384]] = Fgl[2059] },
+  { key = Fgl[2131], who = Fgl[1278], turnin = Fgl[939], doneWho = Fgl[530], [Fgl[346]] = true, voice = Fgl[1992], doneVoice = Fgl[2314], [Fgl[2245]] = true, zone = Fgl[1969],
+    title = Fgl[1573],
+    [Fgl[1399]] = Fgl[1700],
+    goal = Fgl[783],
+    [Fgl[2302]] = { Fgl[1805], Fgl[922] },
+    obj = { kind = Fgl[197], words = { Fgl[311], Fgl[720] }, [Fgl[1598]] = true },
+    [Fgl[1396]] = Fgl[2063] },
 
-  { key = Fgl[2053], who = Fgl[904], turnin = Fgl[401], [Fgl[1286]] = true, voice = Fgl[2288], doneVoice = Fgl[2288], opens = true, final = true, zone = Fgl[1953],
-    title = Fgl[431], [Fgl[1387]] = M.Narciso,
-    goal = Fgl[1761], give = { { Fgl[323], 1 } },
-    [Fgl[1384]] = M.Narciso },
+  { key = Fgl[2057], who = Fgl[530], turnin = Fgl[939], [Fgl[975]] = true, voice = Fgl[2293], doneVoice = Fgl[2293], opens = true, final = true, zone = Fgl[1969],
+    title = Fgl[400], [Fgl[1399]] = M.Narciso,
+    goal = Fgl[1774], give = { { Fgl[885], 1 } },
+    [Fgl[1396]] = M.Narciso },
 }
-M.Calla = Fgl[237]
+M.Calla = Fgl[650]
 M.BY = {}
 for i, s in ipairs(M.Felce) do s.i = i M.BY[s.key] = s end
 
-M.Girasole2 = { Fgl[1231], Fgl[54] }
-M.Vite = Fgl[730]
-for i, s in ipairs(M.Felce) do s[Fgl[794]] = i <= M.BY[Fgl[829]].i and 1 or 2 end
+M.Girasole2 = { Fgl[320], Fgl[1413] }
+M.Vite = Fgl[638]
+for i, s in ipairs(M.Felce) do s[Fgl[800]] = i <= M.BY[Fgl[1036]].i and 1 or 2 end
 
 M.ITEM = {
-  [Fgl[231]] = { name = Fgl[963], icon = Fgl[695], q = 1, unique = true,
-    flavor = Fgl[146] },
-  [Fgl[1423]] = { name = Fgl[1802], icon = Fgl[629], q = 1, unique = true,
-    flavor = Fgl[156],
-    [Fgl[1764]] = Fgl[2172] },
-  [Fgl[618]] = { name = Fgl[111], icon = Fgl[1977], q = 1, unique = true,
-    flavor = Fgl[1908],
-    [Fgl[1764]] = Fgl[1337] },
-  [Fgl[1562]] = { name = Fgl[22], icon = Fgl[1435], q = 1, unique = true,
-    flavor = Fgl[1122] },
-  [Fgl[778]] = { name = Fgl[1521], icon = Fgl[1658], q = 1, unique = true,
-    flavor = Fgl[842],
-    [Fgl[1764]] = Fgl[1441] },
-  [Fgl[1408]] = { name = Fgl[261], icon = Fgl[1126], q = 1, unique = true,
-    flavor = Fgl[777] },
-  [Fgl[731]] = { name = Fgl[509], icon = Fgl[741], q = 1, unique = true,
-    flavor = Fgl[2213] },
-  [Fgl[719]] = { name = Fgl[56], icon = Fgl[830], q = 1, unique = true, [Fgl[1286]] = true,
-    flavor = Fgl[944],
-    [Fgl[1764]] = Fgl[223] },
-  [Fgl[2136]] = { name = Fgl[2168], icon = Fgl[849], q = 1, unique = true,
-    flavor = Fgl[145],
-    [Fgl[1764]] = Fgl[740] },
-  [Fgl[901]] = { name = Fgl[1143], icon = Fgl[1977], q = 1, unique = true,
-    flavor = Fgl[1172],
-    [Fgl[1764]] = Fgl[1452] },
-  [Fgl[2220]] = { name = Fgl[1772], icon = Fgl[1871], q = 1, unique = true, [Fgl[1286]] = true,
-    flavor = Fgl[222],
-    [Fgl[1764]] = Fgl[2147] },
-  [Fgl[1646]] = { name = Fgl[1414], icon = Fgl[1866], q = 1, unique = true,
-    flavor = Fgl[975] },
-  [Fgl[858]] = { name = Fgl[1929], icon = Fgl[1324], q = 4, unique = true,
-    flavor = Fgl[1066] },
-  [Fgl[1138]] = { name = Fgl[474], icon = Fgl[1144], q = 3, unique = true,
-    flavor = Fgl[2264] },
+  [Fgl[524]] = { name = Fgl[514], icon = Fgl[198], q = 1, unique = true,
+    flavor = Fgl[581] },
+  [Fgl[104]] = { name = Fgl[1815], icon = Fgl[1167], q = 1, unique = true,
+    flavor = Fgl[34],
+    [Fgl[1777]] = Fgl[2177] },
+  [Fgl[1319]] = { name = Fgl[425], icon = Fgl[1993], q = 1, unique = true,
+    flavor = Fgl[1924],
+    [Fgl[1777]] = Fgl[1242] },
+  [Fgl[1064]] = { name = Fgl[266], icon = Fgl[862], q = 1, unique = true,
+    flavor = Fgl[1457] },
+  [Fgl[520]] = { name = Fgl[699], icon = Fgl[42], q = 1, unique = true,
+    flavor = Fgl[1637],
+    [Fgl[1777]] = Fgl[1043] },
+  [Fgl[989]] = { name = Fgl[23], icon = Fgl[696], q = 1, unique = true,
+    flavor = Fgl[397] },
+  [Fgl[372]] = { name = Fgl[499], icon = Fgl[446], q = 1, unique = true,
+    flavor = Fgl[2218] },
+  [Fgl[1420]] = { name = Fgl[1349], icon = Fgl[427], q = 1, unique = true, [Fgl[975]] = true,
+    flavor = Fgl[1566],
+    [Fgl[1777]] = Fgl[529] },
+  [Fgl[2141]] = { name = Fgl[2173], icon = Fgl[1671], q = 1, unique = true,
+    flavor = Fgl[850],
+    [Fgl[1777]] = Fgl[1453] },
+  [Fgl[1545]] = { name = Fgl[1289], icon = Fgl[1993], q = 1, unique = true,
+    flavor = Fgl[1135],
+    [Fgl[1777]] = Fgl[1398] },
+  [Fgl[2225]] = { name = Fgl[1318], icon = Fgl[1885], q = 1, unique = true, [Fgl[975]] = true,
+    flavor = Fgl[519],
+    [Fgl[1777]] = Fgl[2152] },
+  [Fgl[1121]] = { name = Fgl[956], icon = Fgl[1880], q = 1, unique = true,
+    flavor = Fgl[575] },
+  [Fgl[927]] = { name = Fgl[1945], icon = Fgl[107], q = 4, unique = true,
+    flavor = Fgl[746] },
+  [Fgl[475]] = { name = Fgl[1152], icon = Fgl[360], q = 3, unique = true,
+    flavor = Fgl[2269] },
 
-  [Fgl[323]] = { name = Fgl[1815], icon = Fgl[1662], q = 4, unique = true, [Fgl[2047]] = true,
-    [Fgl[1098]] = 1, flavor = Fgl[1575] },
+  [Fgl[885]] = { name = Fgl[1828], icon = Fgl[1523], q = 4, unique = true, [Fgl[79]] = true,
+    [Fgl[336]] = 1, flavor = Fgl[1426] },
 }
 for k, it in pairs(M.ITEM) do it.key = k end
- M.ORDER = { Fgl[231], Fgl[1423], Fgl[618], Fgl[1562], Fgl[778], Fgl[1408], Fgl[731], Fgl[719],
-  Fgl[2136], Fgl[901], Fgl[2220], Fgl[1646], Fgl[858], Fgl[1138], Fgl[323] }
+ M.ORDER = { Fgl[524], Fgl[104], Fgl[1319], Fgl[1064], Fgl[520], Fgl[989], Fgl[372], Fgl[1420],
+  Fgl[2141], Fgl[1545], Fgl[2225], Fgl[1121], Fgl[927], Fgl[475], Fgl[885] }
 
 local function Counts()
   local t = {}
@@ -1346,15 +1346,15 @@ local function Counts()
   local h = H()
   if not (h and list and #list > 0) then return end
   if not gain then
-    gain = CreateFrame("Frame", Fgl[273], UIParent)
+    gain = CreateFrame("Frame", Fgl[404], UIParent)
     gain:SetFrameStrata("DIALOG")
     gain:SetPoint("TOP", UIParent, "TOP", 0, -170)
     h.Chrome(gain)
-    gain.head = h.DialogHeader(gain, Fgl[1502], 160)
+    gain.head = h.DialogHeader(gain, Fgl[497], 160)
     gain.top = gain:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     gain.top:SetPoint("TOPLEFT", 22, -26)
     gain.foot = gain:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    gain.foot:SetText(Fgl[1920])
+    gain.foot:SetText(Fgl[1936])
     gain:Hide()
     gain:SetScript("OnUpdate", function(self, el)
       self.left = (self.left or 0) - (el or 0)
@@ -1414,7 +1414,11 @@ function M.Main() return not ns.alt and ns.recordGuid ~= nil and ns.me == ns.rec
 local function rosmarino()
   local db = M.Main() and DB()
   if not db then return nil end
-  local c = type(db[Fgl[615]]) == "table" and db[Fgl[615]] or nil
+  if M.Testing() then
+    local t = db[Fgl[1846]]
+    return type(t) == "table" and t.who == ns.recordGuid and t or nil
+  end
+  local c = type(db[Fgl[609]]) == "table" and db[Fgl[609]] or nil
   if c and not c.who then c.who = ns.recordGuid end
   if not c or c.who ~= ns.recordGuid then
     local all = type(db.chains) == "table" and db.chains or nil
@@ -1423,13 +1427,34 @@ local function rosmarino()
       db.chains = all or {}
       db.chains[c.who] = c
     end
-    db[Fgl[615]] = mine
+    db[Fgl[609]] = mine
     if mine and db.chains then db.chains[ns.recordGuid] = nil end
     c = mine
   end
   return c
  end
  M.Betulla = rosmarino
+ function M.Keep(c)
+  local db = DB()
+  if not db then return end
+  if M.Testing() then
+    if c then c[Fgl[1075]] = true end
+    db[Fgl[1846]] = c
+  else db[Fgl[609]] = c end
+ end
+
+function M.Apart()
+  local db = M.Main() and DB()
+  if not (db and M.Avena()) then return end
+  local lv = U.Plain(UnitLevel and UnitLevel("player"), "number")
+  local c = type(db[Fgl[609]]) == "table" and db[Fgl[609]] or nil
+  if c and (c[Fgl[1075]] or (lv and lv < 60)) then
+    c.who, c[Fgl[1075]] = c.who or ns.recordGuid, true
+    if type(db[Fgl[1846]]) ~= "table" then db[Fgl[1846]] = c end
+    db[Fgl[609]], c = nil, nil
+  end
+  if not (c and (c[Fgl[1396]] or c[Fgl[1951]])) and type(db.fame) == "table" then db.fame[ns.recordGuid] = nil end
+ end
  local function Peers()
   local db = DB()
   if not db then return {} end
@@ -1450,16 +1475,18 @@ local function Fame()
  end
  local function issopo()
   local st = ns.state
-  local g = st and st.admins and st.admins[Fgl[1585]]
+  local g = st and st.admins and st.admins[Fgl[1598]]
   return g and st.members and st.members[g] or nil, g
  end
- local function faggio() local r = issopo() return r and U.Short(r.name) or Fgl[448] end
+ local function edera() local r = issopo() return r and U.Short(r.name) or Fgl[792] end
  local function robinia() local _, g = issopo() return g ~= nil and g == ns.recordGuid end
- M.Eucalipto, M.Avena = faggio, robinia
+ M.Eucalipto, M.Avena = edera, robinia
+
+function M.Testing() return ns.db ~= nil and type(ns.db.opts) == "table" and ns.db.opts.testMode == true and robinia() end
 
 local function MyName() return U.Short(U.FullName("player") or "") end
 
-M.Cedro = { Fgl[1833], "Horde", "Alliance", Fgl[609], Fgl[367], Fgl[1626], Fgl[1309], Fgl[1616], Fgl[1624], Fgl[1008] }
+M.Cedro = { Fgl[482], "Horde", "Alliance", Fgl[348], Fgl[373], Fgl[1694], Fgl[1321], Fgl[70], Fgl[1675], Fgl[777] }
 function M.Agrifoglio(s)
   s = tostring(s or "")
   local keep = {}
@@ -1467,26 +1494,26 @@ function M.Agrifoglio(s)
     s = s:gsub(w, function() keep[#keep + 1] = w return "\001" .. #keep .. "\002" end)
   end
   s = s:gsub("r", "v"):gsub("R", "V")
-  return (s:gsub(Fgl[533], function(n) return keep[tonumber(n)] end))
+  return (s:gsub(Fgl[1647], function(n) return keep[tonumber(n)] end))
 end
 
 function M.Race()
   local name, tok = nil, nil
   if UnitRace then name, tok = UnitRace("player") end
   tok = P(tok, "string") or ""
-  if tok == Fgl[675] or tok == Fgl[2197] then return Fgl[893], Fgl[1616] end
+  if tok == Fgl[679] or tok == Fgl[2202] then return Fgl[1107], Fgl[70] end
 
-  return tok:lower(), P(name, "string") or (tok ~= "" and tok) or Fgl[1702]
+  return tok:lower(), P(name, "string") or (tok ~= "" and tok) or Fgl[1925]
 end
 
-function M.Say(s, ortica)
+function M.Say(s, tiglio)
   s = tostring(s or "")
   local _, rw = M.Race()
   s = s:gsub("%%R", function() return rw or "" end)
   local f = Fem()
   s = s:gsub("%[([^%]|]*)|([^%]|]*)%]", function(m, w) return f and w or m end)
-  if ortica then s = M.Agrifoglio(s) end
-  s = s:gsub("%%C", faggio())
+  if tiglio then s = M.Agrifoglio(s) end
+  s = s:gsub("%%C", edera())
   s = s:gsub("%%N", function()
     local rec = ns.MyRecord and ns.MyRecord()
     return (rec and rec.name and U.Short(rec.name)) or MyName()
@@ -1494,7 +1521,7 @@ function M.Say(s, ortica)
   return s
  end
  local function WhoName(k)
-  if k == Fgl[904] then return faggio() end
+  if k == Fgl[530] then return edera() end
   local w = M.WHO[k]
   return w and w.name or "?"
 end
@@ -1508,20 +1535,20 @@ end
   return P(c, "string") or "WARRIOR"
 end
 
-local function assenzio() return robinia() and DB() and M.CLASS[DB()[Fgl[320]] or ""] and DB()[Fgl[320]] or MyClass() end
+local function assenzio() return M.Testing() and DB() and M.CLASS[DB()[Fgl[35]] or ""] and DB()[Fgl[35]] or MyClass() end
  M.Tulipano = assenzio
  function M.Orzo() return assenzio() ~= MyClass() end
 
-M.SOGLIE = { [Fgl[41]] = { M.Agave, 3 }, [Fgl[2100]] = { M.Rosmarino, Fgl[100] }, [Fgl[1909]] = { M.Senape2, 1 }, [Fgl[1760]] = { 2, 6 },
+M.SOGLIE = { [Fgl[329]] = { M.Agave, 3 }, [Fgl[2104]] = { M.Rosmarino, Fgl[62] }, [Fgl[1515]] = { M.Senape2, 1 }, [Fgl[1989]] = { 2, 6 },
 
-  [Fgl[1269]] = { 240, 90 } }
+  [Fgl[565]] = { 240, 90 } }
 function M.Soglia(k) return M.SOGLIE[k][M.Orzo() and 2 or 1] end
  local function zinnia() return M.CLASS[assenzio()] or M.CLASS.WARRIOR end
  M.Zenzero = zinnia
  local function Solo() return not (IsInGroup and B(IsInGroup())) end
  local function Zone() return GetRealZoneText and P(GetRealZoneText(), "string") or nil end
  local function InBG() return U.InBattleground() or (UnitInBattleground ~= nil and P(UnitInBattleground("player"), "number") ~= nil) end
- local function quercia() return UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("player")) or false end
+ local function limone() return UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("player")) or false end
 
 function M.AuraNow(w)
   local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
@@ -1584,8 +1611,8 @@ function M.Around(w)
 
 function M.PartState(prog, k)
   prog = type(prog) == "table" and prog or {}
-  if prog[Fgl[1973]] and prog[Fgl[1973]][k] then return "given" end
-  if prog[Fgl[900]] and prog[Fgl[900]][k] then return "done" end
+  if prog[Fgl[484]] and prog[Fgl[484]][k] then return "given" end
+  if prog[Fgl[1639]] and prog[Fgl[1639]][k] then return "done" end
   if prog.acc and prog.acc[k] then return "on" end
   return "new"
 end
@@ -1602,35 +1629,35 @@ local function GoalText(goal, list)
 function M.PartTitle(k) return M.Say(M.Elleboro2[k].title) end
  function M.Crescione2() return M.Gelso[assenzio()] or 10 end
  function M.PartGoal(k)
-  local d = k == Fgl[1614] and zinnia() or M.PART[k]
+  local d = k == Fgl[1627] and zinnia() or M.PART[k]
 
-  if k == Fgl[1614] then return GoalText(d.name .. ":", d[Fgl[2297]]) end
+  if k == Fgl[1627] then return GoalText(d.name .. ":", d[Fgl[2302]]) end
   local t = {}
-  for i, x in ipairs(d[Fgl[2297]]) do t[i] = "- " .. M.Say(x):gsub(Fgl[591], tostring(M.Crescione2())) end
+  for i, x in ipairs(d[Fgl[2302]]) do t[i] = "- " .. M.Say(x):gsub(Fgl[1923], tostring(M.Crescione2())) end
   return table.concat(t, "\n")
 end
 
 function M.Goal(s, prog, done)
   if not s then return "" end
-  if s.key == Fgl[1888] then local V = ns.Quaderno return V and V.Corbezzolo and M.Say(V.Corbezzolo.goal) or "" end
+  if s.key == Fgl[1903] then local V = ns.Quaderno return V and V.Corbezzolo and M.Say(V.Corbezzolo.goal) or "" end
   if not s.goal then return "" end
 
   local c = rosmarino()
   if s.goalReady and prog and c and c.step == s.key and c.state == "ready" then return M.Say(s.goalReady) end
-  local lines = { GoalText(s.goal, s[Fgl[2297]]) }
+  local lines = { GoalText(s.goal, s[Fgl[2302]]) }
   if s.obj and s.obj.kind == "parts" and (prog or done) then
 
     lines[2] = ""
     for _, k in ipairs(M.PARTS) do
       local st = done and "given" or M.PartState(prog, k)
-      local t = "- " .. M.PartTitle(k) .. ": " .. (st == "new" and Fgl[812] or st == "on" and Fgl[1907] or st == "done" and Fgl[647] or Fgl[1696])
-      lines[#lines + 1] = (st == "done" or st == "given") and Fgl[404] .. t .. "|r" or t
+      local t = "- " .. M.PartTitle(k) .. ": " .. (st == "new" and Fgl[30] or st == "on" and Fgl[173] or st == "done" and Fgl[667] or Fgl[1715])
+      lines[#lines + 1] = (st == "done" or st == "given") and Fgl[326] .. t .. "|r" or t
     end
-  elseif s.obj and s.obj.kind == Fgl[1408] then
+  elseif s.obj and s.obj.kind == Fgl[989] then
     lines[2] = ""
-    local function Line(ok, t) lines[#lines + 1] = (ok and Fgl[404] or "") .. "- " .. t .. ": " .. (ok and 1 or 0) .. "/1" .. (ok and "|r" or "") end
-    Line(done or M.Robinia(), Fgl[1744])
-    Line(done or (prog ~= nil and M.Acero()), M.Say(Fgl[1096]))
+    local function Line(ok, t) lines[#lines + 1] = (ok and Fgl[326] or "") .. "- " .. t .. ": " .. (ok and 1 or 0) .. "/1" .. (ok and "|r" or "") end
+    Line(done or M.Robinia(), Fgl[2137])
+    Line(done or (prog ~= nil and M.Acero()), M.Say(Fgl[1773]))
   end
   return table.concat(lines, "\n")
 end
@@ -1641,59 +1668,59 @@ end
 
 function M.Voice(name)
   if not name then return nil end
-  return { U.Nota(name .. (Fem() and Fgl[1932] or Fgl[664])), U.Nota(name) }
+  return { U.Nota(name .. (Fem() and Fgl[1948] or Fgl[588])), U.Nota(name) }
 end
 
 function M.Rosa(s, mode)
   local c = rosmarino()
   local prog = mode ~= "offer" and c and c.step == s.key and c.prog or nil
   local done = mode == "past"
-  if s.key == Fgl[1888] then
+  if s.key == Fgl[1903] then
     local V = ns.Quaderno
     local T = V and V.Corbezzolo or {}
-    return { npc = faggio(), icon = T.icon, title = T.title, body = mode == "complete" and M.Say(s[Fgl[1384]], true) or M.Say(T[Fgl[1387]]),
+    return { npc = edera(), icon = T.icon, title = T.title, body = mode == "complete" and M.Say(s[Fgl[1396]], true) or M.Say(T[Fgl[1399]]),
       goal = M.Goal(s, prog, done),
       rewards = T.rewards or s.give, voice = M.Voice((mode == "complete") and s.doneVoice or T.voice), mode = mode }
   end
-  local who = mode == "complete" and (s.doneWho or (s.turnin ~= Fgl[401] and s.turnin) or s.who) or s.who
+  local who = mode == "complete" and (s.doneWho or (s.turnin ~= Fgl[939] and s.turnin) or s.who) or s.who
   local race = M.Race()
-  local text = s[Fgl[1387]]
+  local text = s[Fgl[1399]]
   local voice
   if mode == "complete" and s.doneVoice then
     voice = M.Voice(s.doneVoice)
   elseif mode ~= "complete" and s.voice then
-    local g = Fem() and Fgl[1932] or Fgl[664]
+    local g = Fem() and Fgl[1948] or Fgl[588]
     voice = {}
     if s.raceVoice then voice[#voice + 1] = U.Nota(s.voice .. "_" .. race .. g) voice[#voice + 1] = U.Nota(s.voice .. "_" .. race) end
     voice[#voice + 1] = U.Nota(s.voice .. g)
     voice[#voice + 1] = U.Nota(s.voice)
   end
   return { npc = WhoName(who), icon = (M.WHO[who] or {}).icon, title = s.title, mode = mode,
-    body = M.Say(mode == "complete" and s[Fgl[1384]] or text, s[Fgl[1286]] or (mode == "complete" and s[Fgl[1277]])), small = mode ~= "complete" and s.small or nil,
+    body = M.Say(mode == "complete" and s[Fgl[1396]] or text, s[Fgl[975]] or (mode == "complete" and s[Fgl[346]])), small = mode ~= "complete" and s.small or nil,
     goal = M.Goal(s, prog, done), rewards = s.give, voice = voice }
 end
  function M.Title(s)
   if not s then return "" end
-  if s.key == Fgl[1888] then local V = ns.Quaderno return V and V.Corbezzolo and V.Corbezzolo.title or Fgl[801] end
+  if s.key == Fgl[1903] then local V = ns.Quaderno return V and V.Corbezzolo and V.Corbezzolo.title or Fgl[243] end
   return s.title or ""
 end
 
 function M.Biancospino(c)
-  local s = c and c[Fgl[574]] and M.BY[c[Fgl[574]]]
-  return s and s[Fgl[2143]] and not c[Fgl[2132]] and true or false
+  local s = c and c[Fgl[364]] and M.BY[c[Fgl[364]]]
+  return s and s[Fgl[2148]] and not c[Fgl[2252]] and true or false
  end
- function M.Waiting(c) return c ~= nil and c[Fgl[574]] ~= nil and (c[Fgl[947]] ~= nil or M.Biancospino(c)) end
+ function M.Waiting(c) return c ~= nil and c[Fgl[364]] ~= nil and (c[Fgl[306]] ~= nil or M.Biancospino(c)) end
 
 function M.Passo(c)
   c = c or rosmarino()
   if not c then return nil end
-  local key = not (M.Biancospino(c) and c.step) and c[Fgl[574]] or c.step
+  local key = not (M.Biancospino(c) and c.step) and c[Fgl[364]] or c.step
   local s = M.BY[key]
   if not s then return 1 end
   local n = 0
   for i = 1, s.i - 1 do n = n + ((M.Felce[i].obj and M.Felce[i].obj.kind == "parts") and #M.PARTS or 1) end
-  if not c[Fgl[574]] and s.obj and s.obj.kind == "parts" then
-    for _, k in ipairs(M.PARTS) do if c.prog and c.prog[Fgl[900]] and c.prog[Fgl[900]][k] then n = n + 1 end end
+  if not c[Fgl[364]] and s.obj and s.obj.kind == "parts" then
+    for _, k in ipairs(M.PARTS) do if c.prog and c.prog[Fgl[1639]] and c.prog[Fgl[1639]][k] then n = n + 1 end end
   end
   return n + 1
  end
@@ -1702,13 +1729,13 @@ function M.Mine()
   local c = rosmarino()
   if not c then return nil end
 
-  return { s = M.Passo(c) or 1, d = (c[Fgl[1384]] or c[Fgl[1935]]) and true or nil, at = c.at, f = c[Fgl[1384]] and not c[Fgl[2247]] and not robinia() and c.doneAt or nil }
+  return { s = M.Passo(c) or 1, d = (c[Fgl[1396]] or c[Fgl[1951]]) and true or nil, at = c.at, f = c[Fgl[1396]] and not c[Fgl[1075]] and not robinia() and c.doneAt or nil }
 end
  local function Send(now)
   local me = M.Mine()
   if not (me and ns.C and ns.C.Send and ns.state) then return end
 
-  if robinia() or rosmarino()[Fgl[2247]] then return end
+  if robinia() or rosmarino()[Fgl[1075]] then return end
   local guid = ns.recordGuid
   local function go() if ns.state then pcall(ns.C.Send, "X", { t = "ip", g = guid, s = me.s, d = me.d, f = me.f }) end end
   if now or not (C_Timer and C_Timer.After) then go() else C_Timer.After(M.SEND_MIN + math.random() * (M.SEND_MAX - M.SEND_MIN), go) end
@@ -1718,14 +1745,14 @@ end
 function M.NotYet(s, text, voice)
   local who = s.who
   M.Show({ npc = WhoName(who), icon = (M.WHO[who] or {}).icon, title = M.Title(s), mode = "progress",
-    body = M.Say(text, s[Fgl[1286]]), voice = M.Voice(voice) })
+    body = M.Say(text, s[Fgl[975]]), voice = M.Voice(voice) })
 end
 
-M.GLOW_TEXT = Fgl[1406]
+M.GLOW_TEXT = Fgl[2298]
 
 function M.Needed()
   local c = rosmarino()
-  if not c or c[Fgl[1384]] or c[Fgl[574]] or (c.state ~= "active" and c.state ~= "ready") then return nil end
+  if not c or c[Fgl[1396]] or c[Fgl[364]] or (c.state ~= "active" and c.state ~= "ready") then return nil end
   local s = M.BY[c.step]
   if not (s and s.need) then return nil end
   local set = {}
@@ -1744,22 +1771,22 @@ local function Wants(need, id)
 local function Glow(btn, on)
   if not btn then return end
   if on then
-    if not btn[Fgl[2293]] then
+    if not btn[Fgl[1943]] then
 
       local t = btn:CreateTexture(nil, "OVERLAY")
-      t:SetTexture(Fgl[1927])
+      t:SetTexture(Fgl[479])
       t:SetBlendMode("ADD")
       t:SetVertexColor(1, 0.25, 0.15)
       t:SetAlpha(0.85)
       local w = (tonumber(btn:GetWidth()) or 37)
       t:SetSize(w * 1.8, w * 1.8)
       t:SetPoint("CENTER", btn, "CENTER", 0, 0)
-      btn[Fgl[2293]] = t
+      btn[Fgl[1943]] = t
     end
-    btn[Fgl[2293]]:Show()
+    btn[Fgl[1943]]:Show()
     glowing[btn] = true
-  elseif btn[Fgl[2293]] then
-    btn[Fgl[2293]]:Hide()
+  elseif btn[Fgl[1943]] then
+    btn[Fgl[1943]]:Hide()
     glowing[btn] = nil
   end
  end
@@ -1769,7 +1796,7 @@ local function Glow(btn, on)
  end
  local function LinkID(link)
   link = P(link, "string")
-  return link and tonumber(link:match(Fgl[535])) or nil
+  return link and tonumber(link:match(Fgl[512])) or nil
  end
  function M.Glow()
   local need = M.Needed()
@@ -1780,12 +1807,12 @@ local function Glow(btn, on)
   if not need then return end
 
   for i = 1, (NUM_CONTAINER_FRAMES or 13) do
-    local f = _G[Fgl[1205] .. i]
+    local f = _G[Fgl[1785] .. i]
     if f and f:IsShown() then
       local bag = f:GetID()
       local j = 1
-      while _G[Fgl[1205] .. i .. Fgl[614] .. j] do
-        local b = _G[Fgl[1205] .. i .. Fgl[614] .. j]
+      while _G[Fgl[1785] .. i .. Fgl[1988] .. j] do
+        local b = _G[Fgl[1785] .. i .. Fgl[1988] .. j]
         local id = b:IsShown() and SlotID(b.GetBagID and b:GetBagID() or bag, b:GetID())
         Glow(b, Wants(need, id))
         j = j + 1
@@ -1804,10 +1831,10 @@ local function Glow(btn, on)
   if mf and mf:IsShown() then
     local per = MERCHANT_ITEMS_PER_PAGE or 10
     for i = 1, per do
-      local b = _G[Fgl[1972] .. i .. Fgl[2005]]
+      local b = _G[Fgl[2021] .. i .. Fgl[1757]]
       local id
       if b and b:IsShown() and (mf.selectedTab or 1) == 1 and GetMerchantItemLink then
-        id = LinkID(GetMerchantItemLink(((mf[Fgl[767]] or 1) - 1) * per + i))
+        id = LinkID(GetMerchantItemLink(((mf[Fgl[1031]] or 1) - 1) * per + i))
       end
       Glow(b, Wants(need, id))
     end
@@ -1826,20 +1853,20 @@ local hooked = false
   hooked = true
   local function Later() if C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(M.Glow) end) else pcall(M.Glow) end end
   if hooksecurefunc then
-    for _, fn in ipairs({ Fgl[1338], Fgl[790], Fgl[941], Fgl[1455],
-      Fgl[2221], Fgl[1308], Fgl[1798], Fgl[2224] }) do
+    for _, fn in ipairs({ Fgl[1241], Fgl[1414], Fgl[629], Fgl[2226],
+      Fgl[1418], Fgl[189], Fgl[2229], Fgl[539] }) do
       if type(_G[fn]) == "function" then pcall(hooksecurefunc, fn, Later) end
     end
   end
   for i = 1, (NUM_CONTAINER_FRAMES or 13) do
-    local f = _G[Fgl[1205] .. i]
+    local f = _G[Fgl[1785] .. i]
     if f and f.HookScript then pcall(f.HookScript, f, "OnShow", Later) end
   end
   if ContainerFrameCombinedBags and ContainerFrameCombinedBags.HookScript then
     pcall(ContainerFrameCombinedBags.HookScript, ContainerFrameCombinedBags, "OnShow", Later)
   end
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType[Fgl[614]], function(tt, data)
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType[Fgl[1988]], function(tt, data)
       pcall(M.ItemTipLine, tt, data and P(data.id, "number"))
     end)
   elseif GameTooltip and GameTooltip.HookScript then
@@ -1863,48 +1890,52 @@ local function Refresh()
   if M.TrackDraw then pcall(M.TrackDraw) end
  end
  M.Betulla2 = Refresh
- function M.Riso(key, riso)
+ function M.Riso(key, timo)
   local db = DB()
   if not db then return end
   if not M.Main() then return end
-  db[Fgl[615]] = rosmarino() or { who = ns.recordGuid }
-  db[Fgl[615]][Fgl[574]] = key
-  if not riso then M.Rosmarino2() end
+  local c = rosmarino() or { who = ns.recordGuid }
+  M.Keep(c)
+  c[Fgl[364]] = key
+  if not timo then M.Rosmarino2() end
   Refresh()
 end
  function M.Rosmarino2(unit, anchor)
   local c = rosmarino()
-  local s = c and M.BY[c[Fgl[574]]]
+  local s = c and M.BY[c[Fgl[364]]]
   if not s then return false end
-  if M.Biancospino(c) then c[Fgl[2132]] = U.Now() Refresh() end
+  if M.Biancospino(c) then c[Fgl[2252]] = U.Now() Refresh() end
   local q = M.Rosa(s, "offer")
   q.unit, q.anchor = unit, anchor
   q.onAnswer = function(yes) if yes then M.Sorbo(s.key) end end
   M.Show(q)
   return true
  end
- function M.Sorbo(key, riso)
+ function M.Sorbo(key, timo)
   local db = DB()
   if not db then return end
   local old = rosmarino() or {}
   local s = M.BY[key]
   if not s or not M.Main() then return end
-  db[Fgl[615]] = { who = ns.recordGuid, step = key, at = U.Now(), state = s.obj and "active" or "ready", prog = {}, [Fgl[1006]] = old[Fgl[1006]],
-    title = old.title, [Fgl[1384]] = nil, [Fgl[2247]] = old[Fgl[2247]],
+  M.Keep({ who = ns.recordGuid, step = key, at = U.Now(), state = s.obj and "active" or "ready", prog = {}, [Fgl[1300]] = old[Fgl[1300]],
+    title = old.title, [Fgl[1396]] = nil, [Fgl[1075]] = old[Fgl[1075]],
 
-    [Fgl[1935]] = (s.i > M.BY[Fgl[278]].i) and old[Fgl[1935]] or nil }
-  Yellow(Fgl[1825] .. M.Title(s))
+    [Fgl[1951]] = (s.i > M.BY[Fgl[628]].i) and old[Fgl[1951]] or nil })
+  Yellow(Fgl[1215] .. M.Title(s))
   Send(true)
   Refresh()
   M.Check()
-  if s.obj and s.obj.kind == "parts" and not riso then M.OpenMenu() end
+  if s.obj and s.obj.kind == "parts" and not timo then M.OpenMenu() end
 
-  if s[Fgl[887]] and not riso then M.OpenComplete("target") end
+  if s[Fgl[896]] and not timo then M.OpenComplete("target") end
  end
 
 function M.SetStep(key)
   local c = rosmarino()
-  if c and (c.step or c[Fgl[574]] or c[Fgl[1384]]) then return end
+  if c and (c.step or c[Fgl[364]] or c[Fgl[1396]]) then return end
+
+  local lv = U.Plain(UnitLevel and UnitLevel("player"), "number")
+  if lv and lv < 60 and not M.Testing() then return end
   M.Sorbo(key)
 end
 
@@ -1913,10 +1944,10 @@ function M.Ready()
   local s = c and M.BY[c.step]
   if not s or c.state ~= "active" then return end
   c.state = "ready"
-  Yellow(s.goalReady and M.Say(s.goalReady) or (M.Title(s) .. Fgl[1105]))
+  Yellow(s.goalReady and M.Say(s.goalReady) or (M.Title(s) .. Fgl[293]))
 
-  if s.obj and s.turnin ~= Fgl[401] and M.Sound then M.Sound(Fgl[2099], 878) end
-  if s.turnin == Fgl[401] and not (s[Fgl[2240]] and M.Aloe2()) then M.OpenComplete() end
+  if s.obj and s.turnin ~= Fgl[939] and M.Sound then M.Sound(Fgl[2103], 878) end
+  if s.turnin == Fgl[939] and not (s[Fgl[2245]] and M.Aloe2()) then M.OpenComplete() end
   Refresh()
 end
  function M.OpenComplete(unit)
@@ -1926,10 +1957,10 @@ end
 
   if M.cur and M.cur.ends == s.key and qw and qw:IsShown() then return true end
   local q = M.Rosa(s, "complete")
-  if s.key == Fgl[1888] then q.title = M.Title(s) end
+  if s.key == Fgl[1903] then q.title = M.Title(s) end
   q.unit = unit
   q.ends = s.key
-  q.onAnswer = function(yes) if yes then M.Finish(s.key) elseif s.key == Fgl[358] then M.Check() end end
+  q.onAnswer = function(yes) if yes then M.Finish(s.key) elseif s.key == Fgl[1049] then M.Check() end end
   M.Show(q)
   return true
  end
@@ -1944,31 +1975,31 @@ M.Tamerice2 = {
   walk = 4.4, voice = 4.2, back = 13, alone = 19.5, over = 32.4,
   leave = 0.9,
 }
-M.Salice = Fgl[513]
+M.Salice = Fgl[1392]
 
-local A = { [Fgl[1027]] = 0, [Fgl[138]] = 1, [Fgl[268]] = 6, retreat = 13, ask = 65, [Fgl[859]] = 74, [Fgl[305]] = 77, beg = 79, [Fgl[1043]] = 114, [Fgl[1648]] = 115 }
+local A = { [Fgl[1035]] = 0, [Fgl[170]] = 1, [Fgl[591]] = 6, retreat = 13, ask = 65, [Fgl[868]] = 74, [Fgl[311]] = 77, beg = 79, [Fgl[1052]] = 114, [Fgl[789]] = 115 }
 M.HIM = {
   { 4.4, A.beg, 0.85 },
   { 8.3, A.ask, 1 },
-  { 9.4, A[Fgl[305]], 0.9 },
-  { 12.7, A[Fgl[859]], 0.85 },
-  { 15.5, A[Fgl[138]], 0.8 }, { 17.5, A[Fgl[268]], 1 },
+  { 9.4, A[Fgl[311]], 0.9 },
+  { 12.7, A[Fgl[868]], 0.85 },
+  { 15.5, A[Fgl[170]], 0.8 }, { 17.5, A[Fgl[591]], 1 },
 }
 M.YOU = {
-  { 4.4, A[Fgl[305]], 0.9 }, { 8.4, A[Fgl[1027]], 1 }, { 9.8, A[Fgl[305]], 0.9 },
-  { 13, A.retreat, 0.6 }, { 14.4, A[Fgl[1027]], 1 },
-  { 16.1, A[Fgl[1043]], 1 }, { 17.6, A[Fgl[1648]], 1 },
+  { 4.4, A[Fgl[311]], 0.9 }, { 8.4, A[Fgl[1035]], 1 }, { 9.8, A[Fgl[311]], 0.9 },
+  { 13, A.retreat, 0.6 }, { 14.4, A[Fgl[1035]], 1 },
+  { 16.1, A[Fgl[1052]], 1 }, { 17.6, A[Fgl[789]], 1 },
 }
 
 M.BODY = {
-  Orc2 = { [Fgl[305]] = 3.67, [Fgl[1538]] = 2.2, head = { 0.445, -0.024, 0.045, 0.35, 0.45 } },
-  Orc3 = { [Fgl[305]] = 1.33, [Fgl[1538]] = 0.65, head = { 0.623, -0.037, 0.094, 0.6, 0.75 } },
-  Scourge2 = { [Fgl[305]] = 0.53, [Fgl[1538]] = 1.25, head = { 0.218, 0.428, 0.061, 0.6, 0.75 } },
-  Scourge3 = { [Fgl[305]] = 3, [Fgl[1538]] = 1.35, head = { 0.511, 0.017, 0.041, 0.6, 0.75 } },
-  Menta = { [Fgl[305]] = 1, [Fgl[1538]] = 1.2, head = { 0.752, -0.124, 0.062, 0.15, 0.75 } },
-  Lampone = { [Fgl[305]] = 0.8, [Fgl[1538]] = 1.3, head = { 0.667, -0.189, 0.06, -0.6, 0.75 } },
-  Pero = { [Fgl[305]] = 3.67, [Fgl[1538]] = 1.85, head = { 0.062, 0.268, 0.083, -0.6, 0.75 } },
-  Crescione = { [Fgl[305]] = 1.33, [Fgl[1538]] = 0.7, head = { 0.289, -0.055, 0.03, -0.6, 0.75 } },
+  Orc2 = { [Fgl[311]] = 3.67, [Fgl[1551]] = 2.2, head = { 0.445, -0.024, 0.045, 0.35, 0.45 } },
+  Orc3 = { [Fgl[311]] = 1.33, [Fgl[1551]] = 0.65, head = { 0.623, -0.037, 0.094, 0.6, 0.75 } },
+  Scourge2 = { [Fgl[311]] = 0.53, [Fgl[1551]] = 1.25, head = { 0.218, 0.428, 0.061, 0.6, 0.75 } },
+  Scourge3 = { [Fgl[311]] = 3, [Fgl[1551]] = 1.35, head = { 0.511, 0.017, 0.041, 0.6, 0.75 } },
+  Menta = { [Fgl[311]] = 1, [Fgl[1551]] = 1.2, head = { 0.752, -0.124, 0.062, 0.15, 0.75 } },
+  Lampone = { [Fgl[311]] = 0.8, [Fgl[1551]] = 1.3, head = { 0.667, -0.189, 0.06, -0.6, 0.75 } },
+  Pero = { [Fgl[311]] = 3.67, [Fgl[1551]] = 1.85, head = { 0.062, 0.268, 0.083, -0.6, 0.75 } },
+  Crescione = { [Fgl[311]] = 1.33, [Fgl[1551]] = 0.7, head = { 0.289, -0.055, 0.03, -0.6, 0.75 } },
 }
 function M.BodyOf(unit)
   local tok = UnitRace and P((select(2, UnitRace(unit))), "string")
@@ -1986,7 +2017,7 @@ M.SHOTS = {
   { 27.7, 0, 0, 0.175, nil, nil, head = true },
   { 32.4, 0, 0, 0.16, nil, nil, head = true },
 }
-local nespolo
+local ortica
 
 local function Sees(unit)
   local function Yes(f) return not f or P(f(unit), "boolean") ~= false end
@@ -2014,20 +2045,20 @@ local function Look(sc, x, y, z, dist, turn, up)
   pcall(sc.SetCameraOrientationByYawPitchRoll, sc, math.pi + turn, up, 0)
 end
  local function avena(f)
-  if f[Fgl[992]] and StopSound then pcall(StopSound, f[Fgl[992]], 700) end
-  f[Fgl[992]] = nil
+  if f[Fgl[1145]] and StopSound then pcall(StopSound, f[Fgl[1145]], 700) end
+  f[Fgl[1145]] = nil
  end
 
 local function ginestra()
   local c = rosmarino()
-  if not (c and c.step == Fgl[2126] and c.state == "ready") then return end
-  Sound(Fgl[2099], 878)
-  Yellow(M.Title(M.BY[Fgl[2126]]) .. Fgl[1630])
-  M.Finish(Fgl[2126])
+  if not (c and c.step == Fgl[2131] and c.state == "ready") then return end
+  Sound(Fgl[2103], 878)
+  Yellow(M.Title(M.BY[Fgl[2131]]) .. Fgl[1350])
+  M.Finish(Fgl[2131])
 end
 
-local function arnica(broken)
-  local f = nespolo
+local function pioppo(broken)
+  local f = ortica
   if not (f and f.at) or f.out then return end
   f.out = GetTime()
   if f.xb then f.xb:EnableMouse(false) end
@@ -2035,7 +2066,7 @@ local function arnica(broken)
   avena(f)
   if broken == true then M.OpenComplete(f.unit) else ginestra() end
  end
- M.Segale = arnica
+ M.Segale = pioppo
 
 local function Moves(f, a, list, key, t)
   local n, due = f[key] or 0, nil
@@ -2043,11 +2074,11 @@ local function Moves(f, a, list, key, t)
   f[key] = n
   if due then
     Anim(a, due[2], due[3])
-    f.again[key] = due[2] == A[Fgl[305]] and { due[1], f.body[key][Fgl[305]] / due[3], due[3] } or nil
+    f.again[key] = due[2] == A[Fgl[311]] and { due[1], f.body[key][Fgl[311]] / due[3], due[3] } or nil
   else
 
     local g = f.again[key]
-    if g and t >= g[1] + g[2] then g[1] = t Anim(a, A[Fgl[305]], g[3]) end
+    if g and t >= g[1] + g[2] then g[1] = t Anim(a, A[Fgl[311]], g[3]) end
   end
  end
 
@@ -2062,7 +2093,7 @@ local function Shot(f, sc, t)
   local function At(s)
     if not s.head then return 0, M.Tamerice2.gap * h * s[2], s[3] and s[3] * tall or sc.cz, sc.d * s[4], s[5], s[6] end
 
-    local e = f.body[Fgl[377]].head
+    local e = f.body[Fgl[791]].head
     local c, n = cos(f.yaw or 0), sin(f.yaw or 0)
     return (e[1] * c - e[2] * n) * tall, M.Tamerice2.gap * h + (e[1] * n + e[2] * c) * tall, e[3] * tall,
       sc.d * tall / h * s[4], s[5] or e[4], s[6] or e[5]
@@ -2072,9 +2103,9 @@ local function Shot(f, sc, t)
   return Mix(ax, bx), Mix(ay, by), Mix(az, bz), ad * (bd / ad) ^ k, Mix(aa, ba), Mix(ae, be)
 end
  function M.Tasso2()
-  local f = nespolo
+  local f = ortica
   if not (f and f.at) then return end
-  local now, m, sc = GetTime(), M.Tamerice2, f[Fgl[2240]]
+  local now, m, sc = GetTime(), M.Tamerice2, f[Fgl[2245]]
   local you, him = sc.you, sc.him
   if f.out then
 
@@ -2095,11 +2126,11 @@ end
 
       f.tall = Tall(him)
       sc.actor = f.tall >= Tall(you) and him or you
-      if not V3().Frame(sc, m.tall) then arnica(true) return end
+      if not V3().Frame(sc, m.tall) then pioppo(true) return end
       f.framed = true
     elseif now - f.at > 2 then
-      M.Log(Fgl[1326], Fgl[556])
-      arnica(true)
+      M.Log(Fgl[694], Fgl[1929])
+      pioppo(true)
     end
     return
   end
@@ -2109,7 +2140,7 @@ end
     Anim(him, 4, 0.5)
     if PlaySoundFile then
       local ok, will, h = pcall(PlaySoundFile, U.Nota(M.Salice), "Master")
-      if ok and will then f[Fgl[992]] = h end
+      if ok and will then f[Fgl[1145]] = h end
     end
   end
   local t = now - f.go
@@ -2123,12 +2154,12 @@ end
   pcall(you.SetYaw, you, yaw)
   pcall(him.SetYaw, him, -yaw)
 
-  Moves(f, you, M.YOU, Fgl[1913], t)
-  Moves(f, him, M.HIM, Fgl[377], t)
+  Moves(f, you, M.YOU, Fgl[1467], t)
+  Moves(f, him, M.HIM, Fgl[791], t)
   f.yaw = -yaw
   if t >= m.voice and not f.spoke then
     f.spoke = true
-    M.PlayVoice(M.Rosa(M.BY[Fgl[2126]], "complete"))
+    M.PlayVoice(M.Rosa(M.BY[Fgl[2131]], "complete"))
   end
   Look(sc, Shot(f, sc, t))
   local k = Smooth((t - m.alone) / 3)
@@ -2139,12 +2170,12 @@ end
   f.seen = min(1, t / 0.8)
   sc:SetAlpha(f.seen)
   if t >= m.over then
-    f[Fgl[992]] = nil
-    arnica()
+    f[Fgl[1145]] = nil
+    pioppo()
   end
  end
- local function agrifoglio()
-  local f = CreateFrame("Frame", Fgl[1234], UIParent)
+ local function verbena()
+  local f = CreateFrame("Frame", Fgl[1177], UIParent)
   f:Hide()
   f:SetFrameStrata("FULLSCREEN_DIALOG")
   f:SetAllPoints(UIParent)
@@ -2152,19 +2183,19 @@ end
   f.veil = f:CreateTexture(nil, "BACKGROUND")
   f.veil:SetAllPoints()
   f.veil:SetColorTexture(0, 0, 0, 1)
-  f[Fgl[2240]] = V3().Viola2(f)
-  if f[Fgl[2240]] then
-    local ok, a = pcall(f[Fgl[2240]].CreateActor, f[Fgl[2240]])
-    if ok and a and a.SetModelByUnit then f[Fgl[2240]].you, f[Fgl[2240]].him = f[Fgl[2240]].actor, a else f[Fgl[2240]]:Hide() f[Fgl[2240]] = nil end
+  f[Fgl[2245]] = V3().Viola2(f)
+  if f[Fgl[2245]] then
+    local ok, a = pcall(f[Fgl[2245]].CreateActor, f[Fgl[2245]])
+    if ok and a and a.SetModelByUnit then f[Fgl[2245]].you, f[Fgl[2245]].him = f[Fgl[2245]].actor, a else f[Fgl[2245]]:Hide() f[Fgl[2245]] = nil end
   end
-  if f[Fgl[2240]] then
+  if f[Fgl[2245]] then
 
     local op = Enum and Enum.ModelBlendOperation and Enum.ModelBlendOperation.Anim or 1
-    for _, a in ipairs({ f[Fgl[2240]].you, f[Fgl[2240]].him }) do pcall(a.SetAnimationBlendOperation, a, op) end
+    for _, a in ipairs({ f[Fgl[2245]].you, f[Fgl[2245]].him }) do pcall(a.SetAnimationBlendOperation, a, op) end
   end
   local h = H()
   if h and h.CloseX then
-    f.xb = h.CloseX(f, function() arnica() end)
+    f.xb = h.CloseX(f, function() pioppo() end)
     f.xb:SetSize(44, 44)
     f.xb:ClearAllPoints()
     f.xb:SetPoint("TOPRIGHT", -14, -14)
@@ -2182,28 +2213,28 @@ end
     end
   end)
   f:RegisterEvent("PLAYER_REGEN_DISABLED")
-  f:SetScript("OnEvent", function() arnica() end)
-  if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1234]) end
+  f:SetScript("OnEvent", function() pioppo() end)
+  if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1177]) end
   return f
  end
 
 function M.Aloe2()
   if not (V3() and GetTime) then return false end
-  if nespolo and nespolo.at and not nespolo.out then return true end
+  if ortica and ortica.at and not ortica.out then return true end
   local you, him = genziana()
   if not (you and him) then return false end
-  nespolo = nespolo or agrifoglio()
-  local f = nespolo
-  local sc = f[Fgl[2240]]
+  ortica = ortica or verbena()
+  local f = ortica
+  local sc = f[Fgl[2245]]
   if not sc then return false end
 
   for a, u in pairs({ [sc.you] = you, [sc.him] = him }) do
     local ok, done = pcall(a.SetModelByUnit, a, u, true, true, true, true)
-    if not ok or done == false then M.Log(Fgl[1326], Fgl[1344] .. u) return false end
+    if not ok or done == false then M.Log(Fgl[694], Fgl[1559] .. u) return false end
   end
   f.unit = him ~= "player" and him or nil
-  f.again, f.body = {}, { [Fgl[1913]] = M.BodyOf(you), [Fgl[377]] = M.BodyOf(him) }
-  f.framed, f.go, f.out, f.spoke, f[Fgl[992]], f[Fgl[1913]], f[Fgl[377]], f.seen, f.dark = nil, nil, nil, nil, nil, nil, nil, 0, 0
+  f.again, f.body = {}, { [Fgl[1467]] = M.BodyOf(you), [Fgl[791]] = M.BodyOf(him) }
+  f.framed, f.go, f.out, f.spoke, f[Fgl[1145]], f[Fgl[1467]], f[Fgl[791]], f.seen, f.dark = nil, nil, nil, nil, nil, nil, nil, 0, 0
   f.veil:SetAlpha(0)
   sc:SetAlpha(0)
   if f.xb then f.xb:SetAlpha(0) f.xb:EnableMouse(true) end
@@ -2220,16 +2251,16 @@ function M.Finish(key)
   if not (c and c.step == key and c.state == "ready") then return end
   local s = M.BY[key]
   c.state = "done"
-  if s.after == Fgl[1006] then M.Ginestra(true) elseif s.after == Fgl[116] then M.Ginestra(false) end
-  if s[Fgl[1935]] then
-    c[Fgl[1935]] = U.Now()
-    if ns.recordGuid then Fame()[ns.recordGuid] = c[Fgl[1935]] end
+  if s.after == Fgl[1300] then M.Ginestra(true) elseif s.after == Fgl[1216] then M.Ginestra(false) end
+  if s[Fgl[1951]] then
+    c[Fgl[1951]] = U.Now()
+    if ns.recordGuid and not c[Fgl[1075]] then Fame()[ns.recordGuid] = c[Fgl[1951]] end
     M.Larice()
   end
   if s.final then
-    c[Fgl[1384]] = true
+    c[Fgl[1396]] = true
     c.doneAt = U.Now()
-    if not c[Fgl[2247]] and not robinia() and ns.recordGuid then M.Finished()[ns.recordGuid] = c.doneAt end
+    if not c[Fgl[1075]] and not robinia() and ns.recordGuid then M.Finished()[ns.recordGuid] = c.doneAt end
     Send(true)
     Refresh()
 
@@ -2241,19 +2272,19 @@ function M.Finish(key)
   end
   local nxt = M.Felce[s.i + 1]
   if nxt then
-    c[Fgl[574]], c[Fgl[2132]] = nxt.key, nil
-    if nxt.key == Fgl[2126] then M.FinishQuery() end
+    c[Fgl[364]], c[Fgl[2252]] = nxt.key, nil
+    if nxt.key == Fgl[2131] then M.FinishQuery() end
     if nxt.opens then
 
-      c[Fgl[574]] = nil
+      c[Fgl[364]] = nil
       M.Sorbo(nxt.key, true)
       M.OpenComplete()
       return
-    elseif nxt[Fgl[2143]] then
+    elseif nxt[Fgl[2148]] then
 
     elseif nxt.delay then
-      c[Fgl[947]] = U.Now() + nxt.delay
-      if C_Timer and C_Timer.After then C_Timer.After(nxt.delay, function() local k = rosmarino() if k and k[Fgl[574]] == nxt.key then k[Fgl[947]] = nil M.Rosmarino2() Refresh() end end) end
+      c[Fgl[306]] = U.Now() + nxt.delay
+      if C_Timer and C_Timer.After then C_Timer.After(nxt.delay, function() local k = rosmarino() if k and k[Fgl[364]] == nxt.key then k[Fgl[306]] = nil M.Rosmarino2() Refresh() end end) end
     else
       M.Rosmarino2()
     end
@@ -2265,15 +2296,15 @@ end
 function M.Larice()
   local N = ns.News
   if N and N.Banner then
-    pcall(N.Banner, Fgl[1011], Fgl[916], { 1, 0.82, 0 }, nil,
-      { head = Fgl[2111], icon = M.Calla })
+    pcall(N.Banner, Fgl[1320], Fgl[2115], { 1, 0.82, 0 }, nil,
+      { head = Fgl[1388], icon = M.Calla })
   end
   if PlaySound then pcall(PlaySound, 888, "Master") end
  end
 
 local function Cur()
   local c = rosmarino()
-  if not c or c[Fgl[1384]] or c[Fgl[574]] or c.state ~= "active" then return nil end
+  if not c or c[Fgl[1396]] or c[Fgl[364]] or c.state ~= "active" then return nil end
   return M.BY[c.step], c
  end
  local function Prog(c) c.prog = type(c.prog) == "table" and c.prog or {} return c.prog end
@@ -2281,10 +2312,22 @@ local function Cur()
   local s, c = Cur()
   if not (s and s.obj.kind == "parts") then return nil end
   local p = Prog(c)
-  if M.PartState(p, Fgl[1614]) ~= "on" then return nil end
+  if M.PartState(p, Fgl[1627]) ~= "on" then return nil end
   return zinnia(), p, c
  end
- M.CLASS_KEYS = { Fgl[948], Fgl[2100], "mc", "br", Fgl[92], "re", "grp", "guard", Fgl[746], Fgl[787], "dead" }
+ M.CLASS_KEYS = { Fgl[1838], Fgl[2104], "mc", "br", Fgl[1114], "re", "grp", "guard", Fgl[450], Fgl[898], "dead" }
+
+M.AGAIN = Fgl[1661]
+function M.Again()
+  local c = rosmarino()
+  if not c or c.again or M.Testing() or ns.recordGuid ~= M.AGAIN then return end
+  c.again = true
+  local s, p = M.BY[c.step], Prog(c)
+  if c[Fgl[1396]] or not (s and s.obj.kind == "parts" and p[Fgl[1639]] and p[Fgl[1639]][Fgl[1125]]) then return end
+  p[Fgl[1639]][Fgl[1125]] = nil
+  if p[Fgl[484]] then p[Fgl[484]][Fgl[1125]] = nil end
+  if c.state == "ready" then c.state = "active" end
+ end
 
 function M.PartDone(k)
   local s, c = Cur()
@@ -2292,12 +2335,12 @@ function M.PartDone(k)
   local p = Prog(c)
 
   if M.PartState(p, k) ~= "on" then return end
-  p[Fgl[900]] = p[Fgl[900]] or {}
-  p[Fgl[900]][k] = true
-  if k == Fgl[1614] then M.Prugno(Fgl[525]) end
-  M.Log(Fgl[2247], k .. (k == Fgl[1614] and " (" .. assenzio() .. ")" or "") .. Fgl[528])
-  Yellow(M.PartTitle(k) .. Fgl[775])
-  if M.Sound then M.Sound(Fgl[2099], 878) end
+  p[Fgl[1639]] = p[Fgl[1639]] or {}
+  p[Fgl[1639]][k] = true
+  if k == Fgl[1627] then M.Prugno(Fgl[1643]) end
+  M.Log(Fgl[1075], k .. (k == Fgl[1627] and " (" .. assenzio() .. ")" or "") .. Fgl[1299])
+  Yellow(M.PartTitle(k) .. Fgl[560])
+  if M.Sound then M.Sound(Fgl[2103], 878) end
   Send(true)
   Refresh()
 end
@@ -2308,35 +2351,35 @@ function M.PartTake(k)
   local p = Prog(c)
   p.acc = p.acc or {}
   p.acc[k] = true
-  if k == Fgl[1614] then
+  if k == Fgl[1627] then
 
     for _, x in ipairs(M.CLASS_KEYS) do p[x] = nil end
-    if robinia() and not M[Fgl[1211]] then M.Bosso(assenzio(), true) end
+    if M.Testing() and not M[Fgl[158]] then M.Bosso(assenzio(), true) end
     M.Prugno("acc")
   end
-  Yellow(Fgl[1825] .. M.PartTitle(k))
+  Yellow(Fgl[1215] .. M.PartTitle(k))
   Refresh()
 end
  function M.PartGive(k)
   local s, c = Cur()
   if not (s and s.obj.kind == "parts") or M.PartState(c.prog, k) ~= "done" then return end
   local p = Prog(c)
-  p[Fgl[1973]] = p[Fgl[1973]] or {}
-  p[Fgl[1973]][k] = true
-  if k == Fgl[1614] then M.Prugno(Fgl[220]) end
+  p[Fgl[484]] = p[Fgl[484]] or {}
+  p[Fgl[484]][k] = true
+  if k == Fgl[1627] then M.Prugno(Fgl[1478]) end
   local n = 0
-  for _, x in ipairs(M.PARTS) do if p[Fgl[1973]][x] then n = n + 1 end end
-  Yellow(Fgl[1193] .. n .. "/" .. #M.PARTS)
+  for _, x in ipairs(M.PARTS) do if p[Fgl[484]][x] then n = n + 1 end end
+  Yellow(Fgl[1308] .. n .. "/" .. #M.PARTS)
   if n >= #M.PARTS then M.Ready() else Refresh() end
  end
 
 function M.Melo2(k, mode)
 
   local T, v = M.Elleboro2[k], k
-  if k == Fgl[1614] then T, v = zinnia(), assenzio():lower() end
-  return { npc = WhoName(Fgl[707]), icon = M.WHO[Fgl[707]].icon, title = M.PartTitle(k), mode = mode,
-    body = M.Say(mode == "complete" and T[Fgl[1384]] or T[Fgl[1387]]), goal = M.PartGoal(k),
-    voice = M.Voice(Fgl[140] .. v .. (mode == "complete" and Fgl[945] or "")) }
+  if k == Fgl[1627] then T, v = zinnia(), assenzio():lower() end
+  return { npc = WhoName(Fgl[1278]), icon = M.WHO[Fgl[1278]].icon, title = M.PartTitle(k), mode = mode,
+    body = M.Say(mode == "complete" and T[Fgl[1396]] or T[Fgl[1399]]), goal = M.PartGoal(k),
+    voice = M.Voice(Fgl[1086] .. v .. (mode == "complete" and Fgl[2038] or "")) }
 end
 
 function M.OpenPart(k, unit)
@@ -2362,19 +2405,19 @@ function M.OpenMenu(unit)
   local on, new = {}, {}
   for _, k in ipairs(M.PARTS) do
     local st = M.PartState(c.prog, k)
-    local row = { [Fgl[1387]] = M.PartTitle(k), st = st, key = k, onClick = function() M.OpenPart(k, unit) end }
+    local row = { [Fgl[1399]] = M.PartTitle(k), st = st, key = k, onClick = function() M.OpenPart(k, unit) end }
     if st == "new" then new[#new + 1] = row elseif st ~= "given" then on[#on + 1] = row end
   end
   local rows = {}
-  if #on > 0 then rows[#rows + 1] = { head = Fgl[1102] } for _, r in ipairs(on) do rows[#rows + 1] = r end end
-  if #new > 0 then rows[#rows + 1] = { head = Fgl[2022] } for _, r in ipairs(new) do rows[#rows + 1] = r end end
-  M.Show({ npc = WhoName(Fgl[707]), icon = M.WHO[Fgl[707]].icon, unit = unit, title = s.title, mode = Fgl[1877], nomark = true,
+  if #on > 0 then rows[#rows + 1] = { head = Fgl[2321] } for _, r in ipairs(on) do rows[#rows + 1] = r end end
+  if #new > 0 then rows[#rows + 1] = { head = Fgl[960] } for _, r in ipairs(new) do rows[#rows + 1] = r end end
+  M.Show({ npc = WhoName(Fgl[1278]), icon = M.WHO[Fgl[1278]].icon, unit = unit, title = s.title, mode = Fgl[1892], nomark = true,
     body = M.MENU_TEXT, rows = rows })
   return true
  end
 
 function M.Robinia()
-  if M[Fgl[2316]] then return true end
+  if M[Fgl[269]] then return true end
   if M.Castagno2.id then return M.Count(M.Castagno2.id) > 0 end
   local C = C_Container
   if not (C and C.GetContainerNumSlots and C.GetContainerItemLink) then return false end
@@ -2383,7 +2426,7 @@ function M.Robinia()
     for slot = 1, P(C.GetContainerNumSlots(bag), "number") or 0 do
       local l = P(C.GetContainerItemLink(bag, slot), "string")
       if l and l:find(want, 1, true) then
-        M.Castagno2.id = tonumber(l:match(Fgl[535]))
+        M.Castagno2.id = tonumber(l:match(Fgl[512]))
         return true
       end
     end
@@ -2391,54 +2434,54 @@ function M.Robinia()
   return false
  end
 
-local sesamo = { Fgl[398], Fgl[971], Fgl[517], Fgl[1464] }
+local sesamo = { Fgl[793], Fgl[1105], Fgl[2029], Fgl[781] }
 function M.Biancospino2(msg)
   local low = msg:lower()
   for i = 4, 1, -1 do
-    if msg == _G[Fgl[2013] .. i] or low:find(sesamo[i], 1, true) == 1 then return i end
-    local a, b = tostring(_G[Fgl[1510] .. i] or ""):match(Fgl[749])
+    if msg == _G[Fgl[1221] .. i] or low:find(sesamo[i], 1, true) == 1 then return i end
+    local a, b = tostring(_G[Fgl[284] .. i] or ""):match(Fgl[1202])
     if a and #a > 0 and msg:sub(1, #a) == a and (b == "" or msg:sub(-#b) == b) then return i end
   end
  end
 
 M.Rabarbaro = 120
  function M.Acero()
-  if M[Fgl[193]] then return true end
-  if M[Fgl[427]] then return M[Fgl[427]] == 4 end
+  if M[Fgl[766]] then return true end
+  if M[Fgl[957]] then return M[Fgl[957]] == 4 end
   local c = rosmarino()
-  local at = c and type(c.prog) == "table" and tonumber(c.prog[Fgl[1776]])
+  local at = c and type(c.prog) == "table" and tonumber(c.prog[Fgl[1111]])
   return at ~= nil and U.Now() - at < M.Rabarbaro
  end
  function M.Mango(level)
-  if M[Fgl[427]] == level then return end
-  M[Fgl[427]] = level
+  if M[Fgl[957]] == level then return end
+  M[Fgl[957]] = level
   local c = rosmarino()
-  if not c or c[Fgl[1384]] or c[Fgl[574]] or c.step ~= Fgl[358] or c.state == "done" then return end
-  Prog(c)[Fgl[1776]] = level == 4 and U.Now() or nil
+  if not c or c[Fgl[1396]] or c[Fgl[364]] or c.step ~= Fgl[1049] or c.state == "done" then return end
+  Prog(c)[Fgl[1111]] = level == 4 and U.Now() or nil
   M.Check()
   Refresh()
 
   local t = c.state == "ready" and P(UnitName and UnitName("target"), "string")
-  if t and M.WHO[Fgl[1872]].names[t] then M.OpenComplete("target") end
+  if t and M.WHO[Fgl[1886]].names[t] then M.OpenComplete("target") end
  end
 
 function M.Check()
   local k = rosmarino()
-  if k and k.step == Fgl[358] and k.state == "ready" and not k[Fgl[574]] and not k[Fgl[1384]] and not k.test
+  if k and k.step == Fgl[1049] and k.state == "ready" and not k[Fgl[364]] and not k[Fgl[1396]] and not k.test
     and not (M.Robinia() and M.Acero())
 
-    and not (M.cur and M.cur.ends == Fgl[358] and qw and qw:IsShown()) then
+    and not (M.cur and M.cur.ends == Fgl[1049] and qw and qw:IsShown()) then
     k.state = "active"
     Refresh()
   end
   local s, c = Cur()
   if not s then return end
   if not s.obj then M.Ready() return end
-  if s.obj.kind == Fgl[1408] then
+  if s.obj.kind == Fgl[989] then
     local p = Prog(c)
     local has = M.Robinia()
-    if has and not p[Fgl[1408]] then Yellow(Fgl[1823]) end
-    if (has or nil) ~= p[Fgl[1408]] then p[Fgl[1408]] = has or nil Refresh() end
+    if has and not p[Fgl[989]] then Yellow(Fgl[1348]) end
+    if (has or nil) ~= p[Fgl[989]] then p[Fgl[989]] = has or nil Refresh() end
     if has and M.Acero() then M.Ready() end
   end
  end
@@ -2454,24 +2497,24 @@ local function Has(text, words)
   local s, c = Cur()
   if not s then return end
   local o = s.obj
-  if o.kind == Fgl[166] then
-    if Has(text, o.words) and (robinia() or text:find(faggio(), 1, true)) then
+  if o.kind == Fgl[197] then
+    if Has(text, o.words) and (robinia() or text:find(edera(), 1, true)) then
       if o.item and M.Count(o.item) < 1 then M.NotYet(s, o.noItem, o.noVoice) return end
       M.Ready()
     end
-  elseif o.kind == Fgl[355] then
-    if Has(text, { Fgl[47] }) then
+  elseif o.kind == Fgl[361] then
+    if Has(text, { Fgl[1890] }) then
       local p = Prog(c)
 
-      if not (M[Fgl[11]] and Now() - M[Fgl[11]] < 120) and not M.Around(M.WHO[Fgl[1293]]) then Yellow(Fgl[566]) return end
-      if o[Fgl[62]] and not M.Anice(M.Dalia) then Yellow(M.Say(Fgl[2268])) return end
-      p[Fgl[355]] = { at = Now(), pos = { M.Pos() } }
-      Yellow(Fgl[275] .. M.Rovere .. Fgl[2094])
+      if not (M[Fgl[2273]] and Now() - M[Fgl[2273]] < 120) and not M.Around(M.WHO[Fgl[196]]) then Yellow(Fgl[983]) return end
+      if o[Fgl[1231]] and not M.Anice(M.Dalia) then Yellow(M.Say(Fgl[2098])) return end
+      p[Fgl[361]] = { at = Now(), pos = { M.Pos() } }
+      Yellow(Fgl[1476] .. M.Rovere .. Fgl[412])
       M.Arm()
     end
-  elseif o.kind == "parts" and Has(text, { Fgl[47] }) then
+  elseif o.kind == "parts" and Has(text, { Fgl[1890] }) then
     local p = Prog(c)
-    if M.PartState(p, Fgl[1801]) == "on" then M.Lupino2(p) end
+    if M.PartState(p, Fgl[1814]) == "on" then M.Lupino2(p) end
   end
  end
 
@@ -2480,12 +2523,12 @@ function M.OnSystem(msg)
   if not msg then return end
   local level = M.Biancospino2(msg)
   if level then M.Mango(level) return end
-  if msg:find(M.Aloe, 1, true) and msg:find(Fgl[717], 1, true) then
+  if msg:find(M.Aloe, 1, true) and msg:find(Fgl[177], 1, true) then
     local t, p = zenzero()
-    if t and not msg:find(Fgl[1191], 1, true) then p[Fgl[793]], p[Fgl[92]] = nil, nil end
+    if t and not msg:find(Fgl[1078], 1, true) then p[Fgl[295]], p[Fgl[1114]] = nil, nil end
   end
   local s = Cur()
-  if s and s.obj.kind == Fgl[552] then M.Lavanda(ns.T.DuelOf(msg)) end
+  if s and s.obj.kind == Fgl[1557] then M.Lavanda(ns.T.DuelOf(msg)) end
  end
 
 function M.Lavanda(won, lost, ko)
@@ -2495,14 +2538,14 @@ function M.Lavanda(won, lost, ko)
   won, lost = U.Short(won), U.Short(lost)
   if won ~= MyName() and not (rec and won == U.Short(rec.name)) then return end
   if not robinia() then
-    if lost ~= faggio() then return end
+    if lost ~= edera() then return end
 
     local _, guid = issopo()
     local tg = P(UnitGUID and UnitGUID("target"), "string")
-    if tg and guid and tg ~= guid and tg:find(Fgl[1158]) and U.Short(U.FullName("target") or "") == lost then return end
+    if tg and guid and tg ~= guid and tg:find(Fgl[325]) and U.Short(U.FullName("target") or "") == lost then return end
   end
-  if not ko then Yellow(lost .. Fgl[1186]) return end
-  M.Log(Fgl[2247], Fgl[280] .. won .. Fgl[1074] .. lost)
+  if not ko then Yellow(lost .. Fgl[1789]) return end
+  M.Log(Fgl[1075], Fgl[969] .. won .. Fgl[1836] .. lost)
   M.Ready()
 end
 
@@ -2526,20 +2569,20 @@ local seen, seenN = {}, 0
     x.at = Now()
     seen[t.guid] = x
     t.ctype = x.ctype
-    if t.name == M.Corniolo then M[Fgl[955]] = Now() end
+    if t.name == M.Corniolo then M[Fgl[733]] = Now() end
   end
   if UnitCanAttack and B(UnitCanAttack("player", u)) then M.foeLv = P(UnitLevel and UnitLevel(u), "number") or M.foeLv end
   return t
  end
- local function platano(x) return x and (x.cl == Fgl[1935] or x.cl == Fgl[198] or x.cl == Fgl[797]) or false end
+ local function mirto(x) return x and (x.cl == Fgl[1951] or x.cl == Fgl[241] or x.cl == Fgl[2143]) or false end
 
 local looted = {}
 function M.Frassino2()
   local s, c = Cur()
   if not s then return end
   local n = GetNumLootItems and P(GetNumLootItems(), "number") or 0
-  local tulipano = IsFishingLoot and B(IsFishingLoot())
-  if tulipano then return end
+  local acero = IsFishingLoot and B(IsFishingLoot())
+  if acero then return end
   local srcs = {}
   for i = 1, max(1, n) do
     local g = GetLootSourceInfo and P((GetLootSourceInfo(i)), "string")
@@ -2547,22 +2590,22 @@ function M.Frassino2()
   end
   local t, p = zenzero()
 
-  if t and t.kind == Fgl[1689] and p.br and Now() - (p.br[Fgl[253]] or 0) <= M.Soglia(Fgl[1760]) then p.br.win = true end
+  if t and t.kind == Fgl[1702] and p.br and Now() - (p.br[Fgl[708]] or 0) <= M.Soglia(Fgl[1989]) then p.br.win = true end
 
-  if t and t.kind == Fgl[1723] and next(srcs) == nil and p[Fgl[92]] and M.InPlaceOf(M.Aloe) then M.Ribes2(p) return end
+  if t and t.kind == Fgl[1736] and next(srcs) == nil and p[Fgl[1114]] and M.InPlaceOf(M.Aloe) then M.Ribes2(p) return end
   for g in pairs(srcs) do
     local id, kind = M.NpcId(g)
     local x = seen[g]
-    if s.obj.kind == Fgl[1948] and id == M.Pino2 and kind ~= Fgl[2138] and Solo() and not Prog(c)[Fgl[1582]] then M.Ready() return end
+    if s.obj.kind == Fgl[1964] and id == M.Pino2 and kind ~= Fgl[281] and Solo() and not Prog(c)[Fgl[1628]] then M.Ready() return end
     if t then
-      if t.kind == Fgl[1689] and p.br and not p.br.win and kind == Fgl[1494] then M.Tulipano2(Fgl[1015]) end
-      if t.kind == Fgl[1723] and kind == Fgl[2138] and id == M.Sesamo then M.Ribes2(p) end
+      if t.kind == Fgl[1702] and p.br and not p.br.win and kind == Fgl[1950] then M.Tulipano2(Fgl[1200]) end
+      if t.kind == Fgl[1736] and kind == Fgl[281] and id == M.Sesamo then M.Ribes2(p) end
 
-      if t.kind == Fgl[41] and not M.sawKill and kind == Fgl[1494] and Solo() and (not x or not x.lv or x.lv >= M.Tiglio) then
+      if t.kind == Fgl[329] and not M.sawKill and kind == Fgl[1950] and Solo() and (not x or not x.lv or x.lv >= M.Tiglio) then
         looted[g] = Now()
         local k = 0
         for gg, at in pairs(looted) do if Now() - at <= M.Abete then k = k + 1 else looted[gg] = nil end end
-        if k >= M.Soglia(Fgl[41]) then M.PartDone(Fgl[1614]) end
+        if k >= M.Soglia(Fgl[329]) then M.PartDone(Fgl[1627]) end
       end
     end
   end
@@ -2570,7 +2613,7 @@ function M.Frassino2()
 
 function M.LootClosed()
   local t, p = zenzero()
-  if t and t.kind == Fgl[1689] and p.br and p.br.win then p.br.win = nil p.br[Fgl[253]] = Now() end
+  if t and t.kind == Fgl[1702] and p.br and p.br.win then p.br.win = nil p.br[Fgl[708]] = Now() end
  end
 
 function M.InPlaceOf(want)
@@ -2582,27 +2625,27 @@ function M.InPlaceOf(want)
 end
 
 function M.Ribes2(p)
-  if not M.Orzo() and (p.grp or not Solo()) then Yellow(Fgl[1934] .. (Fem() and "a" or "o") .. ".") return end
-  if p[Fgl[793]] then Yellow(Fgl[1317]) return end
-  p[Fgl[92]] = nil
-  M.PartDone(Fgl[1614])
+  if not M.Orzo() and (p.grp or not Solo()) then Yellow(Fgl[1960] .. (Fem() and "a" or "o") .. ".") return end
+  if p[Fgl[295]] then Yellow(Fgl[1171]) return end
+  p[Fgl[1114]] = nil
+  M.PartDone(Fgl[1627])
 end
 
 local mill = {}
-function M.OnKill(who, farro)
+function M.OnKill(who, faggio)
   M.sawKill = true
   local t, p = zenzero()
   if not t or not Solo() then return end
   who = P(who, "string")
-  if who and who:find(Fgl[1158]) and who ~= P(UnitGUID and UnitGUID("player"), "string") then return end
-  if t.kind == Fgl[1689] then
-    if p.br then M.Tulipano2(Fgl[1015]) end
-  elseif t.kind == Fgl[41] then
-    local g = P(farro, "string")
+  if who and who:find(Fgl[325]) and who ~= P(UnitGUID and UnitGUID("player"), "string") then return end
+  if t.kind == Fgl[1702] then
+    if p.br then M.Tulipano2(Fgl[1200]) end
+  elseif t.kind == Fgl[329] then
+    local g = P(faggio, "string")
     local x = g and seen[g]
     if g then
       local _, kind = M.NpcId(g)
-      if kind ~= Fgl[1494] then return end
+      if kind ~= Fgl[1950] then return end
 
       if not x and M.plateAt and Now() - M.plateAt < 60 then return end
     end
@@ -2613,96 +2656,96 @@ function M.OnKill(who, farro)
     for _, at in ipairs(mill) do if Now() - at <= M.Arnica then k[#k + 1] = at end end
     k[#k + 1] = Now()
     mill = k
-    if #k >= M.Soglia(Fgl[41]) then
+    if #k >= M.Soglia(Fgl[329]) then
       mill = {}
-      M.Log(Fgl[2247], Fgl[1944] .. #k .. Fgl[325] .. floor(Now() - k[1]) .. "s")
-      M.PartDone(Fgl[1614])
-    elseif #k % 5 == 0 then Yellow(Fgl[66] .. #k .. "/" .. M.Agave) end
+      M.Log(Fgl[1075], Fgl[1195] .. #k .. Fgl[902] .. floor(Now() - k[1]) .. "s")
+      M.PartDone(Fgl[1627])
+    elseif #k % 5 == 0 then Yellow(Fgl[2113] .. #k .. "/" .. M.Agave) end
   end
  end
 
-local bosso
+local ciliegio
  local function InPlace() return M.InPlaceOf(M.Tasso) end
  function M.Tulipano2(why)
   local s, c = Cur()
   local p = s and Prog(c)
   if not (p and p.br) then return end
   p.br = nil
-  Yellow(Fgl[1183] .. why)
+  Yellow(Fgl[662] .. why)
 end
  function M.Noce2(p)
   if not InPlace() then return end
-  if not Solo() then M.Tulipano2(Fgl[2109]) return end
+  if not Solo() then M.Tulipano2(Fgl[1427]) return end
   local guid = P(UnitGUID and UnitGUID("target"), "string")
-  local copy = guid and guid:match(Fgl[1415])
+  local copy = guid and guid:match(Fgl[41])
   if p.br and copy and p.br.copy and p.br.copy ~= copy then p.br = nil end
   p.br = p.br or { got = {} }
   p.br.copy = p.br.copy or copy
-  p.br[Fgl[253]] = Now()
-  bosso = bosso or P(GetMoney and GetMoney(), "number")
+  p.br[Fgl[708]] = Now()
+  ciliegio = ciliegio or P(GetMoney and GetMoney(), "number")
 end
  function M.OnMoney()
   local m = P(GetMoney and GetMoney(), "number")
   if not m then return end
-  local d = bosso and m - bosso or 0
-  bosso = m
+  local d = ciliegio and m - ciliegio or 0
+  ciliegio = m
   local t, p = zenzero()
-  if not (t and t.kind == Fgl[1689] and p.br) or d <= 0 or not (p.br.win or Now() - (p.br[Fgl[253]] or 0) <= M.Soglia(Fgl[1760])) then return end
+  if not (t and t.kind == Fgl[1702] and p.br) or d <= 0 or not (p.br.win or Now() - (p.br[Fgl[708]] or 0) <= M.Soglia(Fgl[1989])) then return end
   if MerchantFrame and MerchantFrame.IsShown and MerchantFrame:IsShown() then return end
   local got, sum = {}, d
   for _, x in ipairs(p.br.got) do if Now() - x[1] <= M.Lattuga2 then got[#got + 1] = x sum = sum + x[2] end end
   got[#got + 1] = { Now(), d }
   p.br.got = got
-  if sum >= M.Soglia(Fgl[1909]) then p.br = nil M.PartDone(Fgl[1614]) return end
-  local g = floor(sum / Fgl[1413])
+  if sum >= M.Soglia(Fgl[1515]) then p.br = nil M.PartDone(Fgl[1627]) return end
+  local g = floor(sum / Fgl[1425])
   if g ~= (p.br.said or 0) then
     p.br.said = g
-    if g > 0 then Yellow(Fgl[277] .. g .. "/" .. floor(M.Senape2 / Fgl[1413]) .. Fgl[966]) end
+    if g > 0 then Yellow(Fgl[803] .. g .. "/" .. floor(M.Senape2 / Fgl[1425]) .. Fgl[2144]) end
   end
  end
 
 local function SubZone(name)
-  for _, f in ipairs({ Fgl[81], Fgl[2139] }) do
+  for _, f in ipairs({ Fgl[1246], Fgl[1595] }) do
     if _G[f] and P(_G[f](), "string") == name then return true end
   end
   return false
  end
  function M.Mora()
-  if not SubZone(M.Mimosa2) then return SubZone(M.Iris2) and Fgl[934] or Fgl[1514] end
+  if not SubZone(M.Mimosa2) then return SubZone(M.Iris2) and Fgl[1507] or Fgl[1061] end
   for i = 1, 19 do
-    if GetInventoryItemID and P(GetInventoryItemID("player", i), "number") then return M.Say(Fgl[959]) end
+    if GetInventoryItemID and P(GetInventoryItemID("player", i), "number") then return M.Say(Fgl[1112]) end
   end
-  if M.Agave2() then return Fgl[149] end
-  if quercia() then return M.Say(Fgl[383]) end
+  if M.Agave2() then return Fgl[1329] end
+  if limone() then return M.Say(Fgl[1011]) end
  end
  function M.Lilla(p, why)
-  if not p[Fgl[1466]] then return end
-  M.Log(Fgl[2247], Fgl[372] .. why)
-  p[Fgl[1466]] = nil
-  Yellow(Fgl[1534] .. why)
+  if not p[Fgl[1919]] then return end
+  M.Log(Fgl[1075], Fgl[391] .. why)
+  p[Fgl[1919]] = nil
+  Yellow(Fgl[1784] .. why)
 end
 
 function M.Lupino2(p)
   local bad = M.Mora()
   if bad then
-    if SubZone(M.Mimosa2) or SubZone(M.Iris2) then Yellow(Fgl[1164] .. bad) end
+    if SubZone(M.Mimosa2) or SubZone(M.Iris2) then Yellow(Fgl[633] .. bad) end
     return
   end
-  p[Fgl[1466]] = { at = Now(), pos = { M.Pos() } }
-  M.Log(Fgl[2247], Fgl[1886])
-  Yellow(Fgl[1394])
+  p[Fgl[1919]] = { at = Now(), pos = { M.Pos() } }
+  M.Log(Fgl[1075], Fgl[2178])
+  Yellow(Fgl[11])
 end
  function M.Quercia2(p)
-  local d = p[Fgl[1466]]
+  local d = p[Fgl[1919]]
   if not d then return end
   local x, y = M.Pos()
-  if x and d.pos[1] and ((x - d.pos[1]) ^ 2 + (y - d.pos[2]) ^ 2) > 1 then M.Lilla(p, M.Say(Fgl[2173])) return end
-  local bad = not SubZone(M.Mimosa2) and M.Say(Fgl[49]) or M.Mora()
+  if x and d.pos[1] and ((x - d.pos[1]) ^ 2 + (y - d.pos[2]) ^ 2) > 1 then M.Lilla(p, M.Say(Fgl[156])) return end
+  local bad = not SubZone(M.Mimosa2) and M.Say(Fgl[1629]) or M.Mora()
   if bad then M.Lilla(p, bad) return end
-  if Now() - d.at >= M.Lattuga then p[Fgl[1466]] = nil M.PartDone(Fgl[1801]) end
+  if Now() - d.at >= M.Lattuga then p[Fgl[1919]] = nil M.PartDone(Fgl[1814]) end
  end
 
-M.Lilla2, M.Assenzio2, M.Issopo, M.Sambuco = Fgl[1001], Fgl[1627], 764.583, Fgl[524]
+M.Lilla2, M.Assenzio2, M.Issopo, M.Sambuco = Fgl[252], Fgl[1588], 764.583, Fgl[1527]
 local function ToWorld(m, pos)
   if m == M.Mirto and pos then
     local a, b = pos.x, pos.y
@@ -2727,119 +2770,119 @@ local function ToWorld(m, pos)
  function M.MapPos(ways)
   local best = C_Map and C_Map.GetBestMapForUnit and P(C_Map.GetBestMapForUnit("player"), "number")
   local x, y = OnMap(best)
-  if ways then ways[#ways + 1] = Fgl[1078] .. tostring(best) .. " " .. (x and floor(x) .. "," .. floor(y) or Fgl[46]) end
-  if x and not ways then return x, y, Fgl[506] end
+  if ways then ways[#ways + 1] = Fgl[2324] .. tostring(best) .. " " .. (x and floor(x) .. "," .. floor(y) or Fgl[388]) end
+  if x and not ways then return x, y, Fgl[399] end
   local x2, y2 = OnMap(M.Mirto)
-  if ways then ways[#ways + 1] = "1460 " .. (x2 and floor(x2) .. "," .. floor(y2) or Fgl[46]) end
-  if x2 and not ways then return x2, y2, Fgl[2319] end
+  if ways then ways[#ways + 1] = "1460 " .. (x2 and floor(x2) .. "," .. floor(y2) or Fgl[388]) end
+  if x2 and not ways then return x2, y2, Fgl[1336] end
 
   local x3, y3
   if C_PvP and C_PvP.GetBattlefieldFlagPosition and CreateVector2D then
     local num = GetNumBattlefieldFlagPositions and P(GetNumBattlefieldFlagPositions(), "number") or 2
-    local pic = GetFileIDFromPath and P(GetFileIDFromPath(Fgl[1758]), "number")
+    local pic = GetFileIDFromPath and P(GetFileIDFromPath(Fgl[1481]), "number")
     local sure = false
     for i = 1, max(num, ways and 2 or 0) do
       local ok, fx, fy, tex = pcall(C_PvP.GetBattlefieldFlagPosition, i, M.Mirto)
       fx, fy, tex = ok and P(fx, "number"), ok and P(fy, "number"), ok and P(tex, "number")
-      if ways then ways[#ways + 1] = Fgl[1829] .. i .. "/" .. num .. " " .. (fx and fy and string.format(Fgl[1851], fx, fy) or Fgl[46]) .. Fgl[1497] .. tostring(tex) .. (pic and pic == tex and Fgl[649] or "") end
+      if ways then ways[#ways + 1] = Fgl[1842] .. i .. "/" .. num .. " " .. (fx and fy and string.format(Fgl[843], fx, fy) or Fgl[388]) .. Fgl[1957] .. tostring(tex) .. (pic and pic == tex and Fgl[1173] or "") end
       if fx and fy and (fx ~= 0 or fy ~= 0) and not sure then
         local mine = pic ~= nil and pic == tex
         if mine or not x3 then x3, y3 = ToWorld(M.Mirto, CreateVector2D(fx, fy)) sure = mine end
       end
     end
   end
-  if x3 and not ways then return x3, y3, Fgl[1829] end
+  if x3 and not ways then return x3, y3, Fgl[1842] end
   local x4, y4
   if UnitPosition then local ok, a, b = pcall(UnitPosition, "player") if ok then x4, y4 = P(a, "number"), P(b, "number") end end
-  if ways then ways[#ways + 1] = Fgl[1941] .. (x4 and y4 and floor(x4) .. "," .. floor(y4) or Fgl[46]) end
+  if ways then ways[#ways + 1] = Fgl[1901] .. (x4 and y4 and floor(x4) .. "," .. floor(y4) or Fgl[388]) end
   if x or x2 or x3 or (x4 and y4) then return x or x2 or x3 or x4, y or y2 or y3 or y4 end
  end
- local palma = false
+ local tulipano = false
  local function Yards2(x, y) return ((x - M.Canapa) ^ 2 + (y - M.Rovo) ^ 2) ^ 0.5 end
 
 function M.Leccio2()
-  if type(palma) ~= "table" then return nil end
-  if palma.at then return Fgl[17], floor(Now() - palma.at) .. "/" .. M.Soglia(Fgl[2100]) end
-  if palma.yd then return Fgl[1103], Fgl[1560] .. palma.yd .. Fgl[734] end
-  return Fgl[1103], Fgl[143] .. floor(Now() - (palma.from or Now())) .. "/" .. M.Soglia(Fgl[1269])
+  if type(tulipano) ~= "table" then return nil end
+  if tulipano.at then return Fgl[784], floor(Now() - tulipano.at) .. "/" .. M.Soglia(Fgl[2104]) end
+  if tulipano.yd then return Fgl[599], Fgl[747] .. tulipano.yd .. Fgl[1987] end
+  return Fgl[599], Fgl[1640] .. floor(Now() - (tulipano.from or Now())) .. "/" .. M.Soglia(Fgl[565])
 end
  function M.Malva()
-  if not palma then return end
-  if type(palma) ~= "table" then palma = {} end
+  if not tulipano then return end
+  if type(tulipano) ~= "table" then tulipano = {} end
   local x, y = M.MapPos()
-  palma.yd = x and floor(Yards2(x, y)) or nil
-  palma.from = palma.from or Now()
-  if x then palma.known = true end
+  tulipano.yd = x and floor(Yards2(x, y)) or nil
+  tulipano.from = tulipano.from or Now()
+  if x then tulipano.known = true end
 
-  if Now() - (palma.logAt or -99) >= 10 then
-    palma.logAt = Now()
+  if Now() - (tulipano.logAt or -99) >= 10 then
+    tulipano.logAt = Now()
     local w = {}
     pcall(M.MapPos, w)
-    M.Log(Fgl[1829], (palma.yd and palma.yd .. Fgl[1971] or "") .. table.concat(w, "; ") .. "; " .. tostring(P(GetSubZoneText and GetSubZoneText(), "string")))
+    M.Log(Fgl[1842], (tulipano.yd and tulipano.yd .. Fgl[527] or "") .. table.concat(w, "; ") .. "; " .. tostring(P(GetSubZoneText and GetSubZoneText(), "string")))
   end
-  if robinia() and M.TestDraw and Now() - (palma.drawn or 0) >= 1 then palma.drawn = Now() M.TestDraw() end
-  if not palma.known and not quercia() and Now() - palma.from >= M.Soglia(Fgl[1269]) then
-    M.Log(Fgl[1829], Fgl[757] .. floor(Now() - palma.from) .. "s")
-    palma = false
-    M.PartDone(Fgl[1614])
+  if M.Testing() and M.TestDraw and Now() - (tulipano.drawn or 0) >= 1 then tulipano.drawn = Now() M.TestDraw() end
+  if not tulipano.known and not limone() and Now() - tulipano.from >= M.Soglia(Fgl[565]) then
+    M.Log(Fgl[1842], Fgl[642] .. floor(Now() - tulipano.from) .. "s")
+    tulipano = false
+    M.PartDone(Fgl[1627])
     return
   end
 
-  local mins = not palma.known and floor((Now() - palma.from) / 60) or 0
-  if mins > (palma.mins or 0) then palma.mins = mins Yellow(Fgl[71] .. mins .. (mins == 1 and Fgl[854] or Fgl[653])) end
-  local near = palma.yd and palma.yd <= M.Ciliegio
-  if not near or quercia() then
-    if palma.at then Yellow(Fgl[1967] .. (Fem() and "a" or "o") .. Fgl[999]) end
-    palma.at, palma.said = nil, nil
+  local mins = not tulipano.known and floor((Now() - tulipano.from) / 60) or 0
+  if mins > (tulipano.mins or 0) then tulipano.mins = mins Yellow(Fgl[568] .. mins .. (mins == 1 and Fgl[1983] or Fgl[1771])) end
+  local near = tulipano.yd and tulipano.yd <= M.Ciliegio
+  if not near or limone() then
+    if tulipano.at then Yellow(Fgl[1865] .. (Fem() and "a" or "o") .. Fgl[1510]) end
+    tulipano.at, tulipano.said = nil, nil
     return
   end
-  if not palma.at then
-    palma.at = Now()
-    M.Log(Fgl[1829], Fgl[1899] .. floor(x) .. "," .. floor(y))
-    Yellow(Fgl[1123] .. (M.Soglia(Fgl[2100]) >= 60 and floor(M.Soglia(Fgl[2100]) / 60) .. Fgl[653] or M.Soglia(Fgl[2100]) .. Fgl[1072]))
+  if not tulipano.at then
+    tulipano.at = Now()
+    M.Log(Fgl[1842], Fgl[653] .. floor(x) .. "," .. floor(y))
+    Yellow(Fgl[199] .. (M.Soglia(Fgl[2104]) >= 60 and floor(M.Soglia(Fgl[2104]) / 60) .. Fgl[1771] or M.Soglia(Fgl[2104]) .. Fgl[598]))
   end
-  local left = M.Soglia(Fgl[2100]) - (Now() - palma.at)
-  if left <= 0 then palma = false M.PartDone(Fgl[1614]) return end
-  local k = math.ceil(left / Fgl[100])
-  if palma.said and k ~= palma.said then Yellow(Fgl[2044] .. k * Fgl[100] .. Fgl[1072]) end
-  palma.said = k
+  local left = M.Soglia(Fgl[2104]) - (Now() - tulipano.at)
+  if left <= 0 then tulipano = false M.PartDone(Fgl[1627]) return end
+  local k = math.ceil(left / Fgl[62])
+  if tulipano.said and k ~= tulipano.said then Yellow(Fgl[796] .. k * Fgl[62] .. Fgl[598]) end
+  tulipano.said = k
  end
 
-M.Zinnia = Fgl[331]
+M.Zinnia = Fgl[1159]
 function M.Ruta2()
-  if M[Fgl[1012]] and Now() - M[Fgl[1012]] < M.Zinnia then return true end
+  if M[Fgl[739]] and Now() - M[Fgl[739]] < M.Zinnia then return true end
   local ask = (C_InstanceEncounter and C_InstanceEncounter.IsEncounterInProgress) or IsEncounterInProgress
   if ask then
     local ok, x = pcall(ask)
     if ok and B(x) then return true end
   end
-  for k = 1, 5 do if UnitExists and B(UnitExists(Fgl[1948] .. k)) then return true end end
+  for k = 1, 5 do if UnitExists and B(UnitExists(Fgl[1964] .. k)) then return true end end
   return false
  end
  M.Verbena = { PRIEST = true, DRUID = true, SHAMAN = true, PALADIN = true }
 local sentTo, sentAt, papavero = nil, nil, -99
  function M.OnSent(who, spellID)
   local t = zenzero()
-  if not (t and t.kind == Fgl[1741]) then return end
-  if not M.SpellIs(Fgl[1741], spellID) then return end
+  if not (t and t.kind == Fgl[1754]) then return end
+  if not M.SpellIs(Fgl[1754], spellID) then return end
   sentTo, sentAt = P(who, "string"), Now()
   if M.Ruta2() then papavero = Now() end
  end
 
-local tiglio = -10
+local riso = -10
  function M.Valeriana()
   sentAt = nil
-  if Now() - tiglio < 5 then return end
-  tiglio = Now()
+  if Now() - riso < 5 then return end
+  riso = Now()
   local why = M.Grano()
-  M.Log(Fgl[2247], Fgl[1889] .. (why or Fgl[1155]))
-  if why then Yellow(Fgl[1164] .. why) else M.PartDone(Fgl[1614]) end
+  M.Log(Fgl[1075], Fgl[334] .. (why or Fgl[1157]))
+  if why then Yellow(Fgl[633] .. why) else M.PartDone(Fgl[1627]) end
  end
  function M.Grano()
   local ok, _, kind = pcall(GetInstanceInfo)
   kind = ok and P(kind, "string")
-  if (kind ~= "party" and kind ~= "raid") or Solo() then return Fgl[1037] end
-  if Now() - papavero > 5 and not M.Ruta2() then return Fgl[196] end
+  if (kind ~= "party" and kind ~= "raid") or Solo() then return Fgl[763] end
+  if Now() - papavero > 5 and not M.Ruta2() then return Fgl[2288] end
   local unit
   if sentTo then
     for i = 1, 44 do
@@ -2850,33 +2893,33 @@ local tiglio = -10
   unit = unit or "target"
   local role = UnitGroupRolesAssigned and P(UnitGroupRolesAssigned(unit), "string")
   if role == "HEALER" then return nil end
-  if role == "TANK" or role == "DAMAGER" then return Fgl[619] end
+  if role == "TANK" or role == "DAMAGER" then return Fgl[1547] end
   local _, cls = UnitClass(unit)
   cls = P(cls, "string")
 
-  if cls and not M.Verbena[cls] then return Fgl[619] end
+  if cls and not M.Verbena[cls] then return Fgl[1547] end
  end
 
 function M.OnMySpell(spellID)
   local t, p = zenzero()
   if not t then return end
-  local acero = M.Orzo() and M.SpellIs(Fgl[564], spellID)
-  if t.kind == "mc" and acero then
-    p[Fgl[2]] = nil
+  local senape = M.Orzo() and M.SpellIs(Fgl[624], spellID)
+  if t.kind == "mc" and senape then
+    p[Fgl[542]] = nil
     M.Zinnia2(p, "target")
-    local m = p[Fgl[2]]
-    if not m then Yellow(Fgl[2283]) return end
-    C_Timer.After(20, function() if p[Fgl[2]] == m and not m[Fgl[1083]] then m[Fgl[1083]] = Now() M.Zafferano(p) end end)
-  elseif t.kind == Fgl[1689] and (acero or M.SpellIs("pick", spellID)) then M.Noce2(p)
-  elseif t.kind == Fgl[1469] and (acero or M.SpellIs(Fgl[289], spellID)) then
-    M.Log(Fgl[2247], Fgl[1580] .. tostring(Zone()))
-    if M.Elleboro[Zone() or ""] then M.PartDone(Fgl[1614]) else Yellow(Fgl[2272]) end
-  elseif t.kind == Fgl[1741] and (acero or M.SpellIs(Fgl[1741], spellID)) then
-    if acero then sentTo = nil end
+    local m = p[Fgl[542]]
+    if not m then Yellow(Fgl[362]) return end
+    C_Timer.After(20, function() if p[Fgl[542]] == m and not m[Fgl[2277]] then m[Fgl[2277]] = Now() M.Zafferano(p) end end)
+  elseif t.kind == Fgl[1702] and (senape or M.SpellIs("pick", spellID)) then M.Noce2(p)
+  elseif t.kind == Fgl[619] and (senape or M.SpellIs(Fgl[75], spellID)) then
+    M.Log(Fgl[1075], Fgl[799] .. tostring(Zone()))
+    if M.Elleboro[Zone() or ""] then M.PartDone(Fgl[1627]) else Yellow(Fgl[1914]) end
+  elseif t.kind == Fgl[1754] and (senape or M.SpellIs(Fgl[1754], spellID)) then
+    if senape then sentTo = nil end
     M.Valeriana()
-  elseif t.kind == Fgl[746] and (acero or M.SpellIs(Fgl[746], spellID)) then M.Papavero(p, Fgl[1206])
+  elseif t.kind == Fgl[450] and (senape or M.SpellIs(Fgl[450], spellID)) then M.Papavero(p, Fgl[899])
 
-  elseif t.kind == Fgl[2100] and not palma and M.SpellIs(Fgl[2100], spellID) then M.Orchidea(Fgl[1206]) end
+  elseif t.kind == Fgl[2104] and not tulipano and M.SpellIs(Fgl[2104], spellID) then M.Orchidea(Fgl[899]) end
  end
 
 function M.Primula()
@@ -2888,19 +2931,19 @@ function M.Primula()
   return P(x.sourceName, "string"), P(x.sourceGUID, "string"), P(x.event, "string"), x
  end
 
-local senape = {}
+local segale = {}
 local function finocchio(guid)
   local name
   if GetPlayerInfoByGUID then local ok, _, _, _, _, _, n = pcall(GetPlayerInfoByGUID, guid) name = ok and P(n, "string") or nil end
-  senape[#senape + 1] = { guid = guid, name = name, at = Now() }
-  while #senape > 20 do table.remove(senape, 1) end
+  segale[#segale + 1] = { guid = guid, name = name, at = Now() }
+  while #segale > 20 do table.remove(segale, 1) end
  end
 
 function M.Ginepro(p)
-  local k = p[Fgl[948]]
+  local k = p[Fgl[1838]]
   if type(k) ~= "table" or not (k.guid or k.name) then return nil end
   local other = false
-  for _, f in ipairs(senape) do
+  for _, f in ipairs(segale) do
     if Now() - f.at <= 8 then
       if (k.guid and f.guid == k.guid) or (k.name and f.name and (f.name == k.name or k.name:find(f.name .. " ", 1, true) == 1)) then return true end
       other = true
@@ -2911,26 +2954,26 @@ function M.Ginepro(p)
  end
 
 function M.Papavero(p, how)
-  if not (p[Fgl[268]] and Now() - p[Fgl[268]] < 600) or p[Fgl[746]] then return end
+  if not (p[Fgl[591]] and Now() - p[Fgl[591]] < 600) or p[Fgl[450]] then return end
 
-  if not M.Orzo() and type(p[Fgl[948]]) == "table" and p[Fgl[948]].no then
-    p[Fgl[268]], p[Fgl[787]] = nil, nil
-    Yellow(Fgl[283])
+  if not M.Orzo() and type(p[Fgl[1838]]) == "table" and p[Fgl[1838]].no then
+    p[Fgl[591]], p[Fgl[898]] = nil, nil
+    Yellow(Fgl[1132])
     return
   end
-  p[Fgl[746]], p[Fgl[787]] = Now(), nil
-  M.Log(Fgl[2247], Fgl[2040] .. how .. ")")
-  Yellow(Fgl[1545] .. (type(p[Fgl[948]]) == "table" and p[Fgl[948]].name and not p[Fgl[948]].no and " " .. p[Fgl[948]].name or "lo") .. Fgl[897])
+  p[Fgl[450]], p[Fgl[898]] = Now(), nil
+  M.Log(Fgl[1075], Fgl[456] .. how .. ")")
+  Yellow(Fgl[1537] .. (type(p[Fgl[1838]]) == "table" and p[Fgl[1838]].name and not p[Fgl[1838]].no and " " .. p[Fgl[1838]].name or "lo") .. Fgl[2164])
 end
  function M.OnAlive()
   local t, p = zenzero()
-  if not (t and t.kind == Fgl[746] and p[Fgl[268]] and p[Fgl[787]]) or quercia() then return end
-  local function look() if p[Fgl[787]] and M.Count(M.Oleandro) < p[Fgl[787]] then M.Papavero(p, Fgl[1278]) end end
+  if not (t and t.kind == Fgl[450] and p[Fgl[591]] and p[Fgl[898]]) or limone() then return end
+  local function look() if p[Fgl[898]] and M.Count(M.Oleandro) < p[Fgl[898]] then M.Papavero(p, Fgl[1214]) end end
   look()
   for _, s in ipairs({ 0.5, 1.5, 3 }) do C_Timer.After(s, look) end
  end
 
-M.HORDE = { Orc = true, [Fgl[1309]] = true, [Fgl[367]] = true, [Fgl[675]] = true }
+M.HORDE = { Orc = true, [Fgl[1321]] = true, [Fgl[373]] = true, [Fgl[679]] = true }
 function M.Zinnia2(p, u)
   if not (UnitIsPlayer and B(UnitIsPlayer(u))) then return end
 
@@ -2938,16 +2981,16 @@ function M.Zinnia2(p, u)
   if UnitRace then _, race = UnitRace(u) end
   if M.HORDE[P(race, "string") or ""] then return end
   local lv = UnitLevel and P(UnitLevel(u), "number")
-  if lv and lv > 0 and lv < 60 then Yellow(Fgl[2159]) return end
-  p[Fgl[2]] = { guid = P(UnitGUID and UnitGUID(u), "string"), name = U.Short(U.FullName(u) or "?"), at = Now() }
-  M.Log(Fgl[2247], Fgl[1863] .. u .. "): " .. p[Fgl[2]].name)
+  if lv and lv > 0 and lv < 60 then Yellow(Fgl[1904]) return end
+  p[Fgl[542]] = { guid = P(UnitGUID and UnitGUID(u), "string"), name = U.Short(U.FullName(u) or "?"), at = Now() }
+  M.Log(Fgl[1075], Fgl[1164] .. u .. "): " .. p[Fgl[542]].name)
 end
  function M.OnPet()
   local t, p = zenzero()
   if not (t and t.kind == "mc") then return end
   if UnitIsPlayer and B(UnitIsPlayer("pet")) then M.Zinnia2(p, "pet")
-  elseif p[Fgl[2]] and not p[Fgl[2]][Fgl[1083]] then
-    p[Fgl[2]][Fgl[1083]] = Now()
+  elseif p[Fgl[542]] and not p[Fgl[542]][Fgl[2277]] then
+    p[Fgl[542]][Fgl[2277]] = Now()
     M.Zafferano(p)
   end
  end
@@ -2956,51 +2999,51 @@ end
   if not (t and t.kind == "mc" and M.SpellIs("mc", spellID)) then return end
   if e == "UNIT_SPELLCAST_CHANNEL_START" then
 
-    C_Timer.After(0.3, function() if not (p[Fgl[2]] and not p[Fgl[2]][Fgl[1083]]) and zenzero() then M.Zinnia2(p, "target") end end)
-  elseif p[Fgl[2]] and not p[Fgl[2]][Fgl[1083]] then p[Fgl[2]][Fgl[1083]] = Now() M.Zafferano(p) end
+    C_Timer.After(0.3, function() if not (p[Fgl[542]] and not p[Fgl[542]][Fgl[2277]]) and zenzero() then M.Zinnia2(p, "target") end end)
+  elseif p[Fgl[542]] and not p[Fgl[542]][Fgl[2277]] then p[Fgl[542]][Fgl[2277]] = Now() M.Zafferano(p) end
  end
 
 function M.Trifoglio(guid)
   local t, p = zenzero()
-  if not t or (t.kind ~= "mc" and t.kind ~= Fgl[746]) then return end
+  if not t or (t.kind ~= "mc" and t.kind ~= Fgl[450]) then return end
   guid = P(guid, "string")
   if not guid then return end
-  if t.kind == Fgl[746] then if p[Fgl[746]] and guid:find(Fgl[1158]) then finocchio(guid) end return end
-  if p[Fgl[2]] and guid == p[Fgl[2]].guid then M.PartDone(Fgl[1614]) end
+  if t.kind == Fgl[450] then if p[Fgl[450]] and guid:find(Fgl[325]) then finocchio(guid) end return end
+  if p[Fgl[542]] and guid == p[Fgl[542]].guid then M.PartDone(Fgl[1627]) end
  end
 
 function M.Zafferano(p)
-  local m = p and p[Fgl[2]]
+  local m = p and p[Fgl[542]]
   if not m then return end
   local tg = P(UnitGUID and UnitGUID("target"), "string")
-  if tg and m.guid and tg == m.guid and UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("target")) then M.PartDone(Fgl[1614]) end
+  if tg and m.guid and tg == m.guid and UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("target")) then M.PartDone(Fgl[1627]) end
  end
  function M.Basilico2()
   local s, c = Cur()
   if not s then return end
   local p = Prog(c)
-  if s.obj.kind == Fgl[1948] and (p[Fgl[1948]] or Zone() == Fgl[1504]) then p[Fgl[1582]] = true end
+  if s.obj.kind == Fgl[1964] and (p[Fgl[1964]] or Zone() == Fgl[2266]) then p[Fgl[1628]] = true end
   if s.obj.kind == "parts" then
-    p[Fgl[268]] = Now()
-    p[Fgl[746]] = nil
+    p[Fgl[591]] = Now()
+    p[Fgl[450]] = nil
     local t = zenzero()
-    if t and t.kind == Fgl[746] then
-      p[Fgl[787]] = M.Count(M.Oleandro)
-      p[Fgl[948]] = nil
+    if t and t.kind == Fgl[450] then
+      p[Fgl[898]] = M.Count(M.Oleandro)
+      p[Fgl[1838]] = nil
       C_Timer.After(0.7, function()
         local name, guid, how = M.Primula()
         if not (name or guid or how) then return end
-        local no = how == Fgl[486] or (guid ~= nil and guid:find(Fgl[2261]) ~= nil)
+        local no = how == Fgl[157] or (guid ~= nil and guid:find(Fgl[623]) ~= nil)
 
-        if guid and guid:find(Fgl[1552]) then name, guid = nil, nil end
-        p[Fgl[948]] = { name = name, guid = guid, no = no or nil }
-        M.Log(Fgl[2247], Fgl[1148] .. tostring(name) .. " (" .. tostring(guid) .. ", " .. tostring(how) .. ")")
+        if guid and guid:find(Fgl[1002]) then name, guid = nil, nil end
+        p[Fgl[1838]] = { name = name, guid = guid, no = no or nil }
+        M.Log(Fgl[1075], Fgl[576] .. tostring(name) .. " (" .. tostring(guid) .. ", " .. tostring(how) .. ")")
       end)
     end
-    if t and t.kind == Fgl[1741] and sentAt and Now() - sentAt <= 3 then M.Valeriana() end
-    M.Lilla(p, M.Say(Fgl[383]))
-    M.Tulipano2(M.Say(Fgl[383]))
-    palma = false
+    if t and t.kind == Fgl[1754] and sentAt and Now() - sentAt <= 3 then M.Valeriana() end
+    M.Lilla(p, M.Say(Fgl[1011]))
+    M.Tulipano2(M.Say(Fgl[1011]))
+    tulipano = false
   end
  end
 
@@ -3015,7 +3058,7 @@ function M.Verbena2(msg)
   for _, fmt in ipairs({ COMBATLOG_HONORGAIN or false, COMBATLOG_HONORGAIN_NO_RANK or false }) do
     if fmt then local n = msg:match(Pat(fmt)) if n then return U.Short(n) end end
   end
-  local n = msg:match(Fgl[1969])
+  local n = msg:match(Fgl[1593])
   return n and U.Short(n) or nil
  end
 
@@ -3023,18 +3066,18 @@ function M.Muschio(msg)
   local t = zenzero()
   if not t then return end
   local who = M.Verbena2(msg)
-  if who then M[Fgl[300]] = Now() M.Salvia(who) end
+  if who then M[Fgl[1090]] = Now() M.Salvia(who) end
  end
 
 function M.Salvia(who)
   local t, p = zenzero()
   if not t then return end
-  if t.kind == Fgl[1767] or t.kind == "mc" or t.kind == Fgl[746] then M.Log(Fgl[2247], Fgl[133] .. (who or "?") .. ", " .. tostring(Zone())) end
-  if t.kind == Fgl[1767] and M.Elleboro[Zone() or ""] then M.PartDone(Fgl[1614])
-  elseif t.kind == "mc" and p[Fgl[2]] and (not who or p[Fgl[2]].name == who) and Now() - (p[Fgl[2]][Fgl[1083]] or Now()) <= 6 then M.PartDone(Fgl[1614])
-  elseif t.kind == Fgl[746] and p[Fgl[746]] and Now() - p[Fgl[746]] <= M.Ortica then
-    if not M.Orzo() and M.Ginepro(p) == false then Yellow(Fgl[1544] .. (p[Fgl[948]].name and Fgl[876] .. p[Fgl[948]].name or "") .. ".")
-    else M.PartDone(Fgl[1614]) end
+  if t.kind == Fgl[1780] or t.kind == "mc" or t.kind == Fgl[450] then M.Log(Fgl[1075], Fgl[52] .. (who or "?") .. ", " .. tostring(Zone())) end
+  if t.kind == Fgl[1780] and M.Elleboro[Zone() or ""] then M.PartDone(Fgl[1627])
+  elseif t.kind == "mc" and p[Fgl[542]] and (not who or p[Fgl[542]].name == who) and Now() - (p[Fgl[542]][Fgl[2277]] or Now()) <= 6 then M.PartDone(Fgl[1627])
+  elseif t.kind == Fgl[450] and p[Fgl[450]] and Now() - p[Fgl[450]] <= M.Ortica then
+    if not M.Orzo() and M.Ginepro(p) == false then Yellow(Fgl[833] .. (p[Fgl[1838]].name and Fgl[2102] .. p[Fgl[1838]].name or "") .. ".")
+    else M.PartDone(Fgl[1627]) end
   end
  end
 
@@ -3048,60 +3091,60 @@ local hkWas
   local up = n and hkWas and n > hkWas
   hkWas = n or hkWas
   if not up or not zenzero() then return end
-  C_Timer.After(1, function() if not M[Fgl[300]] then M.Salvia(nil) end end)
+  C_Timer.After(1, function() if not M[Fgl[1090]] then M.Salvia(nil) end end)
 end
  function M.Orchidea(how)
-  palma = {}
-  M.Log(Fgl[2247], Fgl[192] .. how .. ")")
+  tulipano = {}
+  M.Log(Fgl[1075], Fgl[455] .. how .. ")")
   M.Malva()
 end
 
 function M.OnBattleLine(msg)
   local t = zenzero()
   msg = P(msg, "string")
-  if not (t and t.kind == Fgl[2100] and msg) then return end
+  if not (t and t.kind == Fgl[2104] and msg) then return end
   local me, low = MyName(), msg:lower()
-  if me ~= "" and low:find(Fgl[2100], 1, true) and msg:find(me, 1, true) then M.Log(Fgl[1829], Fgl[2098] .. msg) end
-  if me == "" or not msg:find(me, 1, true) or not low:find(Fgl[766], 1, true) then return end
-  if low:find(Fgl[853], 1, true) or low:find(Fgl[2070], 1, true) or low:find(Fgl[1813], 1, true) then palma = false
-  elseif low:find(Fgl[2100], 1, true) then M.Orchidea(Fgl[768]) end
+  if me ~= "" and low:find(Fgl[2104], 1, true) and msg:find(me, 1, true) then M.Log(Fgl[1842], Fgl[1290] .. msg) end
+  if me == "" or not msg:find(me, 1, true) or not low:find(Fgl[2074], 1, true) then return end
+  if low:find(Fgl[1877], 1, true) or low:find(Fgl[328], 1, true) or low:find(Fgl[347], 1, true) then tulipano = false
+  elseif low:find(Fgl[2104], 1, true) then M.Orchidea(Fgl[1709]) end
  end
 
 function M.OnZone()
   local s, c = Cur()
   if not s then return end
   local p = Prog(c)
-  if s.obj.kind == Fgl[1948] and Zone() == Fgl[1504] then p[Fgl[1582]] = nil end
-  if p.br and not InPlace() then M.Tulipano2(M.Say(Fgl[49])) end
+  if s.obj.kind == Fgl[1964] and Zone() == Fgl[2266] then p[Fgl[1628]] = nil end
+  if p.br and not InPlace() then M.Tulipano2(M.Say(Fgl[1629])) end
   if not InBG() then
-    if palma then M.Log(Fgl[1829], Fgl[595]) end
-    palma = false
-    p[Fgl[819]] = nil
+    if tulipano then M.Log(Fgl[1842], Fgl[1565]) end
+    tulipano = false
+    p[Fgl[224]] = nil
   end
-  if not M.InPlaceOf(M.Aloe) then p[Fgl[92]], p.grp = nil, nil
+  if not M.InPlaceOf(M.Aloe) then p[Fgl[1114]], p.grp = nil, nil
 
-  elseif type(p[Fgl[793]]) == "number" and U.Now() - p[Fgl[793]] > Fgl[863] then p[Fgl[793]] = nil end
+  elseif type(p[Fgl[295]]) == "number" and U.Now() - p[Fgl[295]] > Fgl[872] then p[Fgl[295]] = nil end
  end
 
 function M.OnEncounter(e, id, name, diff, size, won)
   local s, c = Cur()
   name = P(name, "string")
-  M[Fgl[1012]] = e == "ENCOUNTER_START" and Now() or nil
+  M[Fgl[739]] = e == "ENCOUNTER_START" and Now() or nil
 
   local t, tp = zenzero()
-  if t and t.kind == Fgl[1723] and e == "ENCOUNTER_END" and P(won, "number") == 1 then
-    M.Log(Fgl[2247], Fgl[617] .. tostring(name))
-    if name == Fgl[567] then tp.re = true end
-    if M.Platano[name or ""] then tp[Fgl[793]] = U.Now() Yellow(Fgl[1312]) end
+  if t and t.kind == Fgl[1736] and e == "ENCOUNTER_END" and P(won, "number") == 1 then
+    M.Log(Fgl[1075], Fgl[1013] .. tostring(name))
+    if name == Fgl[1985] then tp.re = true end
+    if M.Platano[name or ""] then tp[Fgl[295]] = U.Now() Yellow(Fgl[93]) end
     return
   end
-  if not (s and s.obj.kind == Fgl[1948]) then return end
-  if name ~= Fgl[817] then return end
+  if not (s and s.obj.kind == Fgl[1964]) then return end
+  if name ~= Fgl[2294] then return end
   local p = Prog(c)
-  if e == "ENCOUNTER_START" then p[Fgl[1948]], p[Fgl[1582]] = true, nil
+  if e == "ENCOUNTER_START" then p[Fgl[1964]], p[Fgl[1628]] = true, nil
   elseif e == "ENCOUNTER_END" then
-    if P(won, "number") == 1 and Solo() and not p[Fgl[1582]] then M.Ready() end
-    p[Fgl[1948]] = nil
+    if P(won, "number") == 1 and Solo() and not p[Fgl[1628]] then M.Ready() end
+    p[Fgl[1964]] = nil
   end
  end
 
@@ -3122,20 +3165,20 @@ function M.Fresia(name)
   if not carota[name] then return nil end
   local ok, v = pcall(GetStatistic, carota[name])
   v = ok and P(v, "string")
-  return v and (tonumber((v:gsub(Fgl[1900], ""))) or 0) or nil
+  return v and (tonumber((v:gsub(Fgl[1380], ""))) or 0) or nil
  end
- M.Carota = Fgl[2289]
+ M.Carota = Fgl[2174]
 
 function M.Ribes(p)
-  if M.InPlaceOf(M.Mora2) then p[Fgl[819]] = nil return end
+  if M.InPlaceOf(M.Mora2) then p[Fgl[224]] = nil return end
   local n = M.Fresia(M.Carota)
   if not n then return end
-  if not p[Fgl[819]] or n < p[Fgl[819]] then p[Fgl[819]] = n return end
-  M[Fgl[701]] = max(M[Fgl[701]] or 0, n - p[Fgl[819]])
-  if n - p[Fgl[819]] >= M.Crescione2() then
-    M.Log(Fgl[2247], Fgl[2169] .. (n - p[Fgl[819]]) .. Fgl[2199])
-    p[Fgl[819]] = nil
-    M.PartDone(Fgl[1260])
+  if not p[Fgl[224]] or n < p[Fgl[224]] then p[Fgl[224]] = n return end
+  M[Fgl[2204]] = max(M[Fgl[2204]] or 0, n - p[Fgl[224]])
+  if n - p[Fgl[224]] >= M.Crescione2() then
+    M.Log(Fgl[1075], Fgl[1104] .. (n - p[Fgl[224]]) .. Fgl[1239])
+    p[Fgl[224]] = nil
+    M.PartDone(Fgl[1363])
   end
  end
 
@@ -3145,58 +3188,58 @@ function M.Score()
   local me = MyName()
   local n = GetNumBattlefieldScores and P(GetNumBattlefieldScores(), "number") or 0
   for i = 1, n do
-    local name, canapa
+    local name, susino
     if C_PvP and C_PvP.GetScoreInfo then
       local ok, info = pcall(C_PvP.GetScoreInfo, i)
-      if ok and type(info) == "table" then name, canapa = P(info.name, "string"), P(info[Fgl[373]], "number") end
+      if ok and type(info) == "table" then name, susino = P(info.name, "string"), P(info[Fgl[1083]], "number") end
     end
     if not name and GetBattlefieldScore then
       local ok, nm, k = pcall(GetBattlefieldScore, i)
-      if ok then name, canapa = P(nm, "string"), P(k, "number") end
+      if ok then name, susino = P(nm, "string"), P(k, "number") end
     end
     if name and U.Short(name) == me then
-      if canapa and InBG() then M[Fgl[701]] = canapa end
-      if (canapa or 0) >= M.Crescione2() then M.PartDone(Fgl[1260]) end
-      if canapa and canapa ~= M[Fgl[310]] then M[Fgl[310]] = canapa M.Log(Fgl[2247], Fgl[2169] .. canapa .. Fgl[74]) end
-      return canapa
+      if susino and InBG() then M[Fgl[2204]] = susino end
+      if (susino or 0) >= M.Crescione2() then M.PartDone(Fgl[1363]) end
+      if susino and susino ~= M[Fgl[846]] then M[Fgl[846]] = susino M.Log(Fgl[1075], Fgl[1104] .. susino .. Fgl[1826]) end
+      return susino
     end
   end
  end
 
 M.Segale2 = {
-  WARRIOR = { { Fgl[1881], Fgl[542] }, { Fgl[30], Fgl[1736] } },
-  PALADIN = { { Fgl[1881], Fgl[2253] }, { Fgl[1483], Fgl[121] },
-    { Fgl[1206], Fgl[157], Fgl[2188] } },
-  PRIEST = { { Fgl[1206], Fgl[2294], Fgl[440] },
-    { Fgl[527], Fgl[827], Fgl[293] } },
-  MAGE = { { Fgl[1280], Fgl[651] }, { Fgl[928], Fgl[399], Fgl[1773] } },
-  WARLOCK = { { Fgl[1881], Fgl[542] }, { Fgl[1206], Fgl[2161], Fgl[1747] } },
-  ROGUE = { { Fgl[1881], Fgl[2260] },
-    { Fgl[1206], Fgl[646], Fgl[257] },
-    { Fgl[1909], Fgl[949], Fgl[1726] } },
-  HUNTER = { { Fgl[1881], Fgl[1336], Fgl[589] },
-    { "re", Fgl[2219] }, { Fgl[2262], Fgl[1024] }, { Fgl[2103], Fgl[931] } },
-  DRUID = { { Fgl[1881], Fgl[1086] }, { Fgl[688], Fgl[468] }, { Fgl[1103], Fgl[389] },
-    { Fgl[17], Fgl[1540], Fgl[2029] } },
-  SHAMAN = { { Fgl[527], Fgl[292], Fgl[1687] },
-    { Fgl[1206], Fgl[97], Fgl[1369] }, { Fgl[30], Fgl[1426] } },
+  WARRIOR = { { Fgl[501], Fgl[1811] }, { Fgl[2258], Fgl[887] } },
+  PALADIN = { { Fgl[501], Fgl[1020] }, { Fgl[824], Fgl[2193] },
+    { Fgl[899], Fgl[2299], Fgl[910] } },
+  PRIEST = { { Fgl[899], Fgl[728], Fgl[1389] },
+    { Fgl[458], Fgl[33], Fgl[1087] } },
+  MAGE = { { Fgl[1292], Fgl[1896] }, { Fgl[1223], Fgl[2166], Fgl[1749] } },
+  WARLOCK = { { Fgl[501], Fgl[1811] }, { Fgl[899], Fgl[2265], Fgl[1495] } },
+  ROGUE = { { Fgl[501], Fgl[87] },
+    { Fgl[899], Fgl[78], Fgl[411] },
+    { Fgl[1515], Fgl[402], Fgl[1165] } },
+  HUNTER = { { Fgl[501], Fgl[2224], Fgl[2267] },
+    { "re", Fgl[502] }, { Fgl[2107], Fgl[677] }, { Fgl[16], Fgl[768] } },
+  DRUID = { { Fgl[501], Fgl[1786] }, { Fgl[670], Fgl[341] }, { Fgl[599], Fgl[1760] },
+    { Fgl[784], Fgl[946], Fgl[91] } },
+  SHAMAN = { { Fgl[458], Fgl[1096], Fgl[787] },
+    { Fgl[899], Fgl[759], Fgl[1739] }, { Fgl[2258], Fgl[1480] } },
 }
 
 function M.Bosso(cl, new)
   local d = DB()
   if not d then return {} end
-  d[Fgl[1247]] = type(d[Fgl[1247]]) == "table" and d[Fgl[1247]] or {}
-  if new or type(d[Fgl[1247]][cl]) ~= "table" then d[Fgl[1247]][cl] = {} end
-  return d[Fgl[1247]][cl]
+  d[Fgl[2086]] = type(d[Fgl[2086]]) == "table" and d[Fgl[2086]] or {}
+  if new or type(d[Fgl[2086]][cl]) ~= "table" then d[Fgl[2086]][cl] = {} end
+  return d[Fgl[2086]][cl]
 end
 
 function M.Prugno(...)
-  if M[Fgl[1211]] or not robinia() then return end
+  if M[Fgl[158]] or not M.Testing() then return end
   local cl, new = assenzio(), false
   local t = M.Bosso(cl)
-  for _, k in ipairs({ ... }) do if not t[k] then t[k] = true new = true M.Log(Fgl[2247], cl .. Fgl[357] .. k) end end
+  for _, k in ipairs({ ... }) do if not t[k] then t[k] = true new = true M.Log(Fgl[1075], cl .. Fgl[920] .. k) end end
 
-  if t[Fgl[525]] then for _, x in ipairs(M.Segale2[cl]) do t[x[1]] = true end end
+  if t[Fgl[1643]] then for _, x in ipairs(M.Segale2[cl]) do t[x[1]] = true end end
   if new then
     if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) or 856) end
     if M.TestDraw then M.TestDraw() end
@@ -3206,30 +3249,30 @@ function M.Prugno(...)
   local t, p = zenzero()
   if not t then return end
   local k, z = t.kind, Zone() or ""
-  if (k == Fgl[1767] or k == Fgl[1469]) and M.Elleboro[z] then M.Prugno(Fgl[1881])
-  elseif k == Fgl[1741] then
+  if (k == Fgl[1780] or k == Fgl[619]) and M.Elleboro[z] then M.Prugno(Fgl[501])
+  elseif k == Fgl[1754] then
     local ok, _, kind = pcall(GetInstanceInfo or error)
     kind = ok and P(kind, "string")
     if (kind == "party" or kind == "raid") and not Solo() then
-      M.Prugno(Fgl[1881])
-      if M.Ruta2() then M.Prugno(Fgl[1483]) end
+      M.Prugno(Fgl[501])
+      if M.Ruta2() then M.Prugno(Fgl[824]) end
     end
-  elseif k == Fgl[1689] then
-    if InPlace() and Solo() then M.Prugno(Fgl[1881]) end
-    if p.br then M.Prugno(Fgl[1206]) end
-  elseif k == Fgl[1723] then
-    if M.InPlaceOf(M.Aloe) then M.Prugno(Fgl[1881]) end
+  elseif k == Fgl[1702] then
+    if InPlace() and Solo() then M.Prugno(Fgl[501]) end
+    if p.br then M.Prugno(Fgl[899]) end
+  elseif k == Fgl[1736] then
+    if M.InPlaceOf(M.Aloe) then M.Prugno(Fgl[501]) end
     if p.re then M.Prugno("re") end
-    if p[Fgl[92]] then M.Prugno("re", Fgl[2262]) end
-  elseif k == Fgl[2100] then
-    if M.InPlaceOf(Fgl[774]) then M.Prugno(Fgl[1881]) end
-    if palma then M.Prugno(Fgl[688]) end
-    if type(palma) == "table" and palma.at then M.Prugno(Fgl[1103]) end
-  elseif k == Fgl[41] then if #mill > 0 then M.Prugno(Fgl[1280]) end
-  elseif k == "mc" then if p[Fgl[2]] then M.Prugno(Fgl[1206]) end
-  elseif k == Fgl[746] then
-    if p[Fgl[268]] then M.Prugno(Fgl[527]) end
-    if p[Fgl[746]] then M.Prugno(Fgl[1206]) end
+    if p[Fgl[1114]] then M.Prugno("re", Fgl[2107]) end
+  elseif k == Fgl[2104] then
+    if M.InPlaceOf(Fgl[1500]) then M.Prugno(Fgl[501]) end
+    if tulipano then M.Prugno(Fgl[670]) end
+    if type(tulipano) == "table" and tulipano.at then M.Prugno(Fgl[599]) end
+  elseif k == Fgl[329] then if #mill > 0 then M.Prugno(Fgl[1292]) end
+  elseif k == "mc" then if p[Fgl[542]] then M.Prugno(Fgl[899]) end
+  elseif k == Fgl[450] then
+    if p[Fgl[591]] then M.Prugno(Fgl[458]) end
+    if p[Fgl[450]] then M.Prugno(Fgl[899]) end
   end
  end
 
@@ -3256,7 +3299,7 @@ function M.LookLog()
     pcall(m.SetUnit, m, "player")
     C_Timer.After(2, function()
       local function Get(f) local ok, x = pcall(function() return m[f](m) end) return ok and tostring(P(x, "number")) or "-" end
-      M.Log(Fgl[2247], Fgl[2082] .. Get(Fgl[826]) .. Fgl[298] .. Get(Fgl[2121]))
+      M.Log(Fgl[1075], Fgl[209] .. Get(Fgl[2125]) .. Fgl[1685] .. Get(Fgl[1095]))
       m:Hide()
     end)
   end)
@@ -3270,7 +3313,7 @@ end
       local ok, a = pcall(C_UnitAuras.GetPlayerAuraBySpellID, b.id)
       local pts = {}
       for _, x in ipairs(ok and type(a) == "table" and type(a.points) == "table" and a.points or {}) do pts[#pts + 1] = tostring(P(x, "number")) end
-      M.Log(Fgl[2247], Fgl[472] .. b.name .. " (" .. tostring(b.id or "?") .. ") " .. table.concat(pts, ","))
+      M.Log(Fgl[1075], Fgl[808] .. b.name .. " (" .. tostring(b.id or "?") .. ") " .. table.concat(pts, ","))
       if b.id == M.Dalia.ids[1] then M.LookLog() end
     end
   end
@@ -3278,95 +3321,100 @@ end
   if M.TestDraw then M.TestDraw() end
  end
 
-local tick, segale, lastScore = nil, nil, 0
+local tick, lastScore = nil, 0
+
+function M.Air()
+  local a = M.air
+  if B(IsFalling()) and not (IsMounted and B(IsMounted())) then
+    if not a[Fgl[681]] then for _, b in pairs(M.Zucca()) do a[Fgl[681]] = a[Fgl[681]] or IsSlow(b.name, b.id) end end
+    return
+  end
+  a.tk:Cancel()
+  M.air = nil
+  local secs = Now() - a.at
+  if secs < M.Genziana then return end
+  M.Log(Fgl[1075], Fgl[2123] .. R1(secs) .. Fgl[1092] .. (a[Fgl[681]] and "" or Fgl[2237]))
+  if a[Fgl[681]] then C_Timer.After(1.5, function() if not limone() then M.PartDone(Fgl[1125]) end end) end
+ end
  function M.Tick()
   local s, c = Cur()
   if not s then return end
   local p = Prog(c)
   local o = s.obj
-  if robinia() and (o.kind == Fgl[815] or o.kind == Fgl[355]) then M.Trifoglio2() end
-  if o.kind == Fgl[815] then
+  if M.Testing() and (o.kind == Fgl[26] or o.kind == Fgl[361]) then M.Trifoglio2() end
+  if o.kind == Fgl[26] then
 
-    if M.Aura(M.Camelia) and ((M[Fgl[955]] and Now() - M[Fgl[955]] < 120) or M.Around(M.WHO[Fgl[693]])) then
+    if M.Aura(M.Camelia) and ((M[Fgl[733]] and Now() - M[Fgl[733]] < 120) or M.Around(M.WHO[Fgl[1324]])) then
       if not M.Agave2() then M.Ready()
-      elseif Now() - (M.shiftSaid or -999) > 15 then M.shiftSaid = Now() Yellow(Fgl[1524]) end
+      elseif Now() - (M.shiftSaid or -999) > 15 then M.shiftSaid = Now() Yellow(Fgl[1575]) end
     end
-  elseif o.kind == Fgl[355] and p[Fgl[355]] then
+  elseif o.kind == Fgl[361] and p[Fgl[361]] then
     local x, y = M.Pos()
-    local d = p[Fgl[355]]
+    local d = p[Fgl[361]]
     local moved = x and d.pos[1] and ((x - d.pos[1]) ^ 2 + (y - d.pos[2]) ^ 2) > 1
     if moved then
-      p[Fgl[355]] = nil
-      Yellow(Fgl[587])
-    elseif o[Fgl[62]] and not M.Anice(M.Dalia) then
-      p[Fgl[355]] = nil
-      Yellow(Fgl[2119])
+      p[Fgl[361]] = nil
+      Yellow(Fgl[1282])
+    elseif o[Fgl[1231]] and not M.Anice(M.Dalia) then
+      p[Fgl[361]] = nil
+      Yellow(Fgl[706])
     elseif Now() - d.at >= M.Rovere then
-      p[Fgl[355]] = nil
+      p[Fgl[361]] = nil
       M.Ready()
     end
   elseif o.kind == "parts" then
 
     local parts = {}
     for _, k in ipairs(M.PARTS) do parts[k] = M.PartState(p, k) ~= "on" end
-    if parts[Fgl[1116]] then segale = nil end
-
-    if not parts[Fgl[1116]] and IsFalling then
-      local f = B(IsFalling())
-      if f and not segale then segale = Now() end
-      if not f and segale then
-        local secs = Now() - segale
-        segale = nil
-        if secs >= M.Genziana then
-          C_Timer.After(1.5, function() if not quercia() then M.PartDone(Fgl[1116]) end end)
-        end
-      end
+    if not parts[Fgl[1125]] and not M.air and IsFalling and B(IsFalling()) then
+      M.air = { at = Now() }
+      M.air.tk = C_Timer.NewTicker(0.1, function() pcall(M.Air) end)
     end
-    if not parts[Fgl[1801]] then M.Quercia2(p) end
+    if not parts[Fgl[1814]] then M.Quercia2(p) end
     local t = M.UnitInfo("target")
-    local tr = not parts[Fgl[1614]] and zinnia() or nil
-    if tr and robinia() then M.Basilico() end
+    local tr = not parts[Fgl[1627]] and zinnia() or nil
+    if tr and M.Testing() then M.Basilico() end
     if not hkWas then hkWas = girasole() end
 
-    if tr and tr.kind == "mc" and p[Fgl[2]] then
-      if not p[Fgl[2]][Fgl[1083]] and UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("pet")) then M.PartDone(Fgl[1614])
-      elseif p[Fgl[2]][Fgl[1083]] then
+    if tr and tr.kind == "mc" and p[Fgl[542]] then
+      if not p[Fgl[542]][Fgl[2277]] and UnitIsDeadOrGhost and B(UnitIsDeadOrGhost("pet")) then M.PartDone(Fgl[1627])
+      elseif p[Fgl[542]][Fgl[2277]] then
         M.Zafferano(p)
-        if Now() - p[Fgl[2]][Fgl[1083]] > 6 then p[Fgl[2]] = nil end
+        if Now() - p[Fgl[542]][Fgl[2277]] > 6 then p[Fgl[542]] = nil end
       end
     end
-    if tr and tr.kind == Fgl[2100] then
+    if tr and tr.kind == Fgl[2104] then
 
-      if not M[Fgl[2232]] then
-        M[Fgl[2232]] = true
-        if not palma and InBG() and type(p[Fgl[2100]]) == "number" and U.Now() - p[Fgl[2100]] < 90 then M.Orchidea(Fgl[249]) end
+      if not M[Fgl[2308]] then
+        M[Fgl[2308]] = true
+        if not tulipano and InBG() and type(p[Fgl[2104]]) == "number" and U.Now() - p[Fgl[2104]] < 90 then M.Orchidea(Fgl[45]) end
       end
 
-      if not palma and InBG() and M.AuraNow(M.Mimosa) then M.Orchidea(Fgl[93]) end
+      if not tulipano and InBG() and M.AuraNow(M.Mimosa) then M.Orchidea(Fgl[147]) end
       M.Malva()
-      p[Fgl[2100]] = palma and U.Now() or nil
+      p[Fgl[2104]] = tulipano and U.Now() or nil
     end
-    if tr and tr.kind == Fgl[1689] and p.br then M.OnMoney() end
-    if tr and tr.kind == Fgl[1741] and M.Ruta2() then papavero = Now() end
+    if tr and tr.kind == Fgl[1702] and p.br then M.OnMoney() end
+    if tr and tr.kind == Fgl[1754] and M.Ruta2() then papavero = Now() end
 
-    if tr and tr.kind == Fgl[1689] and p.br and t then
-      if t[Fgl[268]] then if p.br.foe and p.br.foe == t.guid then M.Tulipano2(Fgl[1015]) end
-      elseif t.kind ~= Fgl[1079] and t.aggro then p.br.foe = t.guid end
+    if tr and tr.kind == Fgl[1702] and p.br and t then
+      if t[Fgl[591]] then if p.br.foe and p.br.foe == t.guid then M.Tulipano2(Fgl[1200]) end
+      elseif t.kind ~= Fgl[1088] and t.aggro then p.br.foe = t.guid end
     end
 
-    if tr and tr.kind == Fgl[1723] and not p[Fgl[92]] and M.InPlaceOf(M.Aloe) then
+    if tr and tr.kind == Fgl[1736] and not p[Fgl[1114]] and M.InPlaceOf(M.Aloe) then
 
       if not Solo() and not M.Orzo() then p.grp = true end
       if not p.grp and M.Aura(M.Quercia) then
-        p[Fgl[92]] = true
-        M.Log(Fgl[2247], Fgl[2303])
-        Yellow(Fgl[1493])
+        p[Fgl[1114]] = true
+        M.Log(Fgl[1075], Fgl[1120])
+        Yellow(Fgl[2067])
       end
     end
 
     local inBG = InBG()
-    if not inBG then p[Fgl[819]], M[Fgl[701]] = nil, nil end
-    if not parts[Fgl[1260]] and inBG and Now() - lastScore > 10 then
+    if not inBG then p[Fgl[224]], M[Fgl[2204]] = nil, nil end
+    if not parts[Fgl[1363]] and inBG and Now() - lastScore > 10 then
       lastScore = Now()
       M.Ribes(p)
       if RequestBattlefieldScoreData then pcall(RequestBattlefieldScoreData) end
@@ -3388,12 +3436,12 @@ M.CEV = CEV
  local armed = false
  function M.Arm()
   local c = rosmarino()
-  local want = c ~= nil and not c[Fgl[1384]]
+  local want = c ~= nil and not c[Fgl[1396]]
   if want ~= armed then
     armed = want
     for _, e in ipairs(CEV) do
       if want then
-        if (e:find(Fgl[1918]) or e == "UNIT_PET") and cev.RegisterUnitEvent then pcall(cev.RegisterUnitEvent, cev, e, "player")
+        if (e:find(Fgl[1934]) or e == "UNIT_PET") and cev.RegisterUnitEvent then pcall(cev.RegisterUnitEvent, cev, e, "player")
         else pcall(cev.RegisterEvent, cev, e) end
       else
         pcall(cev.UnregisterEvent, cev, e)
@@ -3402,7 +3450,7 @@ M.CEV = CEV
   end
   local s = Cur()
   local kind = s and s.obj.kind
-  local need = kind == Fgl[355] or kind == "parts" or kind == Fgl[815]
+  local need = kind == Fgl[361] or kind == "parts" or kind == Fgl[26]
   if need and not tick and C_Timer and C_Timer.NewTicker then tick = C_Timer.NewTicker(0.5, function() pcall(M.Tick) end)
   elseif not need and tick then tick:Cancel() tick = nil end
  end
@@ -3411,7 +3459,7 @@ M.CEV = CEV
     if e == "CHAT_MSG_TEXT_EMOTE" then
 
       local g = P((select(7, ...)), "string")
-      if g and g:find(Fgl[1158]) then
+      if g and g:find(Fgl[325]) then
         if g == P(UnitGUID and UnitGUID("player"), "string") then M.Finocchio(a) end
       elseif UnitIs("player", P(b, "string")) then M.Finocchio(a) end
     elseif e == "CHAT_MSG_SYSTEM" then M.OnSystem(a)
@@ -3439,7 +3487,7 @@ M.CEV = CEV
     elseif e == "PLAYER_DEAD" then M.Basilico2()
     elseif e == "ZONE_CHANGED_NEW_AREA" then
 
-      M[Fgl[1012]] = nil
+      M[Fgl[739]] = nil
       M.OnZone()
     elseif e == "LOOT_OPENED" then M.Frassino2()
     elseif e == "UNIT_SPELLCAST_SUCCEEDED" then if a == "player" then M.OnMySpell(c) end
@@ -3450,7 +3498,7 @@ M.CEV = CEV
     elseif e == "CHAT_MSG_BG_SYSTEM_HORDE" or e == "CHAT_MSG_BG_SYSTEM_ALLIANCE" or e == "CHAT_MSG_BG_SYSTEM_NEUTRAL" then M.OnBattleLine(a)
     end
   end, ...)
-  if not ok and U.Log then U.Log(Fgl[1539], Fgl[1763], e, err) end
+  if not ok and U.Log then U.Log(Fgl[1552], Fgl[1776], e, err) end
  end)
 
 M.WATCH = { "PARTY_KILL", "UNIT_DIED", "CHAT_MSG_COMBAT_HONOR_GAIN", "PLAYER_PVP_KILLS_CHANGED", "CHAT_MSG_BG_SYSTEM_HORDE",
@@ -3461,11 +3509,11 @@ M.wit = wit
  local function Where3()
   local ok, _, kind = pcall(GetInstanceInfo or error)
   kind = ok and P(kind, "string")
-  return kind == "pvp" and "bg" or (kind == "party" or kind == "raid") and Fgl[352] or Fgl[1535]
+  return kind == "pvp" and "bg" or (kind == "party" or kind == "raid") and Fgl[358] or Fgl[1548]
 end
  local function Shown(v)
   if v == nil then return "-" end
-  if U.IsSecret and U.IsSecret(v) then return Fgl[2063] end
+  if U.IsSecret and U.IsSecret(v) then return Fgl[2180] end
   return (tostring(v):gsub("|", "!"):sub(1, 90))
 end
  function M.Witness(e, ...)
@@ -3475,48 +3523,48 @@ end
   local a, b, c, x = ...
   local key = e .. "/" .. Where3()
 
-  if e:find(Fgl[1957]) then
+  if e:find(Fgl[2168]) then
     local m = P(a, "string")
-    if m and m:lower():find(Fgl[2100], 1, true) then key = Fgl[2007] end
+    if m and m:lower():find(Fgl[2104], 1, true) then key = Fgl[2023] end
   end
 
-  if e == "PLAYER_DEAD" and type(d[Fgl[1017]]) ~= "string" and C_Timer then
+  if e == "PLAYER_DEAD" and type(d[Fgl[867]]) ~= "string" and C_Timer then
     C_Timer.After(1, function()
       local name, _, _, x1 = M.Primula()
       if type(x1) ~= "table" then return end
       local w = {}
       for kk, vv in pairs(x1) do w[#w + 1] = tostring(kk) .. "=" .. Shown(vv):sub(1, 40) end
       table.sort(w)
-      d[Fgl[1017]] = table.concat(w, " "):sub(1, 700)
-      M.Log(Fgl[2175], Fgl[1148] .. tostring(name))
+      d[Fgl[867]] = table.concat(w, " "):sub(1, 700)
+      M.Log(Fgl[17], Fgl[576] .. tostring(name))
     end)
   end
   if d.visti[key] then return end
   local t = { Shown(a), Shown(b), Shown(c), Shown(x) }
-  if e == "LOOT_OPENED" then t = { Fgl[2163] .. Shown(GetLootSourceInfo and (GetLootSourceInfo(1))) } end
-  if key == Fgl[2007] then
+  if e == "LOOT_OPENED" then t = { Fgl[952] .. Shown(GetLootSourceInfo and (GetLootSourceInfo(1))) } end
+  if key == Fgl[2023] then
     local w = {}
     local px, py = M.MapPos(w)
-    t = { Shown(a), px and (Fgl[1284] .. floor(px) .. "," .. floor(py)) or Fgl[1023], table.concat(w, "; ") }
+    t = { Shown(a), px and (Fgl[1296] .. floor(px) .. "," .. floor(py)) or Fgl[534], table.concat(w, "; ") }
     d.posBG = px ~= nil or nil
   end
-  if e == "CHAT_MSG_COMBAT_HONOR_GAIN" then t = { Shown(a), Fgl[1846] .. tostring(M.Verbena2(a)) } end
-  if e == "PLAYER_PVP_KILLS_CHANGED" then t = { Fgl[882] .. tostring(girasole()) } end
+  if e == "CHAT_MSG_COMBAT_HONOR_GAIN" then t = { Shown(a), Fgl[1860] .. tostring(M.Verbena2(a)) } end
+  if e == "PLAYER_PVP_KILLS_CHANGED" then t = { Fgl[2135] .. tostring(girasole()) } end
   d.visti[key] = table.concat(t, " / ")
-  M.Log(Fgl[2175], key .. ": " .. d.visti[key])
+  M.Log(Fgl[17], key .. ": " .. d.visti[key])
 end
  wit:SetScript("OnEvent", function(_, e, ...) pcall(M.Witness, e, ...) end)
 
 M.NEEDS = {
-  WARRIOR = { ev = { "CHAT_MSG_COMBAT_HONOR_GAIN" }, seen = { { Fgl[1085], Fgl[537] } } },
-  PALADIN = { sp = { Fgl[1741] }, ev = { "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_SENT", "ENCOUNTER_START", "ENCOUNTER_END" }, seen = { { Fgl[1004] }, { Fgl[2130] }, { Fgl[838] } } },
-  PRIEST = { sp = { "mc" }, ev = { "UNIT_PET", "UNIT_DIED", "UNIT_SPELLCAST_CHANNEL_START" }, seen = { { Fgl[1894], Fgl[177], Fgl[1085] } } },
-  MAGE = { ev = { "PARTY_KILL" }, seen = { { Fgl[1660] } } },
-  WARLOCK = { sp = { Fgl[289] }, ev = { "UNIT_SPELLCAST_SUCCEEDED" }, seen = { { Fgl[825] } } },
-  ROGUE = { sp = { "pick" }, ev = { "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_MONEY", "PARTY_KILL" }, seen = { { Fgl[1004] }, { Fgl[1162] }, { Fgl[88] } } },
-  HUNTER = { au = M.Quercia, ev = { "LOOT_OPENED", "ENCOUNTER_END" }, seen = { { Fgl[1818] }, { Fgl[838] } } },
-  DRUID = { map = true, ev = { "CHAT_MSG_BG_SYSTEM_HORDE" }, seen = { { Fgl[2007] } } },
-  SHAMAN = { sp = { Fgl[746] }, ev = { "PLAYER_ALIVE", "CHAT_MSG_COMBAT_HONOR_GAIN" }, seen = { { Fgl[416], Fgl[1950] }, { Fgl[1085], Fgl[413] } } },
+  WARRIOR = { ev = { "CHAT_MSG_COMBAT_HONOR_GAIN" }, seen = { { Fgl[264], Fgl[1077] } } },
+  PALADIN = { sp = { Fgl[1754] }, ev = { "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_SENT", "ENCOUNTER_START", "ENCOUNTER_END" }, seen = { { Fgl[1016] }, { Fgl[2008] }, { Fgl[1541] } } },
+  PRIEST = { sp = { "mc" }, ev = { "UNIT_PET", "UNIT_DIED", "UNIT_SPELLCAST_CHANNEL_START" }, seen = { { Fgl[1909], Fgl[657], Fgl[264] } } },
+  MAGE = { ev = { "PARTY_KILL" }, seen = { { Fgl[1673] } } },
+  WARLOCK = { sp = { Fgl[75] }, ev = { "UNIT_SPELLCAST_SUCCEEDED" }, seen = { { Fgl[832] } } },
+  ROGUE = { sp = { "pick" }, ev = { "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_MONEY", "PARTY_KILL" }, seen = { { Fgl[1016] }, { Fgl[433] }, { Fgl[117] } } },
+  HUNTER = { au = M.Quercia, ev = { "LOOT_OPENED", "ENCOUNTER_END" }, seen = { { Fgl[1831] }, { Fgl[1541] } } },
+  DRUID = { map = true, ev = { "CHAT_MSG_BG_SYSTEM_HORDE" }, seen = { { Fgl[2023] } } },
+  SHAMAN = { sp = { Fgl[450] }, ev = { "PLAYER_ALIVE", "CHAT_MSG_COMBAT_HONOR_GAIN" }, seen = { { Fgl[423], Fgl[1966] }, { Fgl[264], Fgl[718] } } },
 }
 M.CLASSES = { "WARRIOR", "PALADIN", "PRIEST", "MAGE", "WARLOCK", "ROGUE", "HUNTER", "DRUID", "SHAMAN" }
 local function SpellName(id)
@@ -3534,7 +3582,7 @@ local function SpellName(id)
 function M.Genziana2()
   if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return false end
   local function at(a, b)
-    local ok, _, w = pcall(C_Map.GetWorldPosFromMapPos, Fgl[1292], CreateVector2D(a, b))
+    local ok, _, w = pcall(C_Map.GetWorldPosFromMapPos, Fgl[1576], CreateVector2D(a, b))
     if ok and w then return P(w.x, "number"), P(w.y, "number") end
   end
   local x1, y1 = at(0, 0)
@@ -3556,7 +3604,7 @@ function M.Controllo()
     end
     if n.au and SpellName(n.au.ids[1]) ~= next(n.au.names) then miss[#miss + 1] = next(n.au.names) end
     for _, e in ipairs(n.ev or {}) do if not EventThere(e) then miss[#miss + 1] = e end end
-    if n.map and not M.Genziana2() then miss[#miss + 1] = Fgl[1600] end
+    if n.map and not M.Genziana2() then miss[#miss + 1] = Fgl[2315] end
     local live = true
     for _, group in ipairs(n.seen) do
       local one = false
@@ -3564,45 +3612,50 @@ function M.Controllo()
       if not one then live = false end
     end
     if n.map and not d.posBG then live = false end
-    out[#out + 1] = { cl = cl, miss = #miss > 0 and table.concat(miss, ", ") or nil, live = live, tried = M.Bosso(cl)[Fgl[525]] }
+    out[#out + 1] = { cl = cl, miss = #miss > 0 and table.concat(miss, ", ") or nil, live = live, tried = M.Bosso(cl)[Fgl[1643]] }
   end
   return out
  end
  function M.ControlloLog()
   for _, r in ipairs(M.Controllo()) do
-    M.Log(Fgl[964], r.cl .. ": " .. (r.miss and (Fgl[894] .. r.miss) or Fgl[1826]) .. (r.live and Fgl[2310] or Fgl[613]) .. (r.tried and Fgl[1754] or ""))
+    M.Log(Fgl[593], r.cl .. ": " .. (r.miss and (Fgl[903] .. r.miss) or Fgl[1839]) .. (r.live and Fgl[2322] or Fgl[1109]) .. (r.tried and Fgl[1767] or ""))
   end
  end
 
 function M.WatchOn()
-  if not robinia() or M.watching then return end
-  M.watching = true
+  local want = M.Testing()
+  if want == (M.watching or false) then return end
+  M.watching = want
+  if not want then
+    for _, e in ipairs(M.WATCH) do pcall(wit.UnregisterEvent, wit, e) end
+    return
+  end
   for _, e in ipairs(M.WATCH) do
-    if (e:find(Fgl[1918]) or e == "UNIT_PET") and wit.RegisterUnitEvent then pcall(wit.RegisterUnitEvent, wit, e, "player")
+    if (e:find(Fgl[1934]) or e == "UNIT_PET") and wit.RegisterUnitEvent then pcall(wit.RegisterUnitEvent, wit, e, "player")
     else pcall(wit.RegisterEvent, wit, e) end
   end
   local d = DB()
   local build = "2 " .. (GetBuildInfo and tostring(select(2, GetBuildInfo())) or "?")
-  if d and d[Fgl[964]] ~= build then d[Fgl[964]] = build M.ControlloLog() end
+  if d and d[Fgl[593]] ~= build then d[Fgl[593]] = build M.ControlloLog() end
  end
 
 function M.MarkOf(name, id)
   local c = rosmarino()
-  if not c or c[Fgl[1384]] or not name then return nil end
+  if not c or c[Fgl[1396]] or not name then return nil end
   local function Is(k) local w = M.WHO[k] return w and ((w.names and w.names[name]) or (w.ids and id and w.ids[id])) end
-  if c[Fgl[574]] and not M.Waiting(c) then
-    local s = M.BY[c[Fgl[574]]]
+  if c[Fgl[364]] and not M.Waiting(c) then
+    local s = M.BY[c[Fgl[364]]]
     if s and Is(s.who) then return "!" end
   end
   local s = M.BY[c.step]
-  if s and not c[Fgl[574]] and c.state ~= "done" and s.turnin ~= Fgl[401] and Is(s.turnin) then
+  if s and not c[Fgl[364]] and c.state ~= "done" and s.turnin ~= Fgl[939] and Is(s.turnin) then
 
     if c.state == "active" and s.obj and s.obj.kind == "parts" then
       local has = {}
       for _, k in ipairs(M.PARTS) do has[M.PartState(c.prog, k)] = true end
-      return has[Fgl[1384]] and "?" or has.new and "!" or Fgl[433]
+      return has[Fgl[1396]] and "?" or has.new and "!" or Fgl[370]
     end
-    return c.state == "ready" and "?" or Fgl[433]
+    return c.state == "ready" and "?" or Fgl[370]
   end
   return nil
  end
@@ -3616,7 +3669,7 @@ function M.MarkOf(name, id)
  end
  local function Paint(f, kind)
   f.tex:SetTexture(kind == "!" and M.Cappero or M.ASK)
-  if kind == Fgl[433] then f.tex:SetVertexColor(0.55, 0.55, 0.55) else f.tex:SetVertexColor(1, 0.18, 0.12) end
+  if kind == Fgl[370] then f.tex:SetVertexColor(0.55, 0.55, 0.55) else f.tex:SetVertexColor(1, 0.18, 0.12) end
  end
  local cplates = {}
 function M.Plate(unit, added)
@@ -3626,8 +3679,8 @@ function M.Plate(unit, added)
   end
   local name = P(UnitName and UnitName(unit), "string")
   local id = M.NpcId(P(UnitGUID and UnitGUID(unit), "string"))
-  if name and M.WHO[Fgl[1293]].names[name] or (id and M.WHO[Fgl[1293]].ids[id]) then M[Fgl[11]] = Now() end
-  if name == M.Corniolo then M[Fgl[955]] = Now() end
+  if name and M.WHO[Fgl[196]].names[name] or (id and M.WHO[Fgl[196]].ids[id]) then M[Fgl[2273]] = Now() end
+  if name == M.Corniolo then M[Fgl[733]] = Now() end
   local kind = M.MarkOf(name, id)
   if not (kind and C_NamePlate) then return end
   local plate = C_NamePlate.GetNamePlateForUnit(unit)
@@ -3645,11 +3698,11 @@ function M.Plate(unit, added)
 
   local name = P(UnitName and UnitName("target"), "string")
   local id = M.NpcId(P(UnitGUID and UnitGUID("target"), "string"))
-  if name and (M.WHO[Fgl[1293]].names[name] or (id and M.WHO[Fgl[1293]].ids[id])) then M[Fgl[11]] = Now() end
-  if name == M.Corniolo then M[Fgl[955]] = Now() end
+  if name and (M.WHO[Fgl[196]].names[name] or (id and M.WHO[Fgl[196]].ids[id])) then M[Fgl[2273]] = Now() end
+  if name == M.Corniolo then M[Fgl[733]] = Now() end
   local kind = M.MarkOf(name, id)
   if kind and not onT and TargetFrame then
-    onT = Mark(TargetFrame, Fgl[100])
+    onT = Mark(TargetFrame, Fgl[62])
     onT:SetFrameLevel((TargetFrame:GetFrameLevel() or 1) + 11)
     local box = TargetFrame.TargetFrameContainer
     local face = _G.TargetFramePortrait or (type(box) == "table" and box.Portrait) or nil
@@ -3673,10 +3726,10 @@ function M.Plate(unit, added)
   local _, unit = tip:GetUnit()
   if not unit then return end
   local guid = P(UnitGUID and UnitGUID(unit), "string")
-  if M.Leccio(guid) then tip:AddLine(Fgl[2317], 1, 0.82, 0) tip:Show() return end
+  if M.Leccio(guid) then tip:AddLine(Fgl[620], 1, 0.82, 0) tip:Show() return end
   local kind = M.MarkOf(P(UnitName and UnitName(unit), "string"), M.NpcId(guid))
-  if kind == "!" then tip:AddLine(Fgl[1778], 1, 0.18, 0.12) tip:Show()
-  elseif kind == "?" then tip:AddLine(Fgl[1117], 1, 0.18, 0.12) tip:Show() end
+  if kind == "!" then tip:AddLine(Fgl[1791], 1, 0.18, 0.12) tip:Show()
+  elseif kind == "?" then tip:AddLine(Fgl[2155], 1, 0.18, 0.12) tip:Show() end
  end
  do
   if GameTooltip then
@@ -3693,7 +3746,7 @@ local lastTalk = {}
 function M.Giglio(s, c, unit)
   M.Check()
   if c.state == "ready" then M.OpenComplete(unit) return true end
-  if M.Robinia() then M.NotYet(s, s.obj[Fgl[560]], s.obj[Fgl[671]]) return true end
+  if M.Robinia() then M.NotYet(s, s.obj[Fgl[277]], s.obj[Fgl[452]]) return true end
   if M.Acero() then M.NotYet(s, s.obj.empty, s.obj.emptyVoice) return true end
   return false
  end
@@ -3729,12 +3782,12 @@ end
  function M.Talk(unit, ev, click)
   local name = P(UnitName and UnitName(unit), "string")
   local id = M.NpcId(P(UnitGUID and UnitGUID(unit), "string"))
-  if name == M.Corniolo then M[Fgl[955]] = Now() end
+  if name == M.Corniolo then M[Fgl[733]] = Now() end
   local kind = M.MarkOf(name, id)
   local c = rosmarino()
 
-  if c and c[Fgl[2247]] and unit == "target" and name and (kind or M.IsWho(name)) then
-    M.Log(Fgl[832], UnitText(M.UnitInfo("target")) .. Fgl[2011] .. tostring(kind) .. Fgl[357] .. tostring(c.step) .. " " .. tostring(c.state) .. (click and Fgl[1615] or ""))
+  if c and c[Fgl[1075]] and unit == "target" and name and (kind or M.IsWho(name)) then
+    M.Log(Fgl[279], UnitText(M.UnitInfo("target")) .. Fgl[2027] .. tostring(kind) .. Fgl[920] .. tostring(c.step) .. " " .. tostring(c.state) .. (click and Fgl[880] or ""))
   end
   if not kind then return end
   if unit == "target" then
@@ -3743,7 +3796,7 @@ end
     if close == nil and click then close = true end
     if not close then
       WaitNear(name, id)
-      if click then Yellow(Fgl[2150]) end
+      if click then Yellow(Fgl[71]) end
       return
     end
     if not click and lastTalk[name] and Now() - lastTalk[name] < 20 then return end
@@ -3751,23 +3804,23 @@ end
 
   local again = lastTalk[name] and Now() - lastTalk[name] < 1.5 and qw and qw:IsShown()
   lastTalk[name] = Now()
-  local listed = (function() local s, c = Cur() return s and s.obj.kind == "parts" and M.WHO[Fgl[707]].names[name] end)()
-  if again and (unit == "target" or kind == Fgl[433]) then return end
-  if kind == Fgl[433] and listed then
+  local listed = (function() local s, c = Cur() return s and s.obj.kind == "parts" and M.WHO[Fgl[1278]].names[name] end)()
+  if again and (unit == "target" or kind == Fgl[370]) then return end
+  if kind == Fgl[370] and listed then
     if unit == "target" then M.OpenMenu(unit) end
     return
   end
-  if kind == Fgl[433] then
+  if kind == Fgl[370] then
     if unit == "target" then
       local c = rosmarino()
       local s = M.BY[c.step]
 
-      if s.obj and s.obj.kind == Fgl[1408] then
+      if s.obj and s.obj.kind == Fgl[989] then
         if M.Giglio(s, c, unit) then return end
       end
       local q = M.Rosa(s, "progress")
       q.unit = unit
-      q.body = M.Say(s[Fgl[1387]], s[Fgl[1286]])
+      q.body = M.Say(s[Fgl[1399]], s[Fgl[975]])
       M.Show(q)
     end
     return
@@ -3785,7 +3838,7 @@ end
 
 function M.Gave(name, id)
   local c = rosmarino()
-  local s = c and not c[Fgl[1384]] and not c[Fgl[574]] and c.state ~= "done" and M.BY[c.step]
+  local s = c and not c[Fgl[1396]] and not c[Fgl[364]] and c.state ~= "done" and M.BY[c.step]
   local w = s and M.WHO[s.who]
   if w and name and ((w.names and w.names[name]) or (w.ids and id and w.ids[id])) then return s end
  end
@@ -3813,9 +3866,9 @@ local down
 
     if button ~= "RightButton" then return end
     local s = M.Gave(name, id)
-    if not (s and s[Fgl[1387]]) or CloseTo(M.UnitInfo("target")) == false or (qw and qw:IsShown()) then return end
+    if not (s and s[Fgl[1399]]) or CloseTo(M.UnitInfo("target")) == false or (qw and qw:IsShown()) then return end
     local q = M.Rosa(s, "progress")
-    q.unit, q.body = "target", M.Say(s[Fgl[1387]], s[Fgl[1286]])
+    q.unit, q.body = "target", M.Say(s[Fgl[1399]], s[Fgl[975]])
     M.Show(q)
   end)
 end
@@ -3824,164 +3877,164 @@ end
   pcall(WorldFrame.HookScript, WorldFrame, "OnMouseUp", function(_, b) M.Click(b, true) end)
 end
 
-M.Eucalipto2 = Fgl[1195]
+M.Eucalipto2 = Fgl[1204]
 M.Pesco, M.Senape = 20, 10
 
 M.Issopo2 = 60
  local deb
- local erica, lino, glicine = nil, nil, 0
+ local lino, betulla, mimosa = nil, nil, 0
 
 local notes = 0
  local function Note(t)
   local c = rosmarino()
-  if c and c[Fgl[2247]] and notes < 8 then notes = notes + 1 M.Log(Fgl[2247], Fgl[1390] .. t) end
+  if c and c[Fgl[1075]] and notes < 8 then notes = notes + 1 M.Log(Fgl[1075], Fgl[1402] .. t) end
  end
  local function mandorlo()
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
   local perform = (C_ChatInfo and C_ChatInfo.PerformEmote) or DoEmote
-  local no = ns.Sfide and ns.Sfide.Refused and ns.Sfide.Refused(Fgl[166])
+  local no = ns.Sfide and ns.Sfide.Refused and ns.Sfide.Refused(Fgl[197])
 
-  if perform and not no and pcall(perform, Fgl[1095], "none") then Note(Fgl[1490]) return end
-  if send then Note(Fgl[1890] .. tostring((pcall(send, Fgl[455], "EMOTE")))) end
+  if perform and not no and pcall(perform, Fgl[1558], "none") then Note(Fgl[1503]) return end
+  if send then Note(Fgl[1905] .. tostring((pcall(send, Fgl[39], "EMOTE")))) end
  end
 
 function M.Farro()
-  local text = erica
+  local text = lino
   if not text then return end
-  erica = nil
-  if lino then pcall(lino.EnableKeyboard, lino, false) end
+  lino = nil
+  if betulla then pcall(betulla.EnableKeyboard, betulla, false) end
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  if send then Note(Fgl[1919] .. tostring((pcall(send, text, "SAY")))) end
+  if send then Note(Fgl[1935] .. tostring((pcall(send, text, "SAY")))) end
  end
 
-local orzo, verbena = -999, nil
+local tamerice, bosso = -999, nil
  function M.Pioppo()
   local c = rosmarino()
-  local s = c and c[Fgl[574]] and M.BY[c[Fgl[574]]]
-  if not (s and s[Fgl[2143]]) then return end
+  local s = c and c[Fgl[364]] and M.BY[c[Fgl[364]]]
+  if not (s and s[Fgl[2148]]) then return end
   local first = M.Biancospino(c)
-  if first then c[Fgl[2132]] = U.Now() Refresh() end
-  local function Open() local w = _G[Fgl[317]] return w and w:IsShown() end
-  if verbena then return end
+  if first then c[Fgl[2252]] = U.Now() Refresh() end
+  local function Open() local w = _G[Fgl[380]] return w and w:IsShown() end
+  if bosso then return end
   if not first then
-    if Open() then orzo = Now() end
-    if Now() - orzo < M.Issopo2 - 1 then return end
+    if Open() then tamerice = Now() end
+    if Now() - tamerice < M.Issopo2 - 1 then return end
   end
   local function Try()
-    verbena = nil
+    bosso = nil
     local k = rosmarino()
-    if not (k and k[Fgl[574]] == s.key) then return end
+    if not (k and k[Fgl[364]] == s.key) then return end
     if Open() then
-      verbena = true
+      bosso = true
       C_Timer.After(1, Try)
       return
     end
-    orzo = Now()
+    tamerice = Now()
     M.Rosmarino2()
   end
   if C_Timer and C_Timer.After then
-    verbena = true
+    bosso = true
     C_Timer.After(0.5, Try)
   else Try() end
  end
 
 local function origano()
-  if lino then return lino end
+  if betulla then return betulla end
   if not CreateFrame or (InCombatLockdown and InCombatLockdown()) then return nil end
-  local f = CreateFrame("Frame", Fgl[1672], UIParent)
+  local f = CreateFrame("Frame", Fgl[762], UIParent)
   if not (f.SetPropagateKeyboardInput and pcall(f.SetPropagateKeyboardInput, f, true)) then return nil end
   if f.GetPropagateKeyboardInput and not f:GetPropagateKeyboardInput() then return nil end
   pcall(f.EnableKeyboard, f, false)
   f:SetScript("OnKeyDown", function() M.Farro() end)
-  lino = f
+  betulla = f
   return f
  end
  function M.Timo()
   local c = rosmarino()
-  if not (c and c[Fgl[1006]] and not c[Fgl[1384]]) or ns.alt then return end
-  if Now() - glicine < M.Pesco then return end
-  if (UnitAffectingCombat and B(UnitAffectingCombat("player"))) or quercia() or (UnitIsAFK and B(UnitIsAFK("player"))) then return end
-  glicine = Now()
+  if not (c and c[Fgl[1300]] and not c[Fgl[1396]]) or ns.alt then return end
+  if Now() - mimosa < M.Pesco then return end
+  if (UnitAffectingCombat and B(UnitAffectingCombat("player"))) or limone() or (UnitIsAFK and B(UnitIsAFK("player"))) then return end
+  mimosa = Now()
   mandorlo()
   M.Pioppo()
-  erica = M.Eucalipto2
+  lino = M.Eucalipto2
   local k = origano()
   if k then pcall(k.EnableKeyboard, k, true) end
  end
  function M.Ginestra(on)
   local c = rosmarino()
   if not c then return end
-  c[Fgl[1006]] = on and U.Now() or nil
+  c[Fgl[1300]] = on and U.Now() or nil
   if on then
-    glicine = Now() - M.Pesco + M.Senape
+    mimosa = Now() - M.Pesco + M.Senape
   else
-    erica = nil
-    if lino then pcall(lino.EnableKeyboard, lino, false) end
+    lino = nil
+    if betulla then pcall(betulla.EnableKeyboard, betulla, false) end
   end
   M.Nespolo()
 end
- local betulla
+ local glicine
  if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(2, function()
   local ok, err = pcall(M.Timo)
-  if not ok and err ~= betulla then betulla = err M.Log(Fgl[2247], Fgl[796] .. tostring(err)) end
+  if not ok and err ~= glicine then glicine = err M.Log(Fgl[1075], Fgl[802] .. tostring(err)) end
  end) end
  function M.Nespolo()
   local c = rosmarino()
-  local on = c and c[Fgl[1006]] and not c[Fgl[1384]] and not M.Biancospino(c)
+  local on = c and c[Fgl[1300]] and not c[Fgl[1396]] and not M.Biancospino(c)
   if not on then if deb then deb:Hide() end return end
   if not deb then
-    deb = CreateFrame("Button", Fgl[343], UIParent)
-    deb:SetSize(Fgl[100], Fgl[100])
+    deb = CreateFrame("Button", Fgl[859], UIParent)
+    deb:SetSize(Fgl[62], Fgl[62])
     deb:SetFrameStrata("MEDIUM")
     deb.icon = deb:CreateTexture(nil, "ARTWORK")
     deb.icon:SetAllPoints()
-    deb.icon:SetTexture(Fgl[2055])
+    deb.icon:SetTexture(Fgl[2316])
 
     deb.border = deb:CreateTexture(nil, "OVERLAY")
-    deb.border:SetTexture(Fgl[1252])
+    deb.border:SetTexture(Fgl[1263])
     deb.border:SetTexCoord(0.296875, 0.5703125, 0, 0.515625)
     deb.border:SetPoint("TOPLEFT", -1, 1)
     deb.border:SetPoint("BOTTOMRIGHT", 1, -1)
     deb.border:SetVertexColor(0.8, 0, 0)
 
-    deb[Fgl[2083]] = deb:CreateTexture(nil, "OVERLAY", nil, 2)
-    deb[Fgl[2083]]:SetTexture(rovo)
-    deb[Fgl[2083]]:SetSize(18, 18)
-    deb[Fgl[2083]]:SetPoint("BOTTOMRIGHT", deb, "TOPRIGHT", 6, -8)
+    deb[Fgl[2087]] = deb:CreateTexture(nil, "OVERLAY", nil, 2)
+    deb[Fgl[2087]]:SetTexture(rovo)
+    deb[Fgl[2087]]:SetSize(18, 18)
+    deb[Fgl[2087]]:SetPoint("BOTTOMRIGHT", deb, "TOPRIGHT", 6, -8)
     deb:SetScript("OnEnter", function(self)
       if not GameTooltip then return end
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-      GameTooltip:AddLine(Fgl[1771], 1, 0.18, 0.12)
+      GameTooltip:AddLine(Fgl[286], 1, 0.18, 0.12)
       local k = rosmarino()
-      local step = k and (k[Fgl[574]] or k.step)
-      local where = (step == Fgl[1068] or step == Fgl[1423]) and Fgl[2311]
-        or ((step == Fgl[1533]) and Fgl[1984]
-        or (step == Fgl[2066] and Fgl[1298]
-        or Fgl[338]))
-      GameTooltip:AddLine(Fgl[364], 1, 1, 1, true)
+      local step = k and (k[Fgl[364]] or k.step)
+      local where = (step == Fgl[615] or step == Fgl[104]) and Fgl[596]
+        or ((step == Fgl[955]) and Fgl[2000]
+        or (step == Fgl[2070] and Fgl[1518]
+        or Fgl[586]))
+      GameTooltip:AddLine(Fgl[144], 1, 1, 1, true)
       GameTooltip:AddLine(where, 1, 0.82, 0, true)
-      local o = k and k[Fgl[574]] and M.BY[k[Fgl[574]]]
-      if o and o[Fgl[2143]] then GameTooltip:AddLine(Fgl[483] .. M.Title(o) .. ".", 0.2, 1, 0.2, true) end
+      local o = k and k[Fgl[364]] and M.BY[k[Fgl[364]]]
+      if o and o[Fgl[2148]] then GameTooltip:AddLine(Fgl[993] .. M.Title(o) .. ".", 0.2, 1, 0.2, true) end
       GameTooltip:Show()
     end)
     deb:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     deb:SetScript("OnClick", function()
       local k = rosmarino()
-      if k and k[Fgl[574]] and not M.Waiting(k) then M.Rosmarino2() else M.ReadAgain() end
+      if k and k[Fgl[364]] and not M.Waiting(k) then M.Rosmarino2() else M.ReadAgain() end
     end)
   end
-  local o = c[Fgl[574]] and M.BY[c[Fgl[574]]]
-  deb[Fgl[2083]]:SetShown(o and o[Fgl[2143]] and true or false)
+  local o = c[Fgl[364]] and M.BY[c[Fgl[364]]]
+  deb[Fgl[2087]]:SetShown(o and o[Fgl[2148]] and true or false)
   deb:ClearAllPoints()
   local hud = _G.ErPattoHUD
-  if hud and hud:IsShown() then deb:SetPoint("LEFT", hud, "RIGHT", Fgl[100], 0) else deb:SetPoint("TOP", UIParent, "TOP", 0, -60) end
+  if hud and hud:IsShown() then deb:SetPoint("LEFT", hud, "RIGHT", Fgl[62], 0) else deb:SetPoint("TOP", UIParent, "TOP", 0, -60) end
   deb:Show()
 end
 
 local function Mend(c)
-  if c and c.step and not M.BY[c.step] then c.step, c.state, c[Fgl[1384]] = Fgl[2053], "done", true end
+  if c and c.step and not M.BY[c.step] then c.step, c.state, c[Fgl[1396]] = Fgl[2057], "done", true end
   if c then c.title = nil end
-  if c and c[Fgl[574]] and not M.BY[c[Fgl[574]]] then c[Fgl[574]], c[Fgl[947]] = nil, nil end
+  if c and c[Fgl[364]] and not M.BY[c[Fgl[364]]] then c[Fgl[364]], c[Fgl[306]] = nil, nil end
  end
  function M.Told(guid, at)
   local f = Fame()
@@ -3989,7 +4042,9 @@ local function Mend(c)
   f[guid] = at or U.Now()
   return true
  end
- ns.On(Fgl[1063], function()
+ ns.On(Fgl[234], function()
+  pcall(M.Apart)
+  pcall(M.Again)
   Send(false)
   local c = rosmarino()
   if c then
@@ -3998,31 +4053,31 @@ local function Mend(c)
     local p = type(c.prog) == "table" and c.prog
     if p then
       local function T(t, k) return type(t) == "table" and tonumber(t[k]) or 0 end
-      if max(T(p, "dead"), T(p, Fgl[746]), T(p[Fgl[2]], "at"), T(p[Fgl[2]], Fgl[1083]), T(p.br, "pp"), T(p[Fgl[1466]], "at"), T(p[Fgl[355]], "at")) > Now() then
+      if max(T(p, "dead"), T(p, Fgl[450]), T(p[Fgl[542]], "at"), T(p[Fgl[542]], Fgl[2277]), T(p.br, "pp"), T(p[Fgl[1919]], "at"), T(p[Fgl[361]], "at")) > Now() then
         for _, x in ipairs(M.CLASS_KEYS) do p[x] = nil end
-        p[Fgl[1466]], p[Fgl[355]] = nil, nil
+        p[Fgl[1919]], p[Fgl[361]] = nil, nil
       end
     end
 
     if c.step and not c.state then c.state = M.BY[c.step] and M.BY[c.step].obj and "active" or "ready" end
-    if c[Fgl[947]] and U.Now() >= c[Fgl[947]] then c[Fgl[947]] = nil end
-    if c[Fgl[947]] and C_Timer and C_Timer.After then
-      local wait = c[Fgl[947]] - U.Now()
-      C_Timer.After(max(1, wait), function() local k = rosmarino() if k and k[Fgl[947]] then k[Fgl[947]] = nil M.Rosmarino2() Refresh() end end)
+    if c[Fgl[306]] and U.Now() >= c[Fgl[306]] then c[Fgl[306]] = nil end
+    if c[Fgl[306]] and C_Timer and C_Timer.After then
+      local wait = c[Fgl[306]] - U.Now()
+      C_Timer.After(max(1, wait), function() local k = rosmarino() if k and k[Fgl[306]] then k[Fgl[306]] = nil M.Rosmarino2() Refresh() end end)
     end
-    if (c[Fgl[1384]] or c[Fgl[1935]]) and ns.recordGuid then M.Told(ns.recordGuid, c[Fgl[1935]] or c.doneAt) end
+    if (c[Fgl[1396]] or c[Fgl[1951]]) and ns.recordGuid and not c[Fgl[1075]] then M.Told(ns.recordGuid, c[Fgl[1951]] or c.doneAt) end
   end
   Refresh()
   M.Check()
 end)
 local asked = false
- ns.On(Fgl[1963], function(from, data)
+ ns.On(Fgl[2213], function(from, data)
   if type(data) ~= "table" or type(from) ~= "string" then return end
   if data.t == "ip" and data.g == from and from ~= ns.recordGuid then
     local s = tonumber(data.s)
 
     local st = ns.state
-    if st and st.admins and st.admins[Fgl[1585]] == from then return end
+    if st and st.admins and st.admins[Fgl[1598]] == from then return end
     if s and s >= 1 and s <= 99 then
       Peers()[from] = { s = math.floor(s), d = data.d == true or nil, at = U.Now() }
 
@@ -4032,8 +4087,8 @@ local asked = false
         local rec = st and st.members and st.members[from]
         local N = ns.News
         if rec and rec.name and N and N.Banner then
-          pcall(N.Banner, U.Short(rec.name) .. Fgl[1584], Fgl[938], { 1, 0.82, 0 }, nil,
-            { head = Fgl[2111], icon = M.Calla })
+          pcall(N.Banner, U.Short(rec.name) .. Fgl[1344], Fgl[950], { 1, 0.82, 0 }, nil,
+            { head = Fgl[1388], icon = M.Calla })
         end
       end
       if M.tab and M.tab:IsShown() then M.TabRefresh(M.tab) end
@@ -4043,7 +4098,7 @@ local asked = false
   end
  end)
 
-M.Fico, M.Pino = Fgl[1729], Fgl[1976]
+M.Fico, M.Pino = Fgl[1742], Fgl[395]
 local function HasAtlas(a)
   local ok, info = pcall(function() return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(a) end)
   return ok and info ~= nil and info ~= false
@@ -4053,7 +4108,7 @@ function M.Leccio(guid)
   if type(guid) ~= "string" then return false end
   if guid == ns.recordGuid then
     local c = rosmarino()
-    if c and c.step then return (c[Fgl[1384]] or c[Fgl[1935]]) and true or false end
+    if c and c.step then return (c[Fgl[1396]] or c[Fgl[1951]]) and true or false end
   end
   return Fame()[guid] ~= nil
  end
@@ -4061,7 +4116,7 @@ function M.Leccio(guid)
  local function Tag()
   small = small or HasAtlas(M.Pino) or nil
 
-  return small and Fgl[1731] .. M.Pino .. Fgl[1836] or Fgl[1398]
+  return small and Fgl[1744] .. M.Pino .. Fgl[1032] or Fgl[780]
 end
  ns.NameTag = function(rec) return rec and M.Leccio(rec.guid) and Tag() or "" end
 
@@ -4074,12 +4129,12 @@ local function grano(box, mine)
   t:Hide()
   return t
  end
- local timo, susino
+ local nespolo, erica
  local function dalia()
   local g = P(UnitGUID and UnitGUID("target"), "string")
   local on = g ~= nil and M.Leccio(g)
-  if on and not susino then susino = grano(TargetFrame and TargetFrame.TargetFrameContainer) end
-  if susino then susino:SetShown(on) end
+  if on and not erica then erica = grano(TargetFrame and TargetFrame.TargetFrameContainer) end
+  if erica then erica:SetShown(on) end
  end
  local ePlates = {}
 local function leccio(unit, added)
@@ -4088,12 +4143,12 @@ local function leccio(unit, added)
   if not M.Leccio(P(UnitGUID and UnitGUID(unit), "string")) then return end
   local plate = C_NamePlate.GetNamePlateForUnit(unit)
   if not plate then return end
-  local b = plate[Fgl[260]]
+  local b = plate[Fgl[2127]]
   if not b then
     b = Mark(plate, 24)
     b.tex:SetAtlas(M.Pino)
     b:SetPoint("BOTTOM", plate, "TOP", 0, 0)
-    plate[Fgl[260]] = b
+    plate[Fgl[2127]] = b
   end
   b:Show()
   ePlates[unit] = b
@@ -4106,8 +4161,8 @@ M.eev = eev
 local listening = false
  function M.Mango2()
   local me = M.Main() and M.Leccio(ns.recordGuid)
-  if me and not timo then timo = grano(PlayerFrame and PlayerFrame.PlayerFrameContainer, true) end
-  if timo then timo:SetShown(me) end
+  if me and not nespolo then nespolo = grano(PlayerFrame and PlayerFrame.PlayerFrameContainer, true) end
+  if nespolo then nespolo:SetShown(me) end
   local want = me or next(Fame()) ~= nil
   if want ~= listening then
     listening = want
@@ -4115,17 +4170,17 @@ local listening = false
       if want then pcall(eev.RegisterEvent, eev, x) else pcall(eev.UnregisterEvent, eev, x) end
     end
   end
-  if want or susino then pcall(dalia) end
+  if want or erica then pcall(dalia) end
  end
- ns.On(Fgl[1063], function() pcall(M.Mango2) end)
+ ns.On(Fgl[234], function() pcall(M.Mango2) end)
 
-ns.On(Fgl[1239], function() pcall(function() Refresh() end) end)
-ns.On(Fgl[1063], function() if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(M.WatchOn) end) end end)
+ns.On(Fgl[907], function() pcall(function() Refresh() end) end)
+ns.On(Fgl[234], function() if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(M.WatchOn) end) end end)
 
 local function Reached()
   local c = rosmarino()
   if not c then return 0, 0 end
-  if c[Fgl[1384]] then return #M.Felce, 0 end
+  if c[Fgl[1396]] then return #M.Felce, 0 end
   local s = M.BY[c.step]
   local i = s and s.i or 0
   local past = (c.state == "done") and i or (i - 1)
@@ -4153,7 +4208,7 @@ local function Reached()
       for _, r in ipairs(s.take or {}) do Add(r[1], r[2]) end
       for _, r in ipairs(s.give or {}) do Add(r[1], r[2]) end
 
-      if past < M.BY[Fgl[2126]].i then for _, r in ipairs(s.keep or {}) do Add(r[1], r[2]) end end
+      if past < M.BY[Fgl[2131]].i then for _, r in ipairs(s.keep or {}) do Add(r[1], r[2]) end end
     end
 
     if i == on and c.state == "ready" then for _, r in ipairs(s.found or {}) do Add(r[1], r[2]) end end
@@ -4174,16 +4229,16 @@ function M.ItemLines(it)
   local lines = {}
   local r, g, b = QColor(it.q or 1)
   lines[#lines + 1] = { it.name, r, g, b }
-  lines[#lines + 1] = { ITEM_BIND_QUEST or Fgl[1364], 1, 1, 1 }
-  if it.unique then lines[#lines + 1] = { ITEM_UNIQUE or Fgl[1855], 1, 1, 1 } end
-  if it[Fgl[1764]] then lines[#lines + 1] = { ITEM_READABLE or Fgl[544], 0, 1, 0 } end
-  if it[Fgl[1098]] then
-    lines[#lines + 1] = { (INVTYPE_CHEST or Fgl[1896]) .. Fgl[78], 1, 1, 1 }
-    lines[#lines + 1] = { it[Fgl[1098]] .. Fgl[1992], 1, 1, 1 }
+  lines[#lines + 1] = { ITEM_BIND_QUEST or Fgl[1250], 1, 1, 1 }
+  if it.unique then lines[#lines + 1] = { ITEM_UNIQUE or Fgl[1376], 1, 1, 1 } end
+  if it[Fgl[1777]] then lines[#lines + 1] = { ITEM_READABLE or Fgl[1869], 0, 1, 0 } end
+  if it[Fgl[336]] then
+    lines[#lines + 1] = { (INVTYPE_CHEST or Fgl[614]) .. Fgl[1911], 1, 1, 1 }
+    lines[#lines + 1] = { it[Fgl[336]] .. Fgl[19], 1, 1, 1 }
   end
-  if it[Fgl[2047]] then lines[#lines + 1] = { Fgl[332], 0, 1, 0 } end
+  if it[Fgl[79]] then lines[#lines + 1] = { Fgl[579], 0, 1, 0 } end
   if it.flavor then lines[#lines + 1] = { "\"" .. M.Say(it.flavor) .. "\"", 1, 0.82, 0, true } end
-  if it[Fgl[2047]] and M.Viola() then lines[#lines + 1] = { M.Viola(), 0.6, 0.8, 1, true } end
+  if it[Fgl[79]] and M.Viola() then lines[#lines + 1] = { M.Viola(), 0.6, 0.8, 1, true } end
   return lines
  end
  function M.ItemTip(owner, it)
@@ -4195,8 +4250,8 @@ function M.ItemLines(it)
   GameTooltip:Show()
 end
 
-M.ORD = { Fgl[689], Fgl[227], Fgl[505], Fgl[1699], Fgl[845], Fgl[1329], Fgl[2215], Fgl[1120], "non", Fgl[1737], Fgl[1154], Fgl[1804],
-  Fgl[978], Fgl[1405], Fgl[920], Fgl[61], Fgl[625], Fgl[402], Fgl[2274], Fgl[115] }
+M.ORD = { Fgl[435], Fgl[945], Fgl[2220], Fgl[414], Fgl[1712], Fgl[175], Fgl[1341], Fgl[570], "non", Fgl[417], Fgl[1750], Fgl[1163],
+  Fgl[1817], Fgl[1310], Fgl[2279], Fgl[600], Fgl[67], Fgl[724], Fgl[392], Fgl[1722] }
 M.Lino = { id = 68, tall = 0.7 }
 M.Anice2 = 18
  local function Finished()
@@ -4207,7 +4262,7 @@ M.Anice2 = 18
  end
  M.Finished = Finished
 
-local function TimeOK(t) return type(t) == "number" and t > Fgl[200] and t < U.Now() + 600 end
+local function TimeOK(t) return type(t) == "number" and t > Fgl[1126] and t < U.Now() + 600 end
  function M.FinishQuery() if ns.C and ns.C.Send and ns.state and not ns.alt then pcall(ns.C.Send, "X", { t = "ifq", g = ns.recordGuid }) end end
 
 function M.Finishers(me)
@@ -4223,17 +4278,17 @@ function M.Finishers(me)
   for i, x in ipairs(out) do if x.me then place = i end end
   return out, place
  end
- local lupino = { Fgl[266], Fgl[2118], Fgl[1245], Fgl[482], Fgl[2141], Fgl[2056], Fgl[2128], Fgl[204], Fgl[895], Fgl[1577], Fgl[1261], Fgl[2062] }
+ local lupino = { Fgl[272], Fgl[2122], Fgl[1256], Fgl[490], Fgl[2146], Fgl[2060], Fgl[2133], Fgl[216], Fgl[904], Fgl[1590], Fgl[1273], Fgl[2066] }
 local function When(t)
   local p = U.RomeParts(t)
-  return (Fgl[1599]):format(p.day, lupino[p.month] or "?", p.hour, p.min)
+  return (Fgl[305]):format(p.day, lupino[p.month] or "?", p.hour, p.min)
 end
  local chap
  function M.Noce()
   if not chap then return end
   local list, place = M.Finishers(true)
   local ord = place and M.ORD[place]
-  chap.place:SetText(ord and M.Say(Fgl[2125] .. ord .. Fgl[1217]) or Fgl[933] .. (Fem() and "a" or "o") .. Fgl[1028])
+  chap.place:SetText(ord and M.Say(Fgl[906] .. ord .. Fgl[2130]) or Fgl[1228] .. (Fem() and "a" or "o") .. Fgl[1693])
 
   local from = math.max(0, min((place or 1) + 3, #list) - M.Anice2)
   for i, r in ipairs(chap.rows) do
@@ -4248,57 +4303,57 @@ end
  end
  local function alloro()
   local f = chap
-  local sc = f and f[Fgl[2240]]
+  local sc = f and f[Fgl[2245]]
   if not (sc and f.at) then return end
   local now = GetTime()
-  if not f[Fgl[1538]] then
+  if not f[Fgl[1551]] then
     if sc.actor:IsLoaded() and V3().Frame(sc, M.Lino.tall) then
       pcall(sc.actor.SetYaw, sc.actor, -0.2)
       Anim(sc.actor, M.Lino.id, 1)
-      f[Fgl[1538]] = now
+      f[Fgl[1551]] = now
       sc:SetAlpha(1)
     elseif now - f.at > 4 then
       f.at = nil
-      f[Fgl[1027]]:SetScript("OnUpdate", nil)
+      f[Fgl[1035]]:SetScript("OnUpdate", nil)
     end
-  elseif now - f[Fgl[1538]] >= f.stop then
+  elseif now - f[Fgl[1551]] >= f.stop then
 
     if not pcall(sc.SetPaused, sc, true, false) then Anim(sc.actor, M.Lino.id, 0, f.stop) end
     f.at = nil
-    f[Fgl[1027]]:SetScript("OnUpdate", nil)
+    f[Fgl[1035]]:SetScript("OnUpdate", nil)
   end
  end
  M.Dalia2 = alloro
- local function limone()
+ local function arnica()
   local h = H()
-  local f = CreateFrame("Frame", Fgl[1268], UIParent)
+  local f = CreateFrame("Frame", Fgl[2182], UIParent)
   f:Hide()
   f:SetSize(620, 500)
   f:SetPoint("CENTER", 0, 20)
   f:SetFrameStrata("FULLSCREEN")
   f:EnableMouse(true)
   h.Chrome(f)
-  f.head = h.DialogHeader(f, Fgl[2111], 140)
-  f.title = h.Text(f, "GameFontNormalLarge", Fgl[1270], 560, "CENTER")
+  f.head = h.DialogHeader(f, Fgl[1388], 140)
+  f.title = h.Text(f, "GameFontNormalLarge", Fgl[1280], 560, "CENTER")
   f.title:SetPoint("TOP", 0, -34)
   f.place = h.Text(f, "GameFontHighlight", "", 560, "CENTER")
   f.place:SetPoint("TOP", 0, -58)
 
   local box = h.Box(f, 216, 300)
   box:SetPoint("TOPLEFT", 24, -82)
-  f[Fgl[1027]] = CreateFrame("Frame", nil, box)
-  f[Fgl[1027]]:SetPoint("TOPLEFT", 6, -6)
-  f[Fgl[1027]]:SetPoint("BOTTOMRIGHT", -6, 6)
-  f[Fgl[1027]]:SetSize(204, 288)
-  f[Fgl[2240]] = V3() and V3().Viola2(f[Fgl[1027]]) or nil
+  f[Fgl[1035]] = CreateFrame("Frame", nil, box)
+  f[Fgl[1035]]:SetPoint("TOPLEFT", 6, -6)
+  f[Fgl[1035]]:SetPoint("BOTTOMRIGHT", -6, 6)
+  f[Fgl[1035]]:SetSize(204, 288)
+  f[Fgl[2245]] = V3() and V3().Viola2(f[Fgl[1035]]) or nil
 
   local list = h.Box(f, 350, 300)
   list:SetPoint("TOPLEFT", 246, -82)
-  list.title = h.Text(list, "GameFontNormal", Fgl[1528], 320)
+  list.title = h.Text(list, "GameFontNormal", Fgl[2049], 320)
   list.title:SetPoint("TOPLEFT", 12, -10)
   f.rows = {}
   for i = 1, M.Anice2 do
-    local y = -Fgl[100] - (i - 1) * 14.5
+    local y = -Fgl[62] - (i - 1) * 14.5
     local n = h.Text(list, "GameFontHighlightSmall", "", 22, "RIGHT")
     n:SetPoint("TOPLEFT", 10, y)
     local name = h.Text(list, "GameFontHighlightSmall", "", 160)
@@ -4309,46 +4364,46 @@ end
     f.rows[i] = { n = n, name = name, at = at }
   end
 
-  f.thanks = h.Text(f, "GameFontHighlight", M.Say(Fgl[2048]), 560, "CENTER")
+  f.thanks = h.Text(f, "GameFontHighlight", M.Say(Fgl[337]), 560, "CENTER")
   f.thanks:SetPoint("TOP", 0, -394)
-  f.sign = h.Text(f, "GameFontNormal", Fgl[2177], 200, "RIGHT")
+  f.sign = h.Text(f, "GameFontNormal", Fgl[2052], 200, "RIGHT")
   f.sign:SetPoint("TOPRIGHT", -44, -430)
-  f.ok = h.Btn(f, Fgl[1291], 110, function() f:Hide() end)
+  f.ok = h.Btn(f, Fgl[1303], 110, function() f:Hide() end)
   f.ok:SetPoint("BOTTOM", 0, 18)
   f.x = h.CloseX(f, function() f:Hide() end)
   f:SetScript("OnHide", function()
     f.at = nil
-    f[Fgl[1027]]:SetScript("OnUpdate", nil)
+    f[Fgl[1035]]:SetScript("OnUpdate", nil)
     local got = f.got
     f.got = nil
     if got then M.ShowGain(got) end
   end)
-  if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1268]) end
+  if UISpecialFrames then table.insert(UISpecialFrames, Fgl[2182]) end
   return f
  end
  function M.Pero2()
   if not H() then return end
-  chap = chap or limone()
+  chap = chap or arnica()
   local f = chap
 
   if gain and gain:IsShown() then f.got = gain.items gain:Hide() end
   M.Noce()
-  local sc = f[Fgl[2240]]
-  f[Fgl[1538]], f.at, f.stop = nil, nil, M.BodyOf("player")[Fgl[1538]]
+  local sc = f[Fgl[2245]]
+  f[Fgl[1551]], f.at, f.stop = nil, nil, M.BodyOf("player")[Fgl[1551]]
   if sc then
     pcall(sc.SetPaused, sc, false, false)
     sc:SetAlpha(0)
     local ok, done = pcall(sc.actor.SetModelByUnit, sc.actor, "player", true, true, false, true)
     if ok and done ~= false then
       f.at = GetTime()
-      f[Fgl[1027]]:SetScript("OnUpdate", alloro)
+      f[Fgl[1035]]:SetScript("OnUpdate", alloro)
     end
   end
   f:Show()
   if f.Raise then f:Raise() end
   if PlaySound then pcall(PlaySound, 888, "Master") end
  end
- ns.On(Fgl[1963], function(from, data)
+ ns.On(Fgl[2213], function(from, data)
   if type(data) ~= "table" or type(from) ~= "string" or from == ns.recordGuid then return end
   local f, st = Finished(), ns.state
   if data.t == "ip" and data.g == from then
@@ -4370,31 +4425,31 @@ end
   end
  end)
 
-M.Cipresso = Fgl[1453]
+M.Cipresso = Fgl[2221]
 M.Alloro = 300
 
 function M.Links()
   local db = robinia() and DB()
   if not db then return nil end
-  if type(ns[Fgl[940]]) == "table" then
-    db[Fgl[1947]] = type(db[Fgl[1947]]) == "table" and db[Fgl[1947]] or {}
-    for g, u in pairs(ns[Fgl[940]]) do if type(u) == "string" and u:match(M.Cipresso) then db[Fgl[1947]][g] = u end end
+  if type(ns[Fgl[978]]) == "table" then
+    db[Fgl[1973]] = type(db[Fgl[1973]]) == "table" and db[Fgl[1973]] or {}
+    for g, u in pairs(ns[Fgl[978]]) do if type(u) == "string" and u:match(M.Cipresso) then db[Fgl[1973]][g] = u end end
   end
-  return type(db[Fgl[1947]]) == "table" and db[Fgl[1947]] or nil
+  return type(db[Fgl[1973]]) == "table" and db[Fgl[1973]] or nil
  end
- ns.On(Fgl[1063], function() pcall(M.Links) if DB() then DB().npc = nil end end)
+ ns.On(Fgl[234], function() pcall(M.Links) if DB() then DB().npc = nil end end)
 function M.Viola()
   local c = rosmarino()
-  if c and type(c[Fgl[2047]]) == "string" then return c[Fgl[2047]] end
+  if c and type(c[Fgl[79]]) == "string" then return c[Fgl[79]] end
   local l = ns.recordGuid and M.Links()
   return l and l[ns.recordGuid] or nil
  end
- local mimosa
+ local palma
  function M.Peonia()
   local c = rosmarino()
-  local want = c and c[Fgl[1384]] and not M.Viola() and not ns.alt
-  if want and not mimosa and C_Timer and C_Timer.NewTicker then mimosa = C_Timer.NewTicker(M.Alloro, function() pcall(M.Peonia) end)
-  elseif not want and mimosa then mimosa:Cancel() mimosa = nil end
+  local want = c and c[Fgl[1396]] and not M.Viola() and not ns.alt
+  if want and not palma and C_Timer and C_Timer.NewTicker then palma = C_Timer.NewTicker(M.Alloro, function() pcall(M.Peonia) end)
+  elseif not want and palma then palma:Cancel() palma = nil end
   if not want then return end
   local _, g = issopo()
   local who = g and ns.C and ns.C.IsOnline and ns.C.IsOnline(g) and ns.C.RouteOf and ns.C.RouteOf(g)
@@ -4403,7 +4458,7 @@ function M.Viola()
 
   C_Timer.After(5, function() if ns.state and not M.Viola() then pcall(ns.C.SendTo, "X", { t = "rgq", g = ns.recordGuid }, who, true) end end)
 end
- ns.On(Fgl[1963], function(from, data)
+ ns.On(Fgl[2213], function(from, data)
   if type(data) ~= "table" or type(from) ~= "string" or from == ns.recordGuid then return end
   if data.t == "rgq" and data.g == from then
 
@@ -4415,24 +4470,24 @@ end
   elseif data.t == "rg" and data.g == ns.recordGuid then
     local _, g = issopo()
     local c = rosmarino()
-    if from == g and c and c[Fgl[1384]] and type(data.u) == "string" and #data.u < 200 and data.u:match(M.Cipresso) then
-      c[Fgl[2047]] = data.u
+    if from == g and c and c[Fgl[1396]] and type(data.u) == "string" and #data.u < 200 and data.u:match(M.Cipresso) then
+      c[Fgl[79]] = data.u
       M.Peonia()
       M.Betulla2()
     end
   end
  end)
-ns.On(Fgl[1063], function() if C_Timer and C_Timer.After then C_Timer.After(45, function() pcall(M.Peonia) end) end end)
+ns.On(Fgl[234], function() if C_Timer and C_Timer.After then C_Timer.After(45, function() pcall(M.Peonia) end) end end)
 
 local gd
  function M.Geranio(it)
   local link = M.Viola()
   local h = ns.UI and ns.UI.H
   if not h then return end
-  if not link then Yellow(Fgl[1522] .. faggio() .. Fgl[2216]) pcall(M.Peonia) return end
+  if not link then Yellow(Fgl[1963] .. edera() .. Fgl[1535]) pcall(M.Peonia) return end
   if not gd then
-    gd = CreateFrame("Frame", Fgl[1399], UIParent)
-    M[Fgl[571]] = gd
+    gd = CreateFrame("Frame", Fgl[1965], UIParent)
+    M[Fgl[1411]] = gd
     gd:SetSize(500, 140)
     gd:SetPoint("CENTER", 0, 60)
     gd:SetFrameStrata("DIALOG")
@@ -4452,19 +4507,19 @@ local gd
     e:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
     e:SetScript("OnKeyDown", function(_, key)
       if key == "C" and IsControlKeyDown and IsControlKeyDown() then
-        gd.hint:SetText(Fgl[2155])
+        gd.hint:SetText(Fgl[1534])
         gd.hint:SetTextColor(0.1, 1, 0.1)
         C_Timer.After(1.5, function() gd:Hide() end)
       end
     end)
     gd.edit = e
-    gd.quit = h.Btn(gd, Fgl[1291], 110, function() gd:Hide() end, 22)
+    gd.quit = h.Btn(gd, Fgl[1303], 110, function() gd:Hide() end, 22)
     gd.quit:SetPoint("BOTTOM", 0, 16)
-    if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1399]) end
+    if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1965]) end
   end
   gd.link = link
   gd.title:SetText(it.name)
-  gd.hint:SetText(Fgl[1135])
+  gd.hint:SetText(Fgl[2160])
   gd.hint:SetTextColor(1, 0.82, 0)
   gd.edit:SetText(link)
   gd:Show()
@@ -4474,16 +4529,16 @@ end
 
 function M.ReadItem(it)
   if not it then return end
-  if it[Fgl[2047]] then M.Geranio(it) return end
-  if not it[Fgl[1764]] then return end
-  M.Show({ npc = it.name, icon = it.icon, title = it.name, body = M.Say(it[Fgl[1764]], it[Fgl[1286]]), mode = Fgl[83], nomark = true })
+  if it[Fgl[79]] then M.Geranio(it) return end
+  if not it[Fgl[1777]] then return end
+  M.Show({ npc = it.name, icon = it.icon, title = it.name, body = M.Say(it[Fgl[1777]], it[Fgl[975]]), mode = Fgl[431], nomark = true })
 end
 
 local function Hs() return ns.UI and ns.UI.H end
  M.LOG_ROWS, M.ROW_H = 24, 16
  M.PEER_ROWS, M.PEER_H = 9, 14
 
-M.COL = { header = { 0.7, 0.7, 0.7 }, [Fgl[794]] = { 1, 0.82, 0 }, idle = { 0.42, 0.42, 0.42 }, on = { 1, 1, 0 }, [Fgl[2160]] = { 0.5, 0.5, 0.5 }, hidden = { 0.32, 0.32, 0.32 } }
+M.COL = { header = { 0.7, 0.7, 0.7 }, [Fgl[800]] = { 1, 0.82, 0 }, idle = { 0.42, 0.42, 0.42 }, on = { 1, 1, 0 }, [Fgl[292]] = { 0.5, 0.5, 0.5 }, hidden = { 0.32, 0.32, 0.32 } }
 M.closed = {}
 local function LogRow(parent, i)
   local h = Hs()
@@ -4493,14 +4548,14 @@ local function LogRow(parent, i)
 
   b.sel = b:CreateTexture(nil, "BACKGROUND")
   b.sel:SetAllPoints()
-  if not HasArt(b.sel, Fgl[958]) then b.sel:SetTexture(Fgl[1223]) end
+  if not HasArt(b.sel, Fgl[2165]) then b.sel:SetTexture(Fgl[1234]) end
   b.sel:SetBlendMode("ADD")
   b.sel:Hide()
-  b:SetHighlightTexture(Fgl[2019], "ADD")
+  b:SetHighlightTexture(Fgl[439], "ADD")
   b.sign = b:CreateTexture(nil, "ARTWORK")
   b.sign:SetSize(14, 14)
   b.sign:SetPoint("LEFT", 2, 0)
-  b.sign:SetTexture(Fgl[870])
+  b.sign:SetTexture(Fgl[2035])
 
   b.fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.fs:SetWidth(168)
@@ -4508,13 +4563,13 @@ local function LogRow(parent, i)
   b.fs:SetPoint("LEFT", 20, 0)
   if b.fs.SetWordWrap then b.fs:SetWordWrap(false) end
   b:SetScript("OnClick", function(self)
-    if self[Fgl[794]] then
-      M.closed[self[Fgl[794]]] = not M.closed[self[Fgl[794]]]
+    if self[Fgl[800]] then
+      M.closed[self[Fgl[800]]] = not M.closed[self[Fgl[800]]]
       M.TabRefresh(M.tab)
       return
     end
     if not self.key then return end
-    M[Fgl[113]] = self.key
+    M[Fgl[1284]] = self.key
     if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_OPEN) or 844) end
     M.TabRefresh(M.tab)
   end)
@@ -4524,19 +4579,19 @@ local function LogRow(parent, i)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(37, 37)
   local col, row = (i - 1) % 4, floor((i - 1) / 4)
-  b:SetPoint("TOPLEFT", 13 + col * 42, -Fgl[100] - row * 42)
+  b:SetPoint("TOPLEFT", 13 + col * 42, -Fgl[62] - row * 42)
   b.bg = b:CreateTexture(nil, "BACKGROUND")
   b.bg:SetAllPoints()
-  b.bg:SetTexture(Fgl[655])
+  b.bg:SetTexture(Fgl[617])
   b.icon = b:CreateTexture(nil, "BORDER")
   b.icon:SetAllPoints()
   b.icon:Hide()
 
-  b:SetNormalTexture(Fgl[1527])
+  b:SetNormalTexture(Fgl[1540])
   local nt = b.GetNormalTexture and b:GetNormalTexture()
   if nt then nt:SetSize(64, 64) nt:ClearAllPoints() nt:SetPoint("CENTER", 0, -1) end
-  b:SetPushedTexture(Fgl[1306])
-  b:SetHighlightTexture(Fgl[666], "ADD")
+  b:SetPushedTexture(Fgl[83])
+  b:SetHighlightTexture(Fgl[1037], "ADD")
   b.count = b:CreateFontString(nil, "OVERLAY", _G.NumberFontNormal and "NumberFontNormal" or "GameFontHighlight")
   b.count:SetPoint("BOTTOMRIGHT", -5, 2)
   b.count:SetJustifyH("RIGHT")
@@ -4548,32 +4603,32 @@ local function LogRow(parent, i)
  end
  function M.TabBuild()
   local h = Hs()
-  local v = h.NewView(Fgl[1763])
+  local v = h.NewView(Fgl[1776])
   M.tab = v
   v.secret = h.Text(v, "GameFontHighlightSmall", "", 720, "CENTER")
   v.secret:SetPoint("TOP", 0, -2)
 
   local L = h.Box(v, 206, 420)
   L:SetPoint("TOPLEFT", 0, -22)
-  L.title = h.Text(L, "GameFontNormal", Fgl[762], 182)
+  L.title = h.Text(L, "GameFontNormal", Fgl[1213], 182)
   L.title:SetPoint("TOPLEFT", 10, -8)
 
   L.track = CreateFrame("CheckButton", nil, L, "UICheckButtonTemplate")
   L.track:SetSize(22, 22)
   L.track:SetPoint("TOPLEFT", 98, -4)
-  L.track.label = h.Text(L, "GameFontHighlightSmall", Fgl[447])
+  L.track.label = h.Text(L, "GameFontHighlightSmall", Fgl[831])
   L.track.label:SetPoint("LEFT", L.track, "RIGHT", 0, 1)
   L.track:SetScript("OnClick", function(self)
-    ns.db.opts[Fgl[1763]] = self:GetChecked() and true or false
+    ns.db.opts[Fgl[1776]] = self:GetChecked() and true or false
 
-    if ns.db.ui then ns.db.ui[Fgl[1763]] = nil end
+    if ns.db.ui then ns.db.ui[Fgl[1776]] = nil end
     M.TrackDraw()
   end)
-  L.track:SetScript("OnEnter", function(self) h.Tip(self, { Fgl[1993], Fgl[473] }) end)
+  L.track:SetScript("OnEnter", function(self) h.Tip(self, { Fgl[531], Fgl[2009] }) end)
   L.track:SetScript("OnLeave", h.HideTip)
   L.rows = {}
   for i = 1, M.LOG_ROWS do L.rows[i] = LogRow(L, i) end
-  L.none = h.Text(L, "GameFontDisableSmall", Fgl[1379], 190, "CENTER")
+  L.none = h.Text(L, "GameFontDisableSmall", Fgl[2285], 190, "CENTER")
   L.none:SetPoint("CENTER", 0, 0)
   v.log = L
 
@@ -4589,7 +4644,7 @@ local function LogRow(parent, i)
   art:SetPoint("TOPLEFT", -12, top - lid)
   local k = 420 - lid - (bottom - top)
   Q.k = k
-  Q[Fgl[65]], Q.frame = {}, {}
+  Q[Fgl[631]], Q.frame = {}, {}
   local function Lay(to, list) for _, t in ipairs(list) do to[#to + 1] = t end end
   Lay(Q.frame, ArtRows(art, 12, 349, 431, 431 + lid, top - lid, true))
 
@@ -4600,23 +4655,23 @@ local function LogRow(parent, i)
     Lay(Q.frame, ArtRows(art, c[1], c[2], c[3] - half, bottom, c[3] + half, false))
   end
   local cut = P[4] - 17
-  Lay(Q[Fgl[65]], M.Mandorlo(art, P[2], cut, P[2], false))
-  Lay(Q[Fgl[65]], M.Mandorlo(art, cut - half, cut, cut, true))
-  Lay(Q[Fgl[65]], M.Mandorlo(art, cut - half, P[4], cut + half, false))
+  Lay(Q[Fgl[631]], M.Mandorlo(art, P[2], cut, P[2], false))
+  Lay(Q[Fgl[631]], M.Mandorlo(art, cut - half, cut, cut, true))
+  Lay(Q[Fgl[631]], M.Mandorlo(art, cut - half, P[4], cut + half, false))
   Q.rail = M.BarRail(art, M.BAR.x0, M.BAR.x1, M.BAR.y0 + k, 0)
   local S = M.Tamerice
-  Q[Fgl[1718]] = art:CreateTexture(nil, "BACKGROUND", nil, 2)
-  if HasArt(Q[Fgl[1718]], S.file) then
-    Q[Fgl[1718]]:SetTexCoord(S.tc[1], S.tc[2], S.tc[3], S.tc[4])
-    Q[Fgl[1718]]:SetSize(S.w, S.h)
-    Q[Fgl[1718]]:SetPoint("CENTER", art, "TOPLEFT", S.x, -S.y)
-    if Q[Fgl[1718]].SetDesaturated then Q[Fgl[1718]]:SetDesaturated(true) end
-    Q[Fgl[1718]]:SetVertexColor(S.color[1], S.color[2], S.color[3])
-    Q[Fgl[1718]]:SetAlpha(S.alpha)
+  Q[Fgl[1731]] = art:CreateTexture(nil, "BACKGROUND", nil, 2)
+  if HasArt(Q[Fgl[1731]], S.file) then
+    Q[Fgl[1731]]:SetTexCoord(S.tc[1], S.tc[2], S.tc[3], S.tc[4])
+    Q[Fgl[1731]]:SetSize(S.w, S.h)
+    Q[Fgl[1731]]:SetPoint("CENTER", art, "TOPLEFT", S.x, -S.y)
+    if Q[Fgl[1731]].SetDesaturated then Q[Fgl[1731]]:SetDesaturated(true) end
+    Q[Fgl[1731]]:SetVertexColor(S.color[1], S.color[2], S.color[3])
+    Q[Fgl[1731]]:SetAlpha(S.alpha)
   else
-    Q[Fgl[1718]]:Hide()
+    Q[Fgl[1731]]:Hide()
   end
-  local sc = CreateFrame("ScrollFrame", Fgl[1635], Q, "UIPanelScrollFrameTemplate")
+  local sc = CreateFrame("ScrollFrame", Fgl[2238], Q, "UIPanelScrollFrameTemplate")
   if h.VanillaScroll then h.VanillaScroll(sc) end
 
   sc:SetPoint("TOPLEFT", art, "TOPLEFT", 20, -76)
@@ -4626,7 +4681,7 @@ local function LogRow(parent, i)
   sc:SetScrollChild(c)
   Q.scroll, Q.child = sc, c
   local function F(name, fallback) return _G[name] and name or fallback end
-  local ink, pen = F(Fgl[1470], "GameFontNormal"), F("QuestFont", "GameFontHighlight")
+  local ink, pen = F(Fgl[1482], "GameFontNormal"), F("QuestFont", "GameFontHighlight")
   Q.title = c:CreateFontString(nil, "OVERLAY", ink)
   Q.title:SetPoint("TOPLEFT", 4, -6)
   Q.title:SetWidth(288)
@@ -4639,7 +4694,7 @@ local function LogRow(parent, i)
   Q.descHead:SetPoint("TOPLEFT", Q.goal, "BOTTOMLEFT", 0, -14)
   Q.descHead:SetWidth(288)
   Q.descHead:SetJustifyH("LEFT")
-  Q.descHead:SetText(Fgl[1608])
+  Q.descHead:SetText(Fgl[1648])
   Q.body = c:CreateFontString(nil, "OVERLAY", pen)
   Q.body:SetPoint("TOPLEFT", Q.descHead, "BOTTOMLEFT", 0, -6)
   Q.body:SetWidth(288)
@@ -4652,16 +4707,16 @@ local function LogRow(parent, i)
   Q.rew:SetPoint("TOPLEFT", Q.rewHead, "BOTTOMLEFT", 0, -6)
   Q.rew:SetWidth(288)
   Q.rew:SetJustifyH("LEFT")
-  Q[Fgl[1764]] = h.Btn(Q, Fgl[2321], M.SLOTS.decline[3], function() M.TabRead() end, M.SLOTS.h)
+  Q[Fgl[1777]] = h.Btn(Q, Fgl[2326], M.SLOTS.decline[3], function() M.TabRead() end, M.SLOTS.h)
 
-  Q[Fgl[1764]]:SetPoint("TOPLEFT", art, "TOPLEFT", 248, -(M.SLOTS.top + k))
+  Q[Fgl[1777]]:SetPoint("TOPLEFT", art, "TOPLEFT", 248, -(M.SLOTS.top + k))
 
-  Q[Fgl[1764]]:SetFrameLevel(art:GetFrameLevel() + 3)
+  Q[Fgl[1777]]:SetFrameLevel(art:GetFrameLevel() + 3)
   v.quest = Q
 
   local Bg = h.Box(v, 190, 243)
   Bg:SetPoint("TOPLEFT", 550, -22)
-  Bg.title = h.Text(Bg, "GameFontNormal", Fgl[1327], 170)
+  Bg.title = h.Text(Bg, "GameFontNormal", Fgl[1621], 170)
   Bg.title:SetPoint("TOPLEFT", 10, -8)
   Bg.slots = {}
   for i = 1, M.SLOTS_N do Bg.slots[i] = Slot(Bg, i) end
@@ -4669,11 +4724,11 @@ local function LogRow(parent, i)
 
   local p = h.Box(v, 190, 171)
   p:SetPoint("TOPLEFT", 550, -271)
-  p.title = h.Text(p, "GameFontNormal", Fgl[1953], 170)
+  p.title = h.Text(p, "GameFontNormal", Fgl[1969], 170)
   p.title:SetPoint("TOPLEFT", 10, -8)
   p.rows = {}
   for i = 1, M.PEER_ROWS do
-    local y = -Fgl[100] - (i - 1) * M.PEER_H
+    local y = -Fgl[62] - (i - 1) * M.PEER_H
     local n = h.Text(p, "GameFontHighlightSmall", "", 104)
     n:SetPoint("TOPLEFT", 12, y)
     if n.SetWordWrap then n:SetWordWrap(false) end
@@ -4683,12 +4738,12 @@ local function LogRow(parent, i)
   end
   p.more = CreateFrame("Frame", nil, p)
   p.more:SetSize(166, M.PEER_H)
-  p.more:SetPoint("TOPLEFT", 12, -Fgl[100] - (M.PEER_ROWS - 1) * M.PEER_H)
+  p.more:SetPoint("TOPLEFT", 12, -Fgl[62] - (M.PEER_ROWS - 1) * M.PEER_H)
   p.more:EnableMouse(true)
   p.more:SetScript("OnEnter", function(self)
     if not (GameTooltip and self.rest) then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(Fgl[1953], 1, 0.82, 0)
+    GameTooltip:SetText(Fgl[1969], 1, 0.82, 0)
     for _, x in ipairs(self.rest) do GameTooltip:AddDoubleLine(x[1], x[2], 1, 1, 1, 1, 1, 1) end
     GameTooltip:Show()
   end)
@@ -4696,8 +4751,8 @@ local function LogRow(parent, i)
   p.more:Hide()
   v.peers = p
 
-  v[Fgl[2247]] = h.Btn(p, Fgl[2280], 64, function() M.Prova() end, 20)
-  v[Fgl[2247]]:SetPoint("TOPRIGHT", -8, -5)
+  v[Fgl[1075]] = h.Btn(p, Fgl[1339], 64, function() M.Prova() end, 20)
+  v[Fgl[1075]]:SetPoint("TOPRIGHT", -8, -5)
 end
 
 function M.LogLines(all)
@@ -4705,28 +4760,28 @@ function M.LogLines(all)
   local out = {}
   if not c then return out end
   local past, on = Reached()
-  local salvia = c[Fgl[574]] and not M.Waiting(c) and M.BY[c[Fgl[574]]]
+  local salvia = c[Fgl[364]] and not M.Waiting(c) and M.BY[c[Fgl[364]]]
   local last = (on > 0 and on) or (salvia and salvia.i) or past
-  local cur = c[Fgl[1384]] and 0 or ((M.Felce[last] or M.Felce[1])[Fgl[794]])
+  local cur = c[Fgl[1396]] and 0 or ((M.Felce[last] or M.Felce[1])[Fgl[800]])
   local whole = all or not M.closed.cap
-  out[1] = { header = M.Vite, [Fgl[794]] = "cap", top = true, lit = true, open = whole }
+  out[1] = { header = M.Vite, [Fgl[800]] = "cap", top = true, lit = true, open = whole }
   if not whole then return out end
   for a, name in ipairs(M.Girasole2) do
     local open = all or not M.closed[a]
-    out[#out + 1] = { header = name, [Fgl[794]] = a, lit = c[Fgl[1384]] or a == cur, open = open }
+    out[#out + 1] = { header = name, [Fgl[800]] = a, lit = c[Fgl[1396]] or a == cur, open = open }
     if open then
       local more = false
       for i, s in ipairs(M.Felce) do
-        if s[Fgl[794]] == a then
+        if s[Fgl[800]] == a then
           if i <= last then
             local st = i <= past and "past" or (salvia and salvia.i == i and "offer") or (c.state == "ready" and "ready") or "on"
-            out[#out + 1] = { s = s, st = st, [Fgl[794]] = a, id = s.key }
+            out[#out + 1] = { s = s, st = st, [Fgl[800]] = a, id = s.key }
 
             if s.obj and s.obj.kind == "parts" and (st == "on" or st == "ready") then
               for _, k in ipairs(M.PARTS) do
                 local ps = M.PartState(c.prog, k)
                 if ps ~= "new" then
-                  out[#out + 1] = { s = s, part = k, id = s.key .. ":" .. k, [Fgl[794]] = a, st = ps == "given" and "past" or ps == "done" and "ready" or "on" }
+                  out[#out + 1] = { s = s, part = k, id = s.key .. ":" .. k, [Fgl[800]] = a, st = ps == "given" and "past" or ps == "done" and "ready" or "on" }
                 end
               end
             end
@@ -4735,7 +4790,7 @@ function M.LogLines(all)
           end
         end
       end
-      if more and not c[Fgl[1384]] then out[#out + 1] = { hidden = true, [Fgl[794]] = a } end
+      if more and not c[Fgl[1396]] then out[#out + 1] = { hidden = true, [Fgl[800]] = a } end
     end
   end
   return out
@@ -4746,11 +4801,11 @@ function M.Shown()
   local pick, cur
   for _, l in ipairs(lines) do
     if l.s then
-      if l.id == M[Fgl[113]] then pick = l end
+      if l.id == M[Fgl[1284]] then pick = l end
       if l.st ~= "past" and not l.part then cur = l end
     end
   end
-  if not pick then M[Fgl[113]] = nil end
+  if not pick then M[Fgl[1284]] = nil end
   return pick or cur or (function() for i = #lines, 1, -1 do if lines[i].s then return lines[i] end end end)(), M.LogLines()
 end
  function M.LastWord()
@@ -4769,27 +4824,27 @@ function M.TabRead()
     return
   end
   if l.st == "offer" then M.Rosmarino2() return end
-  if l.st == "ready" and l.s.turnin == Fgl[401] then M.OpenComplete() return end
+  if l.st == "ready" and l.s.turnin == Fgl[939] then M.OpenComplete() return end
 
-  if c and c[Fgl[1384]] and l.s.final then M.LastWord() return end
+  if c and c[Fgl[1396]] and l.s.final then M.LastWord() return end
   local q = M.Rosa(l.s, l.st == "past" and "past" or "read")
   q.mode = "read"
   M.Show(q)
 end
  function M.ReadAgain()
   local c = rosmarino()
-  if c and c[Fgl[1384]] then M.LastWord() return end
-  if c and c[Fgl[574]] and not M.Waiting(c) then M.Rosmarino2() return end
-  if c and c.state == "ready" and M.BY[c.step] and M.BY[c.step].turnin == Fgl[401] then M.OpenComplete() return end
+  if c and c[Fgl[1396]] then M.LastWord() return end
+  if c and c[Fgl[364]] and not M.Waiting(c) then M.Rosmarino2() return end
+  if c and c.state == "ready" and M.BY[c.step] and M.BY[c.step].turnin == Fgl[939] then M.OpenComplete() return end
   local s = c and M.BY[c.step]
   if s then local q = M.Rosa(s, "read") q.mode = "read" M.Show(q) end
  end
  function M.TabRefresh(v)
   v = v or M.tab
   if not v then return end
-  v.secret:SetText(Fgl[2233])
-  if v[Fgl[2247]] then v[Fgl[2247]]:SetShown(robinia()) end
-  v.log.track:SetChecked(not (ns.db and ns.db.opts[Fgl[1763]] == false))
+  v.secret:SetText(Fgl[1670])
+  if v[Fgl[1075]] then v[Fgl[1075]]:SetShown(M.Testing()) end
+  v.log.track:SetChecked(not (ns.db and ns.db.opts[Fgl[1776]] == false))
   local h = Hs()
   local shown, lines = M.Shown()
 
@@ -4797,7 +4852,7 @@ end
   L.none:SetShown(#lines == 0)
   for i, row in ipairs(L.rows) do
     local l = lines[i]
-    row.key, row[Fgl[794]] = nil, nil
+    row.key, row[Fgl[800]] = nil, nil
     row.sel:Hide()
     if not l then
       row:Hide()
@@ -4805,8 +4860,8 @@ end
       row:Show()
       local col
       if l.header then
-        row[Fgl[794]] = l[Fgl[794]]
-        row.sign:SetTexture(l.open and Fgl[870] or Fgl[860])
+        row[Fgl[800]] = l[Fgl[800]]
+        row.sign:SetTexture(l.open and Fgl[2035] or Fgl[313])
         row.sign:SetDesaturated(not l.lit)
         row.sign:Show()
         local x = l.top and 2 or 12
@@ -4814,7 +4869,7 @@ end
         row.fs:ClearAllPoints() row.fs:SetPoint("LEFT", x + 18, 0)
         row.fs:SetWidth(170 - x)
         row.fs:SetText(l.header)
-        col = l.lit and M.COL[Fgl[794]] or M.COL.idle
+        col = l.lit and M.COL[Fgl[800]] or M.COL.idle
       else
         row.sign:Hide()
         row.fs:ClearAllPoints() row.fs:SetPoint("LEFT", 36, 0)
@@ -4828,9 +4883,9 @@ end
             row.fs:ClearAllPoints() row.fs:SetPoint("LEFT", 48, 0)
             row.fs:SetWidth(140)
           end
-          local tag = l.st == "ready" and Fgl[677] or (l.st == "offer" and Fgl[684] or "")
+          local tag = l.st == "ready" and Fgl[1915] or (l.st == "offer" and Fgl[837] or "")
           row.fs:SetText((l.part and M.PartTitle(l.part) or M.Title(l.s)) .. tag)
-          col = l.st == "past" and M.COL[Fgl[2160]] or M.COL.on
+          col = l.st == "past" and M.COL[Fgl[292]] or M.COL.on
           if shown and shown.id == l.id then row.sel:SetVertexColor(col[1], col[2], col[3]) row.sel:Show() end
         end
       end
@@ -4840,7 +4895,7 @@ end
 
   local Q = v.quest
   Q.scroll:SetShown(shown ~= nil and shown.s ~= nil)
-  Q[Fgl[1764]]:SetShown(shown ~= nil and shown.s ~= nil)
+  Q[Fgl[1777]]:SetShown(shown ~= nil and shown.s ~= nil)
   if shown and shown.s then
     local c = rosmarino()
     local s = shown.s
@@ -4849,10 +4904,10 @@ end
     Q.goal:SetText(q.goal or "")
     Q.body:SetText(q.body or "")
     local rw = type(q.rewards) == "table" and #q.rewards > 0 and q.rewards or nil
-    Q.rewHead:SetText(rw and Fgl[626] or "")
-    Q.rew:SetText(rw and Fgl[1296] or "")
+    Q.rewHead:SetText(rw and Fgl[94] or "")
+    Q.rew:SetText(rw and Fgl[1377] or "")
     Q.rewRows = M.Rewards(Q, Q.child, Q.rew, rw)
-    Q[Fgl[1764]]:SetText(shown.st == "offer" and Fgl[699] or ((shown.st == "ready" and s.turnin == Fgl[401] and not shown.part) and Fgl[957] or Fgl[2321]))
+    Q[Fgl[1777]]:SetText(shown.st == "offer" and Fgl[2203] or ((shown.st == "ready" and s.turnin == Fgl[939] and not shown.part) and Fgl[1048] or Fgl[2326]))
     local function Ht(fs) local ok, x = pcall(fs.GetStringHeight, fs) return ok and type(x) == "number" and x or 0 end
     local hgt = 6 + Ht(Q.title) + 8 + Ht(Q.goal) + 14 + Ht(Q.descHead) + 6 + Ht(Q.body) + 14 + Ht(Q.rewHead) + 6 + Ht(Q.rew) + 8
       + (Q.rewRows or 0) * M.REW_ROW
@@ -4883,7 +4938,7 @@ end
   for guid, rec in pairs(st and st.members or {}) do
     if type(rec) == "table" and rec.name then
       local x = guid == ns.recordGuid and me or peers[guid]
-      list[#list + 1] = { rec = rec, s = x and x.s or 0, d = x and x.d and 1 or 0, at = fame[guid] or 0, name = U.Short(rec.name) }
+      list[#list + 1] = { rec = rec, s = x and x.s or 0, d = x and x.d and 1 or 0, at = fame[guid] or (x and guid == ns.recordGuid and x.at) or 0, name = U.Short(rec.name) }
     end
   end
   table.sort(list, function(a, b)
@@ -4893,9 +4948,9 @@ end
     return a.name < b.name
   end)
   local function State(x)
-    if x.d == 1 then return Fgl[712] end
-    if x.s > 0 then return Fgl[24] .. x.s .. Fgl[75] end
-    return Fgl[2198]
+    if x.d == 1 then return Fgl[703] end
+    if x.s > 0 then return Fgl[606] .. x.s .. Fgl[179] end
+    return Fgl[928]
   end
   local rows = v.peers.rows
   local cut = #list > #rows and #rows - 1 or #rows
@@ -4906,7 +4961,7 @@ end
     if i == #rows and #list > #rows then
       more.rest = {}
       for j = cut + 1, #list do more.rest[#more.rest + 1] = { list[j].name, State(list[j]) } end
-      row.n:SetText(Fgl[1775] .. (#list - cut) .. Fgl[132])
+      row.n:SetText(Fgl[1708] .. (#list - cut) .. Fgl[1788])
       row.s:SetText("")
     elseif x then
       row.n:SetText((h.Colored and h.Colored(x.rec, true)) or x.name)
@@ -4931,47 +4986,47 @@ function M.TrackInit()
   end
 
   M.TRACK = {
-    [Fgl[1888]] = Fgl[457],
-    [Fgl[1423]] = function(ready)
-      return { Line(Fgl[1377], ready or M.Count(Fgl[924]) >= 1), Line(Fgl[2149], ready) }
+    [Fgl[1903]] = Fgl[138],
+    [Fgl[104]] = function(ready)
+      return { Line(Fgl[998], ready or M.Count(Fgl[1435]) >= 1), Line(Fgl[1271], ready) }
     end,
-    [Fgl[1068]] = Fgl[1547],
-    [Fgl[1533]] = Fgl[1200],
-    [Fgl[2066]] = Fgl[1199],
-    [Fgl[358]] = function() return { Line(Fgl[1744], M.Robinia()), Line(Fgl[1096], M.Acero()) } end,
-    [Fgl[829]] = Fgl[1840],
-    [Fgl[1293]] = Fgl[1628],
-    [Fgl[1661]] = function(ready, p)
-      local n = ready and M.Rovere or p[Fgl[355]] and max(0, min(M.Rovere, floor(Now() - p[Fgl[355]].at))) or 0
-      return { Line(Fgl[1341], ready or M.Anice(M.Dalia)),
-        Line(Fgl[1461], ready, n .. "/" .. M.Rovere .. Fgl[2057]), Line(Fgl[365], ready) }
+    [Fgl[615]] = Fgl[2154],
+    [Fgl[955]] = Fgl[1560],
+    [Fgl[2070]] = Fgl[1210],
+    [Fgl[1049]] = function() return { Line(Fgl[2137], M.Robinia()), Line(Fgl[1773], M.Acero()) } end,
+    [Fgl[1036]] = Fgl[1209],
+    [Fgl[196]] = Fgl[1854],
+    [Fgl[1674]] = function(ready, p)
+      local n = ready and M.Rovere or p[Fgl[361]] and max(0, min(M.Rovere, floor(Now() - p[Fgl[361]].at))) or 0
+      return { Line(Fgl[1641], ready or M.Anice(M.Dalia)),
+        Line(Fgl[1353], ready, n .. "/" .. M.Rovere .. Fgl[1473]), Line(Fgl[2061], ready) }
     end,
-    [Fgl[1230]] = Fgl[1354],
-    [Fgl[836]] = function(ready, p)
+    [Fgl[1335]] = Fgl[705],
+    [Fgl[816]] = function(ready, p)
       local out = {}
       for _, k in ipairs(M.PARTS) do
         local st = ready and "given" or M.PartState(p, k)
         local t = M.PartTitle(k)
-        if st == "new" then out[#out + 1] = { t = "- " .. t .. Fgl[1479], ok = false, dim = true }
-        elseif st == "on" then out[#out + 1] = Line(t, false, k == Fgl[1260] and M[Fgl[701]] and (M[Fgl[701]] .. "/" .. M.Crescione2())
-          or k == Fgl[1801] and p[Fgl[1466]] and (max(0, min(M.Lattuga, floor(Now() - p[Fgl[1466]].at))) .. "/" .. M.Lattuga) or nil)
-        else out[#out + 1] = Line(t, true, st == "done" and Fgl[1553] or nil) end
+        if st == "new" then out[#out + 1] = { t = "- " .. t .. Fgl[1366], ok = false, dim = true }
+        elseif st == "on" then out[#out + 1] = Line(t, false, k == Fgl[1363] and M[Fgl[2204]] and (M[Fgl[2204]] .. "/" .. M.Crescione2())
+          or k == Fgl[1814] and p[Fgl[1919]] and (max(0, min(M.Lattuga, floor(Now() - p[Fgl[1919]].at))) .. "/" .. M.Lattuga) or nil)
+        else out[#out + 1] = Line(t, true, st == "done" and Fgl[1491] or nil) end
       end
       return out
     end,
-    [Fgl[278]] = Fgl[171],
-    [Fgl[2126]] = function(ready) return { Line(Fgl[1350], true), Line(Fgl[1235], ready) } end,
-    [Fgl[2053]] = Fgl[1949],
+    [Fgl[628]] = Fgl[375],
+    [Fgl[2131]] = function(ready) return { Line(Fgl[1129], true), Line(Fgl[1362], ready) } end,
+    [Fgl[2057]] = Fgl[1026],
   }
 
   function M.TrackLines()
     local c = M.Main() and rosmarino()
-    if not c or c[Fgl[1384]] or M.Waiting(c) then return nil end
-    if c[Fgl[574]] then
-      local s = M.BY[c[Fgl[574]]]
+    if not c or c[Fgl[1396]] or M.Waiting(c) then return nil end
+    if c[Fgl[364]] then
+      local s = M.BY[c[Fgl[364]]]
       if not s then return nil end
       local w = M.WHO[s.who]
-      return M.Title(s), { { t = Fgl[69] .. (w and w.names and (Fgl[602] .. WhoName(s.who)) or ""), ok = false } }
+      return M.Title(s), { { t = Fgl[248] .. (w and w.names and (Fgl[349] .. WhoName(s.who)) or ""), ok = false } }
     end
     local s = M.BY[c.step]
     if not s or (c.state ~= "active" and c.state ~= "ready") then return nil end
@@ -4979,36 +5034,36 @@ function M.TrackInit()
     local ready = c.state == "ready" and s.obj ~= nil
     local x = M.TRACK[s.key]
     local out = type(x) == "function" and x(ready, type(c.prog) == "table" and c.prog or {}) or { Line(x or s.goal or "", ready) }
-    if ready then out[#out + 1] = { t = s.turnin == Fgl[401] and Fgl[1233] or (Fgl[910] .. WhoName(s.turnin)), ok = false, now = true } end
+    if ready then out[#out + 1] = { t = s.turnin == Fgl[939] and Fgl[541] or (Fgl[2296] .. WhoName(s.turnin)), ok = false, now = true } end
     return M.Title(s), out
   end
   local function Num(x) return type(x) == "number" and x or nil end
   local function Get(f, k) return f and f[k] and Num(f[k](f)) or nil end
 
   local function Place()
-    local pt = ns.db.ui and ns.db.ui[Fgl[1763]]
+    local pt = ns.db.ui and ns.db.ui[Fgl[1776]]
     local key, set
     local hud = _G.ErPattoHUD
     if type(pt) == "table" and pt[1] and Num(pt[3]) and Num(pt[4]) then
       key, set = "mio", function() tr:SetPoint(pt[1], UIParent, pt[2] or pt[1], pt[3], pt[4]) end
     elseif not (hud and hud.IsShown and hud:IsShown()) then
-      key, set = Fgl[1386], function() tr:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -240) end
+      key, set = Fgl[1029], function() tr:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -240) end
     else
       local line = hud.cac and hud.cac.IsShown and hud.cac:IsShown()
       local strip = _G.ErPattoStato
       local y = line and -24 or -14
-      if strip and strip.IsShown and strip:IsShown() then y = (line and -Fgl[100] or -16) - 44 end
-      local b, l, r, w = Get(hud, Fgl[1546]), Get(hud, Fgl[1313]), Get(hud, Fgl[2291]), Get(UIParent, Fgl[1376])
+      if strip and strip.IsShown and strip:IsShown() then y = (line and -Fgl[62] or -16) - 44 end
+      local b, l, r, w = Get(hud, Fgl[66]), Get(hud, Fgl[415]), Get(hud, Fgl[1325]), Get(UIParent, Fgl[2082])
       local mid = l and r and w and w > 0 and (l + r) / 2 / w or 0.5
       local floorY = (mid > 0.25 and mid < 0.75) and 100 or 2
       if not b or b + y - (tr.high or 0) >= floorY then
-        key, set = Fgl[1912] .. y, function() tr:SetPoint("TOPLEFT", hud, "BOTTOMLEFT", 0, y) end
+        key, set = Fgl[1848] .. y, function() tr:SetPoint("TOPLEFT", hud, "BOTTOMLEFT", 0, y) end
         tr.deep = -y + (tr.high or 0)
-      elseif mid > 0.6 then key, set = Fgl[44], function() tr:SetPoint("BOTTOMRIGHT", hud, "BOTTOMLEFT", -24, -28) end
-      else key, set = Fgl[1226], function() tr:SetPoint("BOTTOMLEFT", hud, "BOTTOMRIGHT", 70, -28) end end
-      if key:sub(1, 5) ~= Fgl[1912] then tr.deep = nil end
+      elseif mid > 0.6 then key, set = Fgl[1928], function() tr:SetPoint("BOTTOMRIGHT", hud, "BOTTOMLEFT", -24, -28) end
+      else key, set = Fgl[979], function() tr:SetPoint("BOTTOMLEFT", hud, "BOTTOMRIGHT", 70, -28) end end
+      if key:sub(1, 5) ~= Fgl[1848] then tr.deep = nil end
     end
-    if key == "mio" or key == Fgl[1386] then tr.deep = nil end
+    if key == "mio" or key == Fgl[1029] then tr.deep = nil end
     if key ~= placed and not tr.moving then
       placed = key
       tr:ClearAllPoints()
@@ -5018,7 +5073,7 @@ function M.TrackInit()
 
   function M.TrackDepth() return tr and tr:IsShown() and tr.deep or 0 end
   local function Build()
-    tr = CreateFrame("Button", Fgl[436], UIParent)
+    tr = CreateFrame("Button", Fgl[1181], UIParent)
     tr:SetSize(W, HEAD)
     tr:SetFrameStrata("LOW")
     tr:SetMovable(true)
@@ -5034,16 +5089,16 @@ function M.TrackInit()
       self.moving = nil
       local p, _, rp, x, y = self:GetPoint()
       ns.db.ui = ns.db.ui or {}
-      ns.db.ui[Fgl[1763]] = { p, rp, x, y }
+      ns.db.ui[Fgl[1776]] = { p, rp, x, y }
       placed = "mio"
     end)
     tr:SetScript("OnClick", function() M.ReadAgain() end)
     tr:SetScript("OnEnter", function(self)
       local h = Hs()
       local c = rosmarino()
-      local s = c and M.BY[c[Fgl[574]] or c.step]
+      local s = c and M.BY[c[Fgl[364]] or c.step]
       if not (h and s) then return end
-      h.Tip(self, { M.Title(s), not c[Fgl[574]] and M.Goal(s, c.prog) or nil })
+      h.Tip(self, { M.Title(s), not c[Fgl[364]] and M.Goal(s, c.prog) or nil })
     end)
     tr:SetScript("OnLeave", function() local h = Hs() if h then h.HideTip() end end)
   end
@@ -5058,7 +5113,7 @@ function M.TrackInit()
   function M.TrackFrame() return tr end
   function M.TrackDraw()
     local title, lines
-    if ns.db and ns.db.opts and ns.db.opts[Fgl[1763]] ~= false then title, lines = M.TrackLines() end
+    if ns.db and ns.db.opts and ns.db.opts[Fgl[1776]] ~= false then title, lines = M.TrackLines() end
     if not title then
       if tick then tick:Cancel() tick = nil end
       if tr then tr:Hide() end
@@ -5100,7 +5155,7 @@ function M.TrackInit()
       tick = C_Timer.NewTicker(1, function()
 
         local c = rosmarino()
-        if c and c.step == Fgl[358] and c.state == "ready" and not c.test and not (M.Robinia() and M.Acero()) then pcall(M.Check) end
+        if c and c.step == Fgl[1049] and c.state == "ready" and not c.test and not (M.Robinia() and M.Acero()) then pcall(M.Check) end
         pcall(M.TrackDraw)
       end)
     end
@@ -5111,112 +5166,111 @@ function M.TrackInit()
 function M.TabLocked()
   local lv = U.Plain(UnitLevel and UnitLevel("player"), "number")
   if lv and lv >= 60 then return false end
-  if M.preview then return false end
-  if robinia() and rosmarino() then return false end
-  return true
- end
+  return not M.Testing()
+end
 
-local edera
- local STATE = { [Fgl[19]] = Fgl[1297], [Fgl[2207]] = Fgl[414], [Fgl[1384]] = Fgl[18] }
+local salice
+ local STATE = { [Fgl[444]] = Fgl[123], [Fgl[1309]] = Fgl[2212], [Fgl[1396]] = Fgl[1553] }
 local function StepIndex()
   local c = rosmarino()
   if not c then return 0 end
-  local s = M.BY[c[Fgl[574]] or c.step]
+  local s = M.BY[c[Fgl[364]] or c.step]
   return s and s.i or 0, s, c
  end
 
 function M.TestGo(i)
   local s = M.Felce[i]
   if not s then return end
-  M[Fgl[2316]], M[Fgl[193]] = nil, nil
+  M[Fgl[269]], M[Fgl[766]] = nil, nil
 
   M.had = nil
   M.Sorbo(s.key, true)
   local c = rosmarino()
-  if c then c[Fgl[2247]] = true end
-  local tamerice = i > M.BY[Fgl[1423]].i and i <= M.BY[Fgl[358]].i
-  if c and (c[Fgl[1006]] ~= nil) ~= tamerice then M.Ginestra(tamerice) end
+  if c then c[Fgl[1075]] = true end
+  local fresia = i > M.BY[Fgl[104]].i and i <= M.BY[Fgl[1049]].i
+  if c and (c[Fgl[1300]] ~= nil) ~= fresia then M.Ginestra(fresia) end
   M.TestDraw()
 end
  function M.PartsFake(give)
-  M[Fgl[1211]] = true
+  M[Fgl[158]] = true
   pcall(function() for _, k in ipairs(M.PARTS) do M.PartTake(k) M.PartDone(k) if give then M.PartGive(k) end end end)
-  M[Fgl[1211]] = nil
+  M[Fgl[158]] = nil
  end
  function M.Erica(what)
   local i, s, c = StepIndex()
-  if c and (what == Fgl[1924] or what == Fgl[1315]) then c[Fgl[2247]] = true end
-  if what == Fgl[108] then
-    if s and c then c[Fgl[574]] = s.key M.Rosmarino2() end
-  elseif what == Fgl[1924] then
-    if s and c[Fgl[574]] then M.Sorbo(s.key) c = rosmarino() end
+  if c and (what == Fgl[1305] or what == Fgl[1940]) then c[Fgl[1075]] = true end
+  if what == Fgl[471] then
+    if s and c then c[Fgl[364]] = s.key M.Rosmarino2() end
+  elseif what == Fgl[1305] then
+    if s and c[Fgl[364]] then M.Sorbo(s.key) c = rosmarino() end
     if s and s.obj and s.obj.kind == "parts" then M.PartsFake(false)
     elseif s and c and c.state == "active" then c.test = true M.Ready() end
-  elseif what == Fgl[1315] then
-    if s and c[Fgl[574]] then M.Sorbo(s.key) c = rosmarino() end
+  elseif what == Fgl[1940] then
+    if s and c[Fgl[364]] then M.Sorbo(s.key) c = rosmarino() end
     if s and c and c.state == "active" then
       if s.obj and s.obj.kind == "parts" then M.PartsFake(true) else c.test = true c.state = "ready" end
     end
     M.OpenComplete()
-  elseif what == Fgl[1596] then
+  elseif what == Fgl[891] then
 
-    glicine = -999
+    mimosa = -999
     M.Timo()
     M.Farro()
-  elseif what == Fgl[214] then
-    M.NotYet(M.BY[Fgl[1423]], M.BY[Fgl[1423]].obj.noItem, M.BY[Fgl[1423]].obj.noVoice)
-  elseif what == Fgl[2200] or what == Fgl[1728] or what == Fgl[1872] then
+  elseif what == Fgl[1609] then
+    M.NotYet(M.BY[Fgl[104]], M.BY[Fgl[104]].obj.noItem, M.BY[Fgl[104]].obj.noVoice)
+  elseif what == Fgl[961] or what == Fgl[2205] or what == Fgl[1886] then
 
-    if not (s and s.key == Fgl[358] and not c[Fgl[574]] and c.state ~= "done") then M.TestGo(M.BY[Fgl[358]].i) end
+    if not (s and s.key == Fgl[1049] and not c[Fgl[364]] and c.state ~= "done") then M.TestGo(M.BY[Fgl[1049]].i) end
     c = rosmarino()
     c.test = nil
-    if what == Fgl[2200] then M[Fgl[2316]] = not M[Fgl[2316]] or nil
-    elseif what == Fgl[1728] then M[Fgl[193]] = not M[Fgl[193]] or nil end
+    if what == Fgl[961] then M[Fgl[269]] = not M[Fgl[269]] or nil
+    elseif what == Fgl[2205] then M[Fgl[766]] = not M[Fgl[766]] or nil end
     M.Check()
-    if what == Fgl[1872] and not M.Giglio(M.BY[Fgl[358]], c) then
-      local q = M.Rosa(M.BY[Fgl[358]], "progress")
-      q.body = M.Say(M.BY[Fgl[358]][Fgl[1387]])
+    if what == Fgl[1886] and not M.Giglio(M.BY[Fgl[1049]], c) then
+      local q = M.Rosa(M.BY[Fgl[1049]], "progress")
+      q.body = M.Say(M.BY[Fgl[1049]][Fgl[1399]])
       M.Show(q)
     end
-  elseif what == Fgl[255] then
+  elseif what == Fgl[2289] then
 
-    if not (s and s.key == Fgl[836] and not c[Fgl[574]] and c.state == "active") then M.TestGo(M.BY[Fgl[836]].i) end
+    if not (s and s.key == Fgl[816] and not c[Fgl[364]] and c.state == "active") then M.TestGo(M.BY[Fgl[816]].i) end
     M.OpenMenu()
-  elseif what == Fgl[1614] then
+  elseif what == Fgl[1627] then
 
     local db, at = DB(), 0
     for n, cl in ipairs(M.CLASSES) do if cl == assenzio() then at = n end end
     local nx = M.CLASSES[at % #M.CLASSES + 1]
-    db[Fgl[320]] = nx ~= MyClass() and nx or nil
-    local p = c and s and s.key == Fgl[836] and type(c.prog) == "table" and c.prog
-    if p then for _, k in ipairs({ "acc", "parts", "given" }) do if type(p[k]) == "table" then p[k][Fgl[1614]] = nil end end end
+    db[Fgl[35]] = nx ~= MyClass() and nx or nil
+    local p = c and s and s.key == Fgl[816] and type(c.prog) == "table" and c.prog
+    if p then for _, k in ipairs({ "acc", "parts", "given" }) do if type(p[k]) == "table" then p[k][Fgl[1627]] = nil end end end
 
-    if not M.Bosso(nx)[Fgl[525]] then M.Bosso(nx, true) end
-  elseif what == Fgl[964] then
+    if not M.Bosso(nx)[Fgl[1643]] then M.Bosso(nx, true) end
+  elseif what == Fgl[593] then
     M.ControlloLog()
     M.ControlloShow()
-  elseif what == Fgl[857] then
+  elseif what == Fgl[668] then
     M.preview = not M.preview
-    if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1763]) end
+    if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1776]) end
     if M.tab and M.tab:IsShown() then M.TabRefresh(M.tab) end
-  elseif what == Fgl[2191] then
-    M.TestGo(M.BY[Fgl[2126]].i)
+  elseif what == Fgl[151] then
+    M.TestGo(M.BY[Fgl[2131]].i)
     c = rosmarino()
     c.test = true
     M.Ready()
-  elseif what == Fgl[1935] then
+  elseif what == Fgl[1951] then
     M.Larice()
-  elseif what == Fgl[403] then
+  elseif what == Fgl[2196] then
     M.Pero2()
-  elseif what == Fgl[563] then
+  elseif what == Fgl[244] then
     local V = ns.Quaderno
     if V and V.Preview then V.Preview("") end
-  elseif what == Fgl[1059] then
-    if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1763]) end
+  elseif what == Fgl[90] then
+    if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1776]) end
   elseif what == "via" then
     local db = DB()
-    if db then db[Fgl[615]], db[Fgl[320]], db[Fgl[1247]] = nil, nil, nil end
-    M.preview, M[Fgl[2316]], M[Fgl[193]] = nil, nil, nil
+    if db then db[Fgl[35]], db[Fgl[2086]] = nil, nil end
+    M.Keep(nil)
+    M.preview, M[Fgl[269]], M[Fgl[766]] = nil, nil, nil
     M.Riso(M.Felce[1].key, true)
   end
   Refresh()
@@ -5225,11 +5279,11 @@ end
  local function Arrow(parent, dir, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(32, 32)
-  local base = Fgl[2284] .. dir .. Fgl[2152]
+  local base = Fgl[930] .. dir .. Fgl[1343]
   b:SetNormalTexture(base .. "Up")
-  b:SetPushedTexture(base .. Fgl[387])
-  b:SetDisabledTexture(base .. Fgl[2102])
-  b:SetHighlightTexture(Fgl[178], "ADD")
+  b:SetPushedTexture(base .. Fgl[2157])
+  b:SetDisabledTexture(base .. Fgl[1281])
+  b:SetHighlightTexture(Fgl[2106], "ADD")
   b:SetScript("OnClick", function()
     if PlaySound then pcall(PlaySound, (SOUNDKIT and SOUNDKIT.IG_ABILITY_PAGE_TURN) or 836) end
     onClick()
@@ -5238,35 +5292,35 @@ end
  end
 
 M.Robinia2 = {
-  { Fgl[1978], Fgl[108], Fgl[2108] },
-  { Fgl[753], Fgl[1924], Fgl[599] },
-  { Fgl[1994], Fgl[1315], Fgl[411] },
-  { Fgl[1349], Fgl[563], Fgl[7], { [Fgl[1888]] = true } },
-  { Fgl[463], Fgl[214], Fgl[70], { [Fgl[1423]] = true } },
-  { Fgl[559], Fgl[1596], Fgl[645], { [Fgl[1068]] = true, [Fgl[1533]] = true, [Fgl[2066]] = true } },
-  { Fgl[1380], Fgl[2200], Fgl[219], { [Fgl[358]] = true } },
-  { Fgl[475], Fgl[1728], Fgl[1681], { [Fgl[358]] = true } },
-  { Fgl[2084], Fgl[1872], Fgl[1943], { [Fgl[358]] = true } },
-  { Fgl[532], Fgl[255], Fgl[673], { [Fgl[836]] = true } },
-  { Fgl[342], Fgl[1614], Fgl[855], { [Fgl[836]] = true } },
-  { Fgl[375], Fgl[964], Fgl[1081], { [Fgl[836]] = true } },
-  { Fgl[1730], Fgl[1935], Fgl[1709], { [Fgl[278]] = true } },
-  { Fgl[1805], Fgl[2191], Fgl[898], { [Fgl[2126]] = true } },
-  { Fgl[378], Fgl[403], Fgl[1739], { [Fgl[2053]] = true } },
-  { Fgl[1265], Fgl[857], Fgl[1657] },
-  { Fgl[803], Fgl[1059], Fgl[667] },
-  { Fgl[990], "via", Fgl[1331] },
+  { Fgl[339], Fgl[471], Fgl[1994] },
+  { Fgl[2112], Fgl[1305], Fgl[29] },
+  { Fgl[621], Fgl[1940], Fgl[2010] },
+  { Fgl[1361], Fgl[244], Fgl[96], { [Fgl[1903]] = true } },
+  { Fgl[559], Fgl[1609], Fgl[1298], { [Fgl[104]] = true } },
+  { Fgl[113], Fgl[891], Fgl[61], { [Fgl[615]] = true, [Fgl[955]] = true, [Fgl[2070]] = true } },
+  { Fgl[603], Fgl[961], Fgl[20], { [Fgl[1049]] = true } },
+  { Fgl[323], Fgl[2205], Fgl[235], { [Fgl[1049]] = true } },
+  { Fgl[1464], Fgl[1886], Fgl[2088], { [Fgl[1049]] = true } },
+  { Fgl[1959], Fgl[2289], Fgl[80], { [Fgl[816]] = true } },
+  { Fgl[250], Fgl[1627], Fgl[143], { [Fgl[816]] = true } },
+  { Fgl[826], Fgl[593], Fgl[381], { [Fgl[816]] = true } },
+  { Fgl[1517], Fgl[1951], Fgl[1743], { [Fgl[628]] = true } },
+  { Fgl[1417], Fgl[151], Fgl[1818], { [Fgl[2131]] = true } },
+  { Fgl[613], Fgl[2196], Fgl[853], { [Fgl[2057]] = true } },
+  { Fgl[1752], Fgl[668], Fgl[1277] },
+  { Fgl[204], Fgl[90], Fgl[809] },
+  { Fgl[129], "via", Fgl[935] },
 }
 
 local ctl
  function M.ControlloShow()
   local h = H()
   if not ctl then
-    ctl = CreateFrame("Frame", Fgl[1847], UIParent)
+    ctl = CreateFrame("Frame", Fgl[1741], UIParent)
     ctl:SetSize(330, 40 + #M.CLASSES * 17 + 22)
     ctl:SetFrameStrata("DIALOG")
     h.Chrome(ctl)
-    ctl.head = h.DialogHeader(ctl, Fgl[375], 130)
+    ctl.head = h.DialogHeader(ctl, Fgl[826], 130)
     ctl:SetPoint("CENTER", 0, 60)
     ctl:EnableMouse(true)
     ctl.x = h.CloseX(ctl, function() ctl:Hide() end)
@@ -5280,22 +5334,22 @@ local ctl
       b:SetJustifyH("LEFT")
       ctl.rows[i] = { a = a, b = b }
     end
-    if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1847]) end
+    if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1741]) end
   end
   for i, r in ipairs(M.Controllo()) do
     local row = ctl.rows[i]
     row.a:SetText(r.cl:sub(1, 1) .. r.cl:sub(2):lower())
-    row.b:SetText(r.miss and (Fgl[1463] .. r.miss .. "|r") or r.tried and Fgl[784] or r.live and Fgl[471] or Fgl[846])
+    row.b:SetText(r.miss and (Fgl[1861] .. r.miss .. "|r") or r.tried and Fgl[1475] or r.live and Fgl[790] or Fgl[1447])
   end
   ctl:Show()
 end
- local function basilico()
+ local function peonia()
   local h = H()
-  local f = CreateFrame("Frame", Fgl[1391], UIParent)
+  local f = CreateFrame("Frame", Fgl[1272], UIParent)
   f:SetSize(318, 330)
   f:SetFrameStrata("DIALOG")
   h.Chrome(f)
-  f.head = h.DialogHeader(f, Fgl[2078], 170)
+  f.head = h.DialogHeader(f, Fgl[1403], 170)
   f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -160)
   f:SetMovable(true)
   f:EnableMouse(true)
@@ -5303,12 +5357,12 @@ end
   f:SetScript("OnDragStart", function(self) self:StartMoving() end)
   f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
   f.x = h.CloseX(f, function() f:Hide() end)
-  f.prev = Arrow(f, Fgl[1691], function() local i = StepIndex() M.TestGo(math.max(1, i - 1)) end)
-  f.prev:SetPoint("TOPLEFT", 18, -Fgl[100])
-  f.next = Arrow(f, Fgl[1991], function() local i = StepIndex() M.TestGo(math.min(#M.Felce, i + 1)) end)
-  f.next:SetPoint("TOPRIGHT", -18, -Fgl[100])
+  f.prev = Arrow(f, Fgl[1244], function() local i = StepIndex() M.TestGo(math.max(1, i - 1)) end)
+  f.prev:SetPoint("TOPLEFT", 18, -Fgl[62])
+  f.next = Arrow(f, Fgl[1704], function() local i = StepIndex() M.TestGo(math.min(#M.Felce, i + 1)) end)
+  f.next:SetPoint("TOPRIGHT", -18, -Fgl[62])
   f.step = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  f.step:SetPoint("TOP", 0, -Fgl[100])
+  f.step:SetPoint("TOP", 0, -Fgl[62])
   f.step:SetWidth(200)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   f.title:SetPoint("TOP", f.step, "BOTTOM", 0, -3)
@@ -5334,51 +5388,51 @@ end
   f.foot = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   f.foot:SetPoint("BOTTOM", 0, 16)
   f.foot:SetWidth(280)
-  if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1391]) end
+  if UISpecialFrames then table.insert(UISpecialFrames, Fgl[1272]) end
   f:Hide()
-  edera = f
+  salice = f
   return f
  end
  function M.TestDraw()
-  if not (edera and edera:IsShown()) then return end
+  if not (salice and salice:IsShown()) then return end
   local i, s, c = StepIndex()
-  if c and c[Fgl[1384]] then
-    edera.step:SetText(Fgl[755])
-    edera.title:SetText(Fgl[212])
-    edera.state:SetText(Fgl[106])
+  if c and c[Fgl[1396]] then
+    salice.step:SetText(Fgl[2007])
+    salice.title:SetText(Fgl[443])
+    salice.state:SetText(Fgl[225])
   elseif s then
-    edera.step:SetText(Fgl[24] .. i .. Fgl[1505] .. #M.Felce .. Fgl[1444] .. ((M.BY[Fgl[829]] and i > M.BY[Fgl[829]].i) and 2 or 1) .. ")")
-    edera.title:SetText(M.Title(s))
-    edera.state:SetText(M.Biancospino(c) and Fgl[500] or c[Fgl[574]] and Fgl[1322] or (STATE[c.state] or "?"))
+    salice.step:SetText(Fgl[606] .. i .. Fgl[182] .. #M.Felce .. Fgl[825] .. ((M.BY[Fgl[1036]] and i > M.BY[Fgl[1036]].i) and 2 or 1) .. ")")
+    salice.title:SetText(M.Title(s))
+    salice.state:SetText(M.Biancospino(c) and Fgl[1456] or c[Fgl[364]] and Fgl[509] or (STATE[c.state] or "?"))
   else
-    edera.step:SetText(Fgl[1020])
-    edera.title:SetText("")
-    edera.state:SetText(Fgl[1623])
+    salice.step:SetText(Fgl[1334])
+    salice.title:SetText("")
+    salice.state:SetText(Fgl[805])
   end
-  edera.prev:SetEnabled(i > 1)
-  edera.next:SetEnabled(i < #M.Felce)
+  salice.prev:SetEnabled(i > 1)
+  salice.next:SetEnabled(i < #M.Felce)
   local bits = {}
-  if c and c[Fgl[1006]] then bits[#bits + 1] = Fgl[2145] .. (Fem() and "a" or "o") end
-  if s and c.state == "active" and not c[Fgl[574]] and s.obj then
-    if s.obj.kind == Fgl[815] then
-      bits[#bits + 1] = M.Anice(M.Camelia) and Fgl[1796] or Fgl[1964]
-      bits[#bits + 1] = M.Around(M.WHO[Fgl[693]]) and Fgl[1119] or Fgl[2180]
-    elseif s.obj.kind == Fgl[355] then bits[#bits + 1] = M.Anice(M.Dalia) and Fgl[1419] or Fgl[174] end
+  if c and c[Fgl[1300]] then bits[#bits + 1] = Fgl[1636] .. (Fem() and "a" or "o") end
+  if s and c.state == "active" and not c[Fgl[364]] and s.obj then
+    if s.obj.kind == Fgl[26] then
+      bits[#bits + 1] = M.Anice(M.Camelia) and Fgl[2150] or Fgl[1809]
+      bits[#bits + 1] = M.Around(M.WHO[Fgl[1324]]) and Fgl[1980] or Fgl[1128]
+    elseif s.obj.kind == Fgl[361] then bits[#bits + 1] = M.Anice(M.Dalia) and Fgl[2185] or Fgl[1431] end
   end
-  if M.preview then bits[#bits + 1] = Fgl[1310] end
-  if M[Fgl[2316]] then bits[#bits + 1] = Fgl[592] end
-  if M[Fgl[193]] then bits[#bits + 1] = Fgl[530] .. (Fem() and "a" or "o") end
-  edera.foot:SetText(#bits > 0 and table.concat(bits, ", ") or "")
+  if M.preview then bits[#bits + 1] = Fgl[1492] end
+  if M[Fgl[269]] then bits[#bits + 1] = Fgl[1613] end
+  if M[Fgl[766]] then bits[#bits + 1] = Fgl[2059] .. (Fem() and "a" or "o") end
+  salice.foot:SetText(#bits > 0 and table.concat(bits, ", ") or "")
 
   local x, y0 = 0, 96
   local key = s and s.key
   local group
   for _, b in ipairs(M.Robinia2) do
-    local btn = edera.btns[b[2]]
+    local btn = salice.btns[b[2]]
     local on = not b[4] or (key ~= nil and b[4][key] == true)
     btn:SetShown(on)
     if on then
-      local g = b[4] and 2 or (b[2] == Fgl[108] or b[2] == Fgl[1924] or b[2] == Fgl[1315]) and 1 or 3
+      local g = b[4] and 2 or (b[2] == Fgl[471] or b[2] == Fgl[1305] or b[2] == Fgl[1940]) and 1 or 3
       if group and (g ~= group or x == 3) then x, y0 = 0, y0 + 26 end
       group = g
       btn:ClearAllPoints()
@@ -5390,87 +5444,102 @@ end
   local cl = assenzio()
   local list, t = {}, M.Bosso(cl)
   local y = y0 + 34
-  local cicoria = key == Fgl[836]
-  edera.cl:SetShown(cicoria)
+  local cicoria = key == Fgl[816]
+  salice.cl:SetShown(cicoria)
   if cicoria then
-    edera.cl:ClearAllPoints()
-    edera.cl:SetPoint("TOPLEFT", 20, -y)
-    edera.cl:SetText(M.PartTitle(Fgl[1614]) .. ": " .. cl:sub(1, 1) .. cl:sub(2):lower() .. (t[Fgl[525]] and Fgl[1370] or ""))
-    list[1] = { "acc", Fgl[1797] }
+    salice.cl:ClearAllPoints()
+    salice.cl:SetPoint("TOPLEFT", 20, -y)
+    salice.cl:SetText(M.PartTitle(Fgl[1627]) .. ": " .. cl:sub(1, 1) .. cl:sub(2):lower() .. (t[Fgl[1643]] and Fgl[1127] or ""))
+    list[1] = { "acc", Fgl[1382] }
     for _, l in ipairs(M.Segale2[cl]) do list[#list + 1] = { l[1], M.Orzo() and l[3] or l[2] } end
-    list[#list + 1] = { Fgl[220], Fgl[1569] }
+    list[#list + 1] = { Fgl[1478], Fgl[1810] }
     y = y + 18
   end
   local liveKey, live = M.Leccio2()
-  for n = 1, max(#list, #edera.rows) do
-    local x, r = list[n], edera.rows[n]
+  for n = 1, max(#list, #salice.rows) do
+    local x, r = list[n], salice.rows[n]
     if x and not r then
-      r = CreateFrame("Frame", nil, edera)
+      r = CreateFrame("Frame", nil, salice)
       r.box = r:CreateTexture(nil, "ARTWORK")
-      r.box:SetTexture(Fgl[994])
+      r.box:SetTexture(Fgl[1582])
       r.box:SetSize(20, 20)
       r.box:SetPoint("TOPLEFT", 0, 3)
       r.tick = r:CreateTexture(nil, "OVERLAY")
-      r.tick:SetTexture(Fgl[616])
+      r.tick:SetTexture(Fgl[857])
       r.tick:SetAllPoints(r.box)
-      r[Fgl[1387]] = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      r[Fgl[1387]]:SetPoint("TOPLEFT", 23, -2)
-      r[Fgl[1387]]:SetWidth(254)
-      r[Fgl[1387]]:SetJustifyH("LEFT")
-      edera.rows[n] = r
+      r[Fgl[1399]] = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      r[Fgl[1399]]:SetPoint("TOPLEFT", 23, -2)
+      r[Fgl[1399]]:SetWidth(254)
+      r[Fgl[1399]]:SetJustifyH("LEFT")
+      salice.rows[n] = r
     end
     if r then r:SetShown(x ~= nil) end
     if x then
       local done = t[x[1]] == true
-      r.key, r[Fgl[1384]] = x[1], done
-      r[Fgl[1387]]:SetText(x[2] .. (x[1] == liveKey and not done and Fgl[871] .. live .. "|r" or ""))
-      r[Fgl[1387]]:SetTextColor(done and 0.5 or 1, done and 0.5 or 1, done and 0.5 or 1)
+      r.key, r[Fgl[1396]] = x[1], done
+      r[Fgl[1399]]:SetText(x[2] .. (x[1] == liveKey and not done and Fgl[573] .. live .. "|r" or ""))
+      r[Fgl[1399]]:SetTextColor(done and 0.5 or 1, done and 0.5 or 1, done and 0.5 or 1)
       r.tick:SetShown(done)
-      local h = max(18, (tonumber(r[Fgl[1387]]:GetStringHeight()) or 10) + 7)
+      local h = max(18, (tonumber(r[Fgl[1399]]:GetStringHeight()) or 10) + 7)
       r:SetSize(280, h)
       r:ClearAllPoints()
       r:SetPoint("TOPLEFT", 20, -y)
       y = y + h
     end
   end
-  edera:SetHeight(y + 34)
+  salice:SetHeight(y + 34)
 end
- M[Fgl[2280]] = function()
-  if not robinia() then return false end
-  local f = edera or basilico()
+ M[Fgl[1339]] = function()
+  if not M.Testing() then return false end
+  local f = salice or peonia()
   if f:IsShown() then f:Hide() else f:Show() M.TestDraw() end
   return true
  end
 
+ns.On(Fgl[1979], function(on)
+  M.preview, M[Fgl[269]], M[Fgl[766]], M.had = nil, nil, nil, nil
+  lino = nil
+  if betulla then pcall(betulla.EnableKeyboard, betulla, false) end
+  if M.Main() then pcall(M.CloseQuest) end
+  if not on then
+    if salice then salice:Hide() end
+    if ctl then ctl:Hide() end
+    if M.On() then M.Stop() end
+  end
+  pcall(M.WatchOn)
+  Refresh()
+  M.Check()
+end)
+
 function M.Cmd(arg)
-  arg = tostring(arg or ""):gsub(Fgl[531], ""):gsub("%s+$", "")
-  local w, rest = arg:match(Fgl[1168])
+  arg = tostring(arg or ""):gsub(Fgl[970], ""):gsub("%s+$", "")
+  local w, rest = arg:match(Fgl[434])
   w = (w or ""):lower()
-  if w == "" then if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1763]) end return end
-  if not robinia() then U.Say(Fgl[2241]) return end
-  local db = DB()
-  if w == Fgl[1638] then
+  if w == "" then if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1776]) end return end
+  if not robinia() then U.Say(Fgl[714]) return end
+  if not M.Testing() then U.Say(Fgl[2246]) return end
+  if w == Fgl[1651] then
     local key = M.BY[rest] and rest or (M.Felce[tonumber(rest) or 0] and M.Felce[tonumber(rest)].key)
-    if not key then U.Say(Fgl[334] .. table.concat((function() local t = {} for _, s in ipairs(M.Felce) do t[#t + 1] = s.key end return t end)(), ", ")) return end
+    if not key then U.Say(Fgl[169] .. table.concat((function() local t = {} for _, s in ipairs(M.Felce) do t[#t + 1] = s.key end return t end)(), ", ")) return end
     M.Sorbo(key)
-    if rosmarino() then rosmarino()[Fgl[2247]] = true end
-    U.Say(Fgl[1314] .. key .. ".")
-  elseif w == Fgl[1924] then
+    if rosmarino() then rosmarino()[Fgl[1075]] = true end
+    U.Say(Fgl[1326] .. key .. ".")
+  elseif w == Fgl[1305] then
     local s, c = Cur()
     if s and s.obj and s.obj.kind == "parts" then M.PartsFake(true)
-    elseif s then c.test, c[Fgl[2247]] = true, true c.state = "active" M.Ready() end
-  elseif w == Fgl[108] then
+    elseif s then c.test, c[Fgl[1075]] = true, true c.state = "active" M.Ready() end
+  elseif w == Fgl[471] then
     if M.BY[rest] then M.Riso(rest) end
-  elseif w == Fgl[857] then
+  elseif w == Fgl[668] then
     M.preview = not M.preview
-    U.Say(Fgl[496] .. (M.preview and Fgl[611] or Fgl[1092]))
-    if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1763]) end
+    U.Say(Fgl[145] .. (M.preview and Fgl[1304] or Fgl[1101]))
+    if ns.UI and ns.UI.Show then ns.UI.Show(Fgl[1776]) end
     if M.tab and M.tab:IsShown() then M.TabRefresh(M.tab) end
   elseif w == "via" then
-    if db then db[Fgl[615]] = nil end
+    M.Keep(nil)
     Refresh()
-    U.Say(Fgl[131])
-  elseif w == Fgl[2247] then
+    U.Say(Fgl[115])
+  elseif w == Fgl[1075] then
     M.Prova()
   end
  end
@@ -5479,7 +5548,7 @@ function M.Cmd(arg)
   if orig then
     SlashCmdList.ERPATTO = function(raw)
       local s = tostring(raw or "")
-      local rest = s:match(Fgl[1400])
+      local rest = s:match(Fgl[1412])
       if rest then M.Cmd(rest) return end
       return orig(raw)
     end
@@ -5488,9 +5557,9 @@ function M.Cmd(arg)
  do
   local X = ns.Extras
   if X and type(X.INFO) == "table" then
-    X.INFO[Fgl[1763]] = { Fgl[2111], Fgl[1508],
-      Fgl[8],
-      Fgl[1655] }
+    X.INFO[Fgl[1776]] = { Fgl[1388], Fgl[1521],
+      Fgl[526],
+      Fgl[1668] }
   end
-  if ns.UI and ns.UI.AddView then ns.UI.AddView(Fgl[1763], Fgl[2111], M.TabBuild, M.TabRefresh, Fgl[206], M.TabLocked) end
+  if ns.UI and ns.UI.AddView then ns.UI.AddView(Fgl[1776], Fgl[1388], M.TabBuild, M.TabRefresh, Fgl[218], M.TabLocked) end
  end

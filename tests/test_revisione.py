@@ -249,6 +249,16 @@ secs(120)
 check('nameplates' not in str(B.ns.Extras.ShareText()), 'the text to share: names and nothing else')
 check(not any(c.errors() for c in clients), 'no errors in the second look')
 
+# ---- er capo's test mode turned on and off: the friends' old deaths don't come out again as news, the fake ones go
+A, B = patto(('AAA', 'Er Gnomo'), ('BBB', 'Er Pietro')) if 'patto' in globals() else (A, B)
+A.ns.db.news = A.lua.table(); A.ns.Sfide.Update()
+news = lambda: [str(x.t) for x in A.ns.News.List().values()]
+B.ns.P.UpdateSelf(B.ns.state, B.ns.recordGuid, B.lua.table_from({'rip': B.lua.table_from([B.lua.table_from({'at': int(T[0]) - 5000 * k, 'l': 40, 'w': 'parole %d' % k, 'z': 'Westfall', 'k': 'Hogger'}) for k in range(1, 6)])}), 'rip')
+secs(60); A.ns.Sfide.Update(); A.ns.db.news = A.lua.table()
+for _ in range(2):
+    A.ns.SetTestMode(True); A.ns.Sfide.Update(); secs(5); A.ns.SetTestMode(False); A.ns.Sfide.Update(); secs(5)
+check(not any('parole' in t for t in news()), 'test mode on and off: no old news (%s)' % news()[:2])
+
 # ---------------------------------------------------------------- the game reinstalled: the record comes back
 # (Er Matto, 23 dic: he put the code in and only er Gnomo was there, just updated: his good copy had been put at
 # version zero, wasn't given back, and the blank one went over it; quests and hours only as the game tells them)

@@ -1392,9 +1392,12 @@ end
 local shown = {} -- dialogs already opened in this session (a reload opens them again if still due)
 function S.Forget() shown = {} end
 local quiet = true -- the first pass after login only learns what is already there
+local lastBook     -- (and the first one on another book: er capo's test mode has its own. Without this, turned off, all
+                   -- the deaths and the duels in the friends' records came out again as news)
 function S.Update()
   local st = Store()
   if not st or not P.HasSettings(ns.state) then return end
+  if st ~= lastBook then quiet, lastBook = true, st end
   -- too many announced in one session: start over, and this pass only learns again what's there
   if (st.toldN or 0) > S.TOLD_MAX then
     S.TrimTold(st, ns.Tombola and ns.Tombola.BookKey and ns.Tombola.BookKey() or ns.state.code, true)
