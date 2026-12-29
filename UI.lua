@@ -1678,7 +1678,7 @@ local function BuildImp()
   local o = function() return ns.db.opts end
   v.checks = {
     Check(b3, "Avvisi in chat (ding dell'amichi, cambi de squadra, settimana nova)", function() return o().notify end, function(x) o().notify = x end),
-    Check(b3, "Barretta cor cap sullo schermo (se trascina)", function() return o().hud end, function(x) o().hud = x end),
+    Check(b3, "Barretta sullo schermo (se trascina)", function() return o().hud end, function(x) o().hud = x end),
     Check(b3, "Avvisame si 'na quest me fa fa' ding oltre er cap", function() return o().questWarn end, function(x) o().questWarn = x end),
     Check(b3, "Titoli dell'amichi in chat davanti a quello che scriveno", function() return o().chatTitles ~= false end, function(x) o().chatTitles = x end),
     Check(b3, "Annunci der patto (ding, epici, morti ridicole, tombole, gogne)", function() return o().toasts end, function(x) o().toasts = x end),
@@ -2324,28 +2324,32 @@ end
 -- It fills from last week's cap to this week's cap: blue while you're behind, green at the cap, red above it.
 -- Text: the cap, how far you are from it, the next cap.
 local hud
-local function BuildHUD()
-  hud = CreateFrame("StatusBar", "ErPattoHUD", UIParent)
-  hud:SetSize(195, 13)
-  local pt = ns.db and ns.db.ui and ns.db.ui.hud
-  if type(pt) == "table" and pt[1] then hud:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4]) else hud:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 150) end
-  hud:SetStatusBarTexture(BAR)
-  hud:SetMinMaxValues(0, 1)
-  hud:SetValue(0)
-  local bg = hud:CreateTexture(nil, "BACKGROUND")
+local HUD_UP = 26 -- the second bar, over the first (from 60 on)
+local function CastBar(bar)
+  bar:SetSize(195, 13)
+  bar:SetStatusBarTexture(BAR)
+  bar:SetMinMaxValues(0, 1)
+  bar:SetValue(0)
+  local bg = bar:CreateTexture(nil, "BACKGROUND")
   bg:SetAllPoints()
   bg:SetColorTexture(0, 0, 0, 0.5)
-  local border = hud:CreateTexture(nil, "OVERLAY")
+  local border = bar:CreateTexture(nil, "OVERLAY")
   border:SetTexture("Interface\\CastingBar\\UI-CastingBar-Border")
   border:SetSize(256, 64)
   border:SetPoint("TOP", 0, 28)
-  hud.spark = hud:CreateTexture(nil, "OVERLAY", nil, 1)
-  hud.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
-  hud.spark:SetBlendMode("ADD")
-  hud.spark:SetSize(32, 32)
-  hud.text = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  hud.text:SetPoint("TOP", 0, 5)
-  hud.text:SetSize(185, 16)
+  bar.spark = bar:CreateTexture(nil, "OVERLAY", nil, 1)
+  bar.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+  bar.spark:SetBlendMode("ADD")
+  bar.spark:SetSize(32, 32)
+  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  bar.text:SetPoint("TOP", 0, 5)
+  bar.text:SetSize(185, 16)
+end
+local function BuildHUD()
+  hud = CreateFrame("StatusBar", "ErPattoHUD", UIParent)
+  CastBar(hud)
+  local pt = ns.db and ns.db.ui and ns.db.ui.hud
+  if type(pt) == "table" and pt[1] then hud:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4]) else hud:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 150) end
   -- how far over or under the cap: small, just outside the right end of the bar (never red on red)
   hud.over = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   hud.over:SetPoint("LEFT", hud, "RIGHT", 10, 1)
@@ -2385,11 +2389,33 @@ local function BuildHUD()
   end)
   hud:SetScript("OnEnter", function(self) if self.tip then Tip(self, self.tip) end end)
   hud:SetScript("OnLeave", HideTip)
+  -- la strada der 60: the bosses' bar over the rank's (over, so that what hangs under the bar stays where it is); it
+  -- moves and opens the window with it
+  local up = CreateFrame("StatusBar", nil, hud)
+  CastBar(up)
+  up:SetPoint("TOP", hud, "TOP", 0, HUD_UP)
+  up:EnableMouse(true)
+  up:RegisterForDrag("LeftButton")
+  for _, ev in ipairs({ "OnDragStart", "OnDragStop", "OnMouseUp" }) do
+    up:SetScript(ev, function(_, ...) hud:GetScript(ev)(hud, ...) end)
+  end
+  up:SetScript("OnEnter", function(self) if self.tip then Tip(self, self.tip) end end)
+  up:SetScript("OnLeave", HideTip)
+  up:Hide()
+  hud.up = up
 end
 
-local function HudColor(r, g, b)
-  hud:SetStatusBarColor(r, g, b)
-  hud.spark:SetVertexColor(r, g, b)
+local function HudColor(r, g, b, bar)
+  bar = bar or hud
+  bar:SetStatusBarColor(r, g, b)
+  bar.spark:SetVertexColor(r, g, b)
+end
+local function HudFill(bar, fill, text)
+  bar:SetValue(fill)
+  bar.text:SetText(text)
+  bar.spark:ClearAllPoints()
+  bar.spark:SetPoint("CENTER", bar, "LEFT", fill * 195, 0)
+  bar.spark:SetShown(fill > 0 and fill < 1)
 end
 
 function UI.RefreshHUD()
@@ -2404,7 +2430,18 @@ function UI.RefreshHUD()
   local now = U.Now()
   local fill, text, nextText, over = 0, "", "", ""
   local tip = { "Er Patto" }
-  if not st then
+  -- from 60 on: la strada der 60 (Strada.lua) in place of the cap, the bosses over the PvP rank
+  local boss, rank
+  if ns.Strada and ns.Strada.On() then boss, rank = ns.Strada.Hud() end
+  hud.up:SetShown(boss ~= nil)
+  if hud.SetClampRectInsets then hud:SetClampRectInsets(0, 0, boss and HUD_UP or 0, 0) end
+  if boss then
+    if boss.fill >= 1 then HudColor(0.1, 0.75, 0.1, hud.up) else HudColor(0.0, 0.39, 0.88, hud.up) end
+    HudFill(hud.up, boss.fill, boss.text)
+    hud.up.tip = boss.tip
+    HudColor(0.75, 0.1, 0.1)
+    fill, text, tip = rank.fill, rank.text, rank.tip
+  elseif not st then
     HudColor(0.5, 0.5, 0.5)
     text = ns.alt and "Alt" or "Scegli la squadra"
   elseif st.lifted then
@@ -2451,13 +2488,9 @@ function UI.RefreshHUD()
     if st.nextCap > st.cap then tip[#tip + 1] = "Prossimo cap " .. st.nextCap .. ", tra " .. U.Until(st.unlockAt - now) .. "." end
   end
   hud.tip = tip
-  hud:SetValue(fill)
-  hud.text:SetText(text)
+  HudFill(hud, fill, text)
   hud.over:SetText(over)
   hud.next:SetText(nextText)
-  hud.spark:ClearAllPoints()
-  hud.spark:SetPoint("CENTER", hud, "LEFT", fill * 195, 0)
-  hud.spark:SetShown(fill > 0 and fill < 1)
   -- the caciara line
   local c = ns.Lunario and ns.Lunario.HudLine and ns.Lunario.HudLine(now)
   if c then

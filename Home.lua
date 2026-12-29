@@ -132,6 +132,8 @@ end
 -- the top band (er cartellone, er paparazzo) and how much it takes from the boxes under it
 Home.BAND = 72
 Home.BAND_TAKES = 78
+-- the caciare: the next two (the others are in their tab); the news take the rest of the column
+Home.CAC, Home.CAC_H, Home.NEWS_H = 2, 70, 190
 
 local function Title(box, text)
   local t = H.Text(box, "GameFontNormal", text, 330)
@@ -160,6 +162,8 @@ local function Build()
   v.tip:SetPoint("TOPLEFT", 14, -106)
   v.tip:SetHeight(44)
   if v.tip.SetJustifyV then v.tip:SetJustifyV("TOP") end
+  -- (from 60 on, la strada der 60 in its place)
+  if ns.Strada then ns.Strada.Build(v) end
 
   -- online now
   local b = H.Box(v, 368, 96)
@@ -218,14 +222,14 @@ local function Build()
   cb:SetScript("OnLeave", H.HideTip)
 
   -- the caciare of my squadra still to come: when, how long to go, and if I'm in (a click opens it)
-  local k = H.Box(v, 368, 104)
+  local k = H.Box(v, 368, Home.CAC_H)
   k:SetPoint("TOPLEFT", 0, -184)
   v.cacBox = k
   v.cacTitle = Title(k, "Caciare")
   v.cacNew = H.Btn(k, "Nova", 60, function() if ns.Lunario then ns.Lunario.OpenNew() end end, 18)
   v.cacNew:SetPoint("TOPRIGHT", -10, -7)
   v.cac = {}
-  for i = 1, 4 do
+  for i = 1, Home.CAC do
     local r = CreateFrame("Button", nil, k)
     r:SetSize(346, 16)
     r:SetPoint("TOPLEFT", 10, -28 - (i - 1) * 17)
@@ -246,12 +250,12 @@ local function Build()
 
   -- news
   -- (shorter, with fewer lines, when the top is taken)
-  local c = H.Box2(v, 368, 156 - Home.BAND_TAKES, 368, 156)
-  c:SetPoint("TOPLEFT", 0, -296)
+  local c = H.Box2(v, 368, Home.NEWS_H - Home.BAND_TAKES, 368, Home.NEWS_H)
+  c:SetPoint("TOPLEFT", 0, -192 - Home.CAC_H)
   v.newsBox = c
   v.newsTitle = Title(c, "Notizie")
   v.news = {}
-  for i = 1, 7 do
+  for i = 1, 9 do
     local r = CreateFrame("Frame", nil, c)
     r:SetSize(344, 16)
     r:SetPoint("TOPLEFT", 12, -30 - (i - 1) * 17)
@@ -404,12 +408,14 @@ local function Band(v)
   local pz = SZ and SZ.Active("pz")
   local taken = (cb or pz) and Home.BAND_TAKES or 0
   local function put(box, x, y) box:ClearAllPoints() box:SetPoint("TOPLEFT", x, y - taken) end
-  put(v.capBox, 0, 0) put(v.onBox, 376, 0) put(v.crownBox, 376, -100) put(v.cacBox, 0, -184)
-  put(v.newsBox, 0, -296) put(v.weekBox, 376, -184)
+  put(v.capBox, 0, 0) put(v.onBox, 376, 0)
+  if v.roadBox then put(v.roadBox, 0, 0) end
+  put(v.crownBox, 376, -100) put(v.cacBox, 0, -184)
+  put(v.newsBox, 0, -192 - Home.CAC_H) put(v.weekBox, 376, -184)
   v.newsBox:SetBig(taken == 0)
   v.weekBox:SetBig(taken == 0)
   -- the lines that fit
-  v.newsFit = math.floor(((taken == 0 and 156 or 156 - taken) - 52) / 17) + 1
+  v.newsFit = math.floor((Home.NEWS_H - taken - 52) / 17) + 1
   v.weekFit = math.floor(((taken == 0 and 268 or 268 - taken) - 30 - 79 - 12) / 17) + 1
   local both = cb and pz
   if cb then
@@ -442,6 +448,10 @@ local function Refresh(v)
   local st = ns.MyStatus()
   local list = UI.Members()
   Band(v)
+  local road = v.roadBox and ns.Strada.On() or false
+  v.capBox:SetShown(not road)
+  if v.roadBox then v.roadBox:SetShown(road) end
+  if road then ns.Strada.Refresh(v) end
   -- my cap
   local team = st and st.team
   v.team:SetText(team and team.name or "")
@@ -478,7 +488,8 @@ local function Refresh(v)
   local open = 0
   local now = U.Now()
   for _, e in ipairs(up) do local _, _, mine = L.Answers(e) if mine == nil and L.State(e, now) == "prossimo" then open = open + 1 end end
-  v.cacTitle:SetText("Caciare" .. (open > 0 and (" |cffff8000(" .. open .. (open == 1 and " nova" or " nove") .. ")|r") or ""))
+  v.cacTitle:SetText("Caciare" .. (open > 0 and (" |cffff8000(" .. open .. (open == 1 and " nova" or " nove") .. ")|r") or "")
+    .. (#up > Home.CAC and (GREY .. "  e artre " .. (#up - Home.CAC) .. "|r") or ""))
   for i, r in ipairs(v.cac) do
     local e = up[i]
     if e then

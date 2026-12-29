@@ -196,6 +196,7 @@ end
 ----------------------------------------------------------------------
 X.INFO = {
   casa = { "Baretto", "Er cap tuo e che fà mo', chi è online, le notizie der patto e chi guida la settimana.",
+    "Ar 60, ar posto der cap, ce sta la strada der 60: li raid co' li boss che avete buttato giù (se segnano da soli, si state in armeno 5 der patto), er prossimo raid, er pezzo tuo più scarso, l'oro pe' la epic mount e er rank PvP fino all'urtimo.",
     "Ar primo login dopo er reset esce er Bollettino co' la settimana passata: la settimana tua, li titoli, le piotte, li ricchi, er cimitero, er Colosseo, le tombole e la schedina.",
     "Er Paolo: quanno te succede quarcosa de raro, te chiama ar cellulare (lo senti solo te); te chiama pure quanno 'n amico je paga lo squillo. Attaccaje in faccia costa 20 piotte. /patto paolo no: nun te chiama più." },
   pg = { "Personaggio", "Er personaggio tuo o de 'n amico (lo scegli a destra): equipaggiamento e piazzamenti ner patto.",
@@ -204,7 +205,7 @@ X.INFO = {
     "Si rivenni 'na cosa comprata all'asta conta solo er guadagno: er prezzo, meno la tassa de l'asta, meno quanto l'avevi pagata. Si ce rimetti, la perdita se leva dai prossimi sordi che fai.",
     "Quello che spenni pe' te nun leva gnente; li regali e li scambi co' l'antri giocatori nun contano." },
   cap = { "Cap", "Ogni settimana c'è 'n livello massimo pe' squadra, che dipende da quante ore gioca. Nun lo superà.",
-    "La barretta sotto lo schermo è blu si stai indietro, verde ar cap, rossa sopra. Si 'na quest te fa passà er cap, l'addon t'avvisa prima.",
+    "La barretta sotto lo schermo è blu si stai indietro, verde ar cap, rossa sopra. Dar 60 so' due: li boss der patto e er rank PvP. Si 'na quest te fa passà er cap, l'addon t'avvisa prima.",
     "Chi passa er cap se becca la linguaccia der Giampaolo su tutto lo schermo, finché er cap nun l'aripija. Se la pò levà prima co' 500 piotte (si er cap sale e lui sta ancora sopra, torna).",
     "Sotto: er calendario de li cap de tutte le squadre." },
   ["cap:breccia"] = { "La breccia", "Tutti ar 60 assieme, entrando a Stormwind: er raid ammazza le guardie finché dingano tutti.",

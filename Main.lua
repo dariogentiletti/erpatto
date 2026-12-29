@@ -563,7 +563,11 @@ handlers.UNIT_HEALTH = function(unit) if unit == "target" then T.CheckRare("targ
 handlers.LOOT_OPENED = function() T.CheckRare("target") end
 handlers.SKILL_LINES_CHANGED = function() T.RefreshProfessions() end
 handlers.CHAT_MSG_SYSTEM = function(msg) T.OnSystemMessage(msg) end
-handlers.ENCOUNTER_END = function(_, _, _, _, success) T.OnBossKill(success) end
+handlers.ENCOUNTER_END = function(id, _, _, _, success)
+  T.OnBossKill(success)
+  if ns.Strada and not U.IsSecret(success) and (success == 1 or success == true) then ns.Strada.Killed(id) end
+end
+handlers.BOSS_KILL = function(id) if ns.Strada then ns.Strada.Killed(id) end end
 handlers.UPDATE_BATTLEFIELD_STATUS = function(index) T.OnBattlefieldStatus(index) end
 handlers.PVP_MATCH_COMPLETE = function(winner) T.OnMatchComplete(winner) end
 handlers.UPDATE_BATTLEFIELD_SCORE = function() T.OnBattlefieldScore() end

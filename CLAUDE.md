@@ -65,6 +65,12 @@ The Diario page (Progress.lua) is the reference: boxes with a GameFontNormal tit
   and, small under it, er paparazzo also at the top of everybody's screen for as long as they're up; er padrone; lo
   squillo, Er Paolo calling a friend with one of his notes).
 
+- La strada der 60 (Strada.lua): from 60 on it takes the place of the cap, on the Baretto and on screen (two bars, all the
+  raids' bosses over the PvP rank; nothing beside them). Only
+  what there is to do now: the raids one at a time with the spellbook's arrows, each boss's icon grey until it's down (as the user chose, over a list), the next raid night (a caciara of the "Dungeon" kind with a raid's name, so
+  that older versions see it too), the weakest piece, the gold for the mount, the PvP rank with the 1.12 badges. No gear
+  rankings, no daily quests, no new currency.
+
 ## Text
 Addon text in Romanesco; game names (zones, items, professions) in English as the client writes them.
 The one exception, as the user asked: la breccia's list on the screen (Breccia.lua, by the cap bar) is in plain,

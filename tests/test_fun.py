@@ -1823,7 +1823,7 @@ B.ns.UI.Show('casa'); B.ns.UI.Refresh()
 hv = B.ns.UI._views.casa
 check(ok is True and hv.cbBox.shown and "Er Pietro è 'n pollo!" in str(hv.cbText.text) and 'Dario' in str(hv.cbBy.text) and 'ancora 24 h' in str(hv.cbBy.text),
       "Pietro's Baretto: Dario's line on top (%s / %s)" % (hv.cbText.text, hv.cbBy.text))
-check(int(hv.newsFit) == 2 and int(hv.weekFit) == 5, 'the boxes under it: fewer lines (%s news, %s week)' % (hv.newsFit, hv.weekFit))
+check(int(hv.newsFit) == 4 and int(hv.weekFit) == 5, 'the boxes under it: fewer lines (%s news, %s week)' % (hv.newsFit, hv.weekFit))
 check(any('attaccato er cartellone' in n for n in B.news()), 'and the news says so')
 def board(c):
     b = c.g.ErPattoCartellone
@@ -1937,7 +1937,7 @@ check(board(B) is not None and board(B)[0] == 'Primo', "Pietro's screen: Dario's
 # a day later: all gone, the Baretto as before, er cartellone and er paparazzo off the screens and back to 150
 secs(86400 + 60)
 A.ns.UI.Show('casa'); A.ns.UI.Refresh()
-check(not hA.cbBox.shown and not hA.pzBox.shown and int(hA.newsFit) == 7 and int(hA.weekFit) == 9, 'a day later: the top is free, the boxes as before')
+check(not hA.cbBox.shown and not hA.pzBox.shown and int(hA.newsFit) == 9 and int(hA.weekFit) == 9, 'a day later: the top is free, the boxes as before')
 check(board(A) is None and board(B) is None, 'and er cartellone off the screens')
 check(snap(A) is None and snap(B) is None, 'and er paparazzo')
 check(int(SZ.Price('cb')) == 150, 'none up: back to 150 (%s)' % SZ.Price('cb'))

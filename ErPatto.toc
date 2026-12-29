@@ -28,6 +28,7 @@ Sfizi.lua
 Cellulare.lua
 Breccia.lua
 Lunario.lua
+Strada.lua
 Bollettino.lua
 Guardia.lua
 News.lua

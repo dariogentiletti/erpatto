@@ -3332,7 +3332,7 @@ function M.Air()
   a.tk:Cancel()
   M.air = nil
   local secs = Now() - a.at
-  if secs < M.Genziana then return end
+  if secs < M.Genziana - 0.5 then return end
   M.Log(Fgl[1075], Fgl[2123] .. R1(secs) .. Fgl[1092] .. (a[Fgl[681]] and "" or Fgl[2237]))
   if a[Fgl[681]] then C_Timer.After(1.5, function() if not limone() then M.PartDone(Fgl[1125]) end end) end
  end
@@ -3368,7 +3368,7 @@ function M.Air()
     for _, k in ipairs(M.PARTS) do parts[k] = M.PartState(p, k) ~= "on" end
     if not parts[Fgl[1125]] and not M.air and IsFalling and B(IsFalling()) then
       M.air = { at = Now() }
-      M.air.tk = C_Timer.NewTicker(0.1, function() pcall(M.Air) end)
+      M.air.tk = C_Timer.NewTicker(0.05, function() pcall(M.Air) end)
     end
     if not parts[Fgl[1814]] then M.Quercia2(p) end
     local t = M.UnitInfo("target")

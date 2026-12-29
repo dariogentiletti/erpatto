@@ -197,6 +197,7 @@ P.GS = { lol = "Total times LOL'd", wv = "Total waves", hg = "Number of hugs", c
 
 local STAT_KEYS = { "q", "dg", "dw", "dl", "bw", "bl", "ding", "g", "dt", "pt", "rk", "hk", "hn",
   "fi", "he", "mi", "sk", "lb", "le", "em", "nk", "tr", "fl", "hs", "gp", "hw", "hb", "ga", "ap", "gv", "db", "qt", "dv", "qp", "cu" }
+for i = 1, 60 do STAT_KEYS[#STAT_KEYS + 1] = "b" .. i end -- the raids' bosses (la strada der 60, Strada.lua)
 local STAT_MAX = { g = 1e11, ga = 1e11, pt = 1e8, hn = 1e8, tr = 1e9, gp = 1e8, gv = 1e11, db = 1e11 }
 
 -- { [string] = count }, at most `max` entries
@@ -1258,7 +1259,7 @@ P.PIECES = {
   { "x", {} },                                                 -- everything else
 }
 -- what the pieces are: a new one (or a field moved) bumps it, and every copy is asked again once
-P.SCHEMA = "pezzi-3"
+P.SCHEMA = "pezzi-4" -- (4: the bosses of la strada der 60 in the counters)
 P.PIECE_ORDER, P.PIECE_OF, P.PIECE_FIELDS = {}, {}, {}
 for _, p in ipairs(P.PIECES) do
   P.PIECE_ORDER[#P.PIECE_ORDER + 1] = p[1]

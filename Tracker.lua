@@ -1266,6 +1266,7 @@ local function GroupedWithPatto()
   end
   return with > 0, with, near
 end
+T.WithPatto = GroupedWithPatto
 -- the friends right next to me, in a group or not: the group's range, and where the others said they are
 local function NearFriends()
   local out, n = {}, 0

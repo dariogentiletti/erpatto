@@ -507,7 +507,8 @@ local function Diff(rec, old, quiet)
   end
   if T0(rec, "dg") > (old.dg or 0) then N.Add(name .. " ha finito 'n dungeon") end
   for _, x in ipairs(rec.nkl or {}) do
-    if x.c > (old.nk and old.nk[x.n] or 0) then N.Add(name .. " ha ammazzato " .. x.n .. (x.c > 1 and (" (" .. x.c .. " vorte)") or "")) end
+    -- (the raid's bosses are the patto's, said once in Strada.lua: not a line for each of the ten)
+    if x.c > (old.nk and old.nk[x.n] or 0) and not (ns.Strada and ns.Strada.IsBoss(x.n)) then N.Add(name .. " ha ammazzato " .. x.n .. (x.c > 1 and (" (" .. x.c .. " vorte)") or "")) end
   end
   -- terno and tombola (same week only)
   if ns.Tombola then

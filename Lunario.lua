@@ -76,7 +76,13 @@ function L.Amount(q, v)
 end
 L.DUNGEONS = { "Ragefire Chasm", "Wailing Caverns", "The Deadmines", "Shadowfang Keep", "Blackfathom Deeps", "The Stockade",
   "Gnomeregan", "Razorfen Kraul", "Scarlet Monastery", "Razorfen Downs", "Uldaman", "Zul'Farrak", "Maraudon",
-  "The Temple of Atal'Hakkar", "Blackrock Depths", "Blackrock Spire", "Dire Maul", "Scholomance", "Stratholme" }
+  "The Temple of Atal'Hakkar", "Blackrock Depths", "Blackrock Spire", "Dire Maul", "Scholomance", "Stratholme", "The Barrow Deeps", "Hyjal Summit", "Onyxia's Lair" }
+-- the raids are put up as the dungeons, with their places (a kind of their own wouldn't be seen by who hasn't updated)
+L.RAIDS = { ["The Barrow Deeps"] = 10, ["Hyjal Summit"] = 20, ["Onyxia's Lair"] = 40 }
+function L.IsRaid(e) -- (the name may have more written after it: "The Barrow Deeps co Pietro")
+  local n = e.k == "dg" and tostring(e.n):lower() or ""
+  return (n:find("barrow deeps", 1, true) or n:find("hyjal", 1, true) or n:find("onyxia", 1, true)) ~= nil
+end
 L.BGS = { "Warsong Gulch", "Arathi Basin", "Alterac Valley" }
 L.MAX_STAKE = 25        -- as the schedina
 L.SETTLE_AFTER = 180    -- the results wait three minutes after the end (the records come in)
@@ -652,7 +658,8 @@ function L.HudLine(now)
     if left <= 0 then text = GREEN .. e.n .. ": mo'!|r"
     else
       local col = left <= 15 * 60 and "|cffff8000" or (left <= 3600 and GOLD or (left <= 86400 and WHITE or GREY))
-      text = col .. e.n .. " tra " .. L.Left(left) .. (mineA == 2 and " (forse)" or "") .. "|r"
+      text = col .. e.n .. " tra " .. L.Left(left) .. (mineA == 2 and " (forse)" or "")
+        .. (L.IsRaid(e) and (e.m or 0) > 0 and (", " .. #yes .. " su " .. e.m) or "") .. "|r"
     end
   else
     text = "|cffff8000" .. (open == 1 and ("Caciara nova: " .. e.n) or (open .. " caciare nove")) .. ": ce stai?|r"
@@ -1396,7 +1403,10 @@ function L.OpenNew(at)
       local list = form.k == "bg" and L.BGS or L.DUNGEONS
       local items = {}
       for _, n in ipairs(list) do items[#items + 1] = { n, n } end
-      Choose(self, items, function(n) form.n = n d.name:SetText(n) end)
+      Choose(self, items, function(n)
+        form.n = n d.name:SetText(n)
+        if form.k == "dg" then form.m = L.RAIDS[n] or L.KINDS.dg.max end
+      end)
     end)
     d.where:SetPoint("TOPLEFT", 110, -64)
     local ln = Label("Nome", -100)
@@ -1528,6 +1538,20 @@ function L.OpenNew(at)
   d.note:SetText("")
   d:Show()
   d.Sync()
+end
+-- the patto's raid, ready to put up: next Sunday at half past nine, three hours, its places, for everybody
+function L.OpenRaid(place)
+  L.OpenNew()
+  if not (newDlg and newDlg:IsShown()) then return end
+  local now = Now()
+  local p = U.RomeParts(now)
+  local day = (7 - p.wday) % 7
+  if day == 0 and p.hour >= 21 then day = 7 end
+  form.n, form.day, form.h, form.mi, form.d, form.tm = place, day, 21, 30, 180, ""
+  form.q = { dt = true, fd = true } -- (damage and healing aren't counted in there)
+  form.m = L.RAIDS[form.n]
+  newDlg.name:SetText(form.n)
+  newDlg.Sync()
 end
 -- keep the window in step with the choices (the dropdowns refresh the patto's window, not this one)
 if C_Timer then C_Timer.NewTicker(0.5, function() if newDlg and newDlg:IsShown() and newDlg.Sync then pcall(newDlg.Sync) end end) end
